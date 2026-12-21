@@ -16,7 +16,7 @@ service cloud.firestore {
       allow get, delete: if mine(uid);
       allow create, update: if mine(uid) && valid();
     }
-    // Anna's Habit Tracker
+    // Habit Tracker
     match /habits/{uid} {
       allow get, delete: if mine(uid);
       allow create, update: if mine(uid) && valid();

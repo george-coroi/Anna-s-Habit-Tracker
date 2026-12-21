@@ -57,6 +57,9 @@ const path = require('path');
     loadSample(); V.tab = 'today'; const pairs = [];
     for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }
     eq('the day strip and the card under it show the same share', pairs.map(p => p[0]), pairs.map(p => p[1]));
+    // every picture theme has colours, a scene and a picture for each step, in light and dark
+    eq('picture themes draw at every step', SCENES.filter(([k]) => [false, true].some(d => /NaN|undefined/.test(PICTURES[k].scene(d) + [0, .1, .25, .5, .75, .9, 1].map(p => PICTURES[k].mark(p, d)).join('')))), []);
+    eq('a picture changes as the day goes on', SCENES.filter(([k]) => new Set([0, .25, .5, .75, 1].map(p => PICTURES[k].mark(p, true))).size < 5), []);
     return out;
   });
   let bad = 0;

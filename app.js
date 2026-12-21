@@ -1,5 +1,5 @@
 'use strict';
-/* Anna's Habit Tracker: habits (with flexible schedules), a monthly completion table, and sleep tracking.
+/* Habit Tracker: habits (with flexible schedules), a monthly completion table, and sleep tracking.
    Everything is saved in this browser (localStorage); cloud.js keeps a copy in a Google account if signed in. No build step. */
 
 /* ================= storage ================= */
@@ -381,6 +381,10 @@ const segs = (key, opts, cls = '') => `<div class="seg kind ${cls}" role="group"
 const cardTop = (title, right = '', key, note) => `<div class="card-top"><h2>${title}${key ? `<button type="button" class="ibtn" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}" aria-label="About ${title.replace(/<.*/, '')}">i</button>` : ''}</h2>${String(right).startsWith('<') ? right : right ? `<span class="muted">${right}</span>` : ''}</div>${key && V.open[key] ? `<p class="small muted note">${note}</p>` : ''}`;
 const li = (label, sub, val, cls = '') => `<div class="set-row"><span class="l">${label}${sub ? `<small>${sub}</small>` : ''}</span><b class="val ${cls}">${val}</b></div>`;
 const ringSvg = (pct, inner, cls = '', col = '') => `<div class="ring ${cls}"${col ? ` style="--ring:${col}"` : ''}><svg viewBox="0 0 84 84"><circle class="track" cx="42" cy="42" r="37"/><circle class="val" cx="42" cy="42" r="37" stroke-dasharray="${2 * Math.PI * 37}" stroke-dashoffset="${2 * Math.PI * 37 * (1 - pct)}"/></svg><div class="pct"><span${/</.test(inner) ? '' : ' data-roll'}>${inner}</span></div></div>`;
+/* with a picture theme the day is shown by its picture instead of a ring */
+const picture = () => PICTURES[S.settings.palette];
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const markSvg = (pct, pic = picture()) => `<svg viewBox="0 0 84 84" aria-hidden="true">${pic.mark(pct, isDark())}</svg>`;
 /* the share of the habits due on a day that were done, or null when nothing was due */
 function dayShare(d) {
   let due = 0, done = 0;
@@ -402,6 +406,7 @@ function dayStrip() {
   for (let p = Math.max(4, stripPage(V.day)); p >= 0; p--) {
     out += `<div class="wk">${Array.from({ length: 7 }, (_, i) => {
       const d = addDays(today(), i - 6 - 7 * p), x = stripShare(d), n = x == null ? 0 : Math.round(x * 100);
+      if (picture()) return `<button type="button" class="pic" data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}"><span>${DOW[dow(d)]}</span>${markSvg(x || 0)}<b>${Number(d.slice(8))}</b></button>`;
       return `<button type="button" data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}"><span>${DOW[dow(d)]}</span><i style="--p:${n}" class="${x != null && x * 100 >= S.settings.goodDay ? 'good' : ''}"><b>${Number(d.slice(8))}</b></i></button>`;
     }).join('')}</div>`;
   }
@@ -430,8 +435,8 @@ function renderToday() {
   const msg = !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${left} left if you want` : `${Math.ceil(due * goal / 100 - done - 1e-9)} more for a good day`;
   const summary = `
     <section class="glass card summary">
-      ${ringSvg(pct, `${Math.round(pct * 100)}%`, good ? 'good' : '')}
-      <div><div class="big" data-roll>${due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
+      ${picture() ? `<div class="mark">${markSvg(pct)}</div>` : ringSvg(pct, `${Math.round(pct * 100)}%`, good ? 'good' : '')}
+      <div><div class="big" data-roll>${due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${picture() && due && done !== due ? `<span data-roll>${Math.round(pct * 100)}%</span>. ` : ''}${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
     </section>`;
   const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted" data-roll>${right}</span></div>${body}</section>`;
   const rows = (arr, rest, grouped) => arr.map(h => habitRow(h, s, rest, grouped)).join('');
@@ -843,6 +848,7 @@ const PALETTES = [
   ['ember', 'Ember', 'linear-gradient(0deg,#3D1C4F,#D6406A 40%,#F7D37B 75%)'],
   ['sakura', 'Sakura', 'linear-gradient(180deg,#FFD6EA,#FF5FA8 45%,#6E0A3C)'],
 ];
+const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills']];
 function renderSettings() {
   const st = S.settings;
   const seg = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? 'checked' : ''} data-set="${name}"><span>${l}</span></label>`).join('')}</div>`;
@@ -853,7 +859,8 @@ function renderSettings() {
     ${accountCard()}
     <section class="glass card flush"><h2 class="ch">Look</h2>
       <div class="set-row"><span class="l">Appearance</span>${seg('theme', [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], st.theme)}</div>
-      <div class="set-row"><span class="l">Colours<small>${esc(PALETTES.find(p => p[0] === st.palette)?.[1] || '')}</small></span><div class="swatch-row">${PALETTES.map(([k, l, g]) => `<button class="pal" style="--g:${g}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}"></button>`).join('')}</div></div>
+      <div class="set-row"><span class="l">Colours<small>${esc(PALETTES.find(p => p[0] === st.palette)?.[1] || 'Plain, with rings')}</small></span><div class="swatch-row">${PALETTES.map(([k, l, g]) => `<button class="pal" style="--g:${g}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}"></button>`).join('')}</div></div>
+      <div class="set-row"><span class="l">Pictures<small>${esc(SCENES.find(p => p[0] === st.palette)?.[1] || 'A scene that grows with your day')}</small></span><div class="swatch-row">${SCENES.map(([k, l]) => `<button class="pal pict" data-scene="${k}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}">${markSvg(1, PICTURES[k])}</button>`).join('')}</div></div>
     </section>
     <section class="glass card flush"><h2 class="ch">Habits</h2>
       <div class="set-row"><span class="l">A good day<small>the share of due habits that is enough</small></span><select class="input mini" data-set="goodDay" aria-label="A good day">${[50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === st.goodDay ? 'selected' : ''}>${v}%</option>`).join('')}</select></div>
@@ -1319,8 +1326,17 @@ document.addEventListener('visibilitychange', () => {
 
 function exportData() {
   const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  // on a phone the share sheet saves it to Files or sends it on; a Home Screen app cannot always download
+  const file = new File([blob], `habits-backup-${today()}.json`, { type: blob.type });
+  if (navigator.maxTouchPoints && navigator.canShare?.({ files: [file] })) {
+    navigator.share({ files: [file] }).then(() => toast('Backup shared'), e => { if (e.name !== 'AbortError') download(blob, file.name); });
+    return;
+  }
+  download(blob, file.name);
+}
+function download(blob, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `habits-backup-${today()}.json`;
+  a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('Backup downloaded');
@@ -1398,9 +1414,12 @@ function applyLook() {
   const dark = st.theme === 'dark' || (st.theme === 'system' && darkMq.matches);
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.palette = st.palette;
+  const pic = PICTURES[st.palette], scene = $('#scene'), key = pic ? st.palette + dark : '';
+  root.toggleAttribute('data-picture', !!pic);
+  if (scene.dataset.key !== key) { scene.dataset.key = key; scene.innerHTML = pic ? pic.scene(dark) : ''; }
   $('meta[name="theme-color"]').setAttribute('content', getComputedStyle(root).getPropertyValue('--ground-top').trim());
 }
-darkMq.addEventListener?.('change', () => { if (S.settings.theme === 'system') applyLook(); });
+darkMq.addEventListener?.('change', () => { if (S.settings.theme === 'system') { applyLook(); render(); } });
 
 /* iPhone text size (Settings > Display & Text Size): Safari gives it through the system body font, 17px at the usual size.
    Kept between 0.9 and 1.3 so the layout holds. */

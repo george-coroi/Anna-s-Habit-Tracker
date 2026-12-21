@@ -92,6 +92,24 @@
   --bed: #5B37B0; --wake: #8F5200; --hours: #C01068;
 }
 
+/* picture themes: the scene itself is drawn by themes.js */
+:root[data-palette="sprout"] {
+  --ground: linear-gradient(180deg, #EAF6C4 0%, #D3EFB4 46%, #A9DB92 100%); --ground-top: #EAF6C4; --ground-end: #7A4F2E;
+  --accent: #2F6B1E; --accent-text: #28591A; --bed: #7A3E9A; --wake: #8A5A00; --hours: #2F6B1E;
+}
+:root[data-palette="meadow"] {
+  --ground: linear-gradient(180deg, #CFE9F7 0%, #EAF4E2 50%, #F8EFC0 100%); --ground-top: #CFE9F7; --ground-end: #4F8E3A;
+  --accent: #1F5E8C; --accent-text: #1A5078; --bed: #B8321F; --wake: #77620A; --hours: #1F5E8C;
+}
+:root[data-palette="phases"] {
+  --ground: linear-gradient(180deg, #C9C6EE 0%, #E3CFE8 46%, #F8D9CF 100%); --ground-top: #C9C6EE; --ground-end: #FBE0D8;
+  --accent: #463C9C; --accent-text: #3C3389; --bed: #463C9C; --wake: #8A5200; --hours: #9C3D66;
+}
+:root[data-palette="hills"] {
+  --ground: linear-gradient(180deg, #B9D3E8 0%, #E4DCEB 40%, #F6D9C8 72%, #EFC9BE 100%); --ground-top: #B9D3E8; --ground-end: #3E5578;
+  --accent: #1F4F78; --accent-text: #1B4468; --bed: #1F4F78; --wake: #8A5200; --hours: #8E3F5C;
+}
+
 /* ---------- dark: deep grounds of the same hues, clear glass that lifts off them ---------- */
 :root[data-theme="dark"] {
   --text: #FFFFFF; --text-2: rgba(255, 255, 255, 0.88); --text-3: rgba(255, 255, 255, 0.55);
@@ -161,6 +179,36 @@
   --bed: #AE98FF; --wake: #FFC27F; --hours: #FF86BE;
   --sheet-solid: rgb(66, 10, 44); --sheet-bg: rgba(66, 10, 44, 0.82);
 }
+/* picture themes, dark */
+:root[data-theme="dark"][data-palette="sprout"] {
+  --ground: linear-gradient(180deg, #1B3315 0%, #142A14 50%, #0D1C0F 100%); --ground-top: #1B3315; --ground-end: #2C1D12;
+  --accent: #B6EB7A; --accent-text: #C6F292; --accent-ink: #14210C; --bed: #D3BEFF; --wake: #F5CE6B; --hours: #9BE27A;
+  --sheet-solid: rgb(24, 44, 22); --sheet-bg: rgba(24, 44, 22, 0.86);
+}
+:root[data-theme="dark"][data-palette="meadow"] {
+  --ground: linear-gradient(180deg, #14233D 0%, #1C2F42 52%, #16291F 100%); --ground-top: #14233D; --ground-end: #3A7E52;
+  --accent: #FFD36A; --accent-text: #FFDD8C; --accent-ink: #2A1E00; --bed: #FF9C86; --wake: #FFDD7F; --hours: #8FC7FF;
+  --sheet-solid: rgb(24, 42, 50); --sheet-bg: rgba(24, 42, 50, 0.86);
+}
+:root[data-theme="dark"][data-palette="phases"] {
+  --ground: linear-gradient(180deg, #0E1233 0%, #171A45 48%, #251F52 100%); --ground-top: #0E1233; --ground-end: #39357A;
+  --accent: #F6E7B4; --accent-text: #F8ECC4; --accent-ink: #221E48; --bed: #B9B4FF; --wake: #F3DF9C; --hours: #FFB3C6;
+  --sheet-solid: rgb(28, 29, 72); --sheet-bg: rgba(28, 29, 72, 0.86);
+}
+:root[data-theme="dark"][data-palette="hills"] {
+  --ground: linear-gradient(180deg, #0A1A2E 0%, #123049 44%, #1E4A5C 74%, #17394A 100%); --ground-top: #0A1A2E; --ground-end: #081B29;
+  --accent: #BFE6F2; --accent-text: #CDEDF6; --accent-ink: #0C2536; --bed: #A9DDF0; --wake: #C7E59A; --hours: #FFC1B0;
+  --sheet-solid: rgb(12, 34, 50); --sheet-bg: rgba(12, 34, 50, 0.86);
+}
+/* over a picture the glass is thicker, so text stays readable wherever a card is scrolled to */
+:root[data-picture] { --sheet-bg: color-mix(in srgb, color-mix(in srgb, var(--accent) 11%, #FFFFFF) 88%, transparent); --tint: rgba(255, 255, 255, 0.78); --tint-2: rgba(255, 255, 255, 0.72); --chip: rgba(255, 255, 255, 0.72); --bar: rgba(255, 255, 255, 0.82); --fx: blur(12px); }
+:root[data-picture][data-theme="dark"] {
+  --sheet-bg: color-mix(in srgb, var(--sheet-solid) 88%, transparent);
+  --tint: color-mix(in srgb, color-mix(in srgb, var(--sheet-solid) 86%, #FFFFFF) 82%, transparent); --tint-2: color-mix(in srgb, color-mix(in srgb, var(--sheet-solid) 90%, #FFFFFF) 80%, transparent);
+  --chip: color-mix(in srgb, color-mix(in srgb, var(--sheet-solid) 84%, #FFFFFF) 78%, transparent); --bar: color-mix(in srgb, var(--sheet-solid) 88%, transparent);
+}
+:root[data-picture] body::after { opacity: 0.1; }
+
 /* the accent is resolved per theme, so these follow it */
 :root {
   --h0: color-mix(in oklab, var(--c0) 86%, var(--accent)); --h1: color-mix(in oklab, var(--c1) 86%, var(--accent));
@@ -184,6 +232,8 @@ body::before {
   content: ""; position: fixed; inset: 0 0 auto; height: 100vh; height: calc(100lvh + 60px); z-index: -2; pointer-events: none;
   background-image: var(--ground); background-repeat: no-repeat;
 }
+#scene { position: fixed; inset: 0 0 auto; width: 100%; height: 100vh; height: calc(100lvh + 60px); z-index: -1; pointer-events: none; }
+:root:not([data-picture]) #scene { display: none; }
 /* film grain: faint random specks (app.js draws one per screen pixel; the SVG noise is the fallback) */
 body::after {
   content: ""; position: fixed; inset: 0 0 auto; height: 100vh; height: calc(100lvh + 60px); z-index: -1; pointer-events: none;
@@ -321,6 +371,12 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 .wk i.good { background: conic-gradient(var(--good) calc(var(--p) * 1%), var(--fill-2) 0); }
 .wk b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--day); font: 700 15px/1 var(--font-round); }
 .wk button[aria-pressed="true"] b { background: var(--accent); color: var(--accent-ink); }
+
+/* with a picture theme: the picture, and the date under it */
+.mark { flex-shrink: 0; width: 84px; height: 84px; }
+.mark svg, .wk .pic svg, .pict svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wk .pic { gap: 3px; } .wk .pic svg { width: 40px; height: 40px; }
+.wk .pic b { width: auto; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 11px; background: none; }
 
 .check {
   --c: var(--accent); flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c) 70%, var(--text-3));
@@ -463,6 +519,9 @@ button.hbar { position: relative; display: block; width: 100%; padding: 0; borde
 button.set-row { width: 100%; border: 0; background: transparent; text-align: left; }
 .swatch-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .pal { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; background: var(--g); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: transform 0.3s var(--spring); }
+.pict { padding: 5px; } .pict[data-scene] { --g: var(--fill); background: linear-gradient(180deg, var(--p1), var(--p2)); }
+.pict[data-scene="sprout"] { --p1: #EAF6C4; --p2: #A9DB92; } .pict[data-scene="meadow"] { --p1: #CFE9F7; --p2: #F8EFC0; } .pict[data-scene="phases"] { --p1: #C9C6EE; --p2: #F8D9CF; } .pict[data-scene="hills"] { --p1: #B9D3E8; --p2: #EFC9BE; }
+[data-theme="dark"] .pict[data-scene="sprout"] { --p1: #1B3315; --p2: #0D1C0F; } [data-theme="dark"] .pict[data-scene="meadow"] { --p1: #14233D; --p2: #16291F; } [data-theme="dark"] .pict[data-scene="phases"] { --p1: #0E1233; --p2: #251F52; } [data-theme="dark"] .pict[data-scene="hills"] { --p1: #0A1A2E; --p2: #1E4A5C; }
 .pal[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--sheet-bg), 0 0 0 4.5px var(--text); }
 
 /* segmented control */

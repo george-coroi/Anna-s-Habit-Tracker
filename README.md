@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="Anna's Habit Tracker: habits, cutting back and sleep, in Liquid Glass. Glass cards on a lime and fuchsia gradient." width="100%">
+  <img src="docs/banner.jpg" alt="Habit Tracker: habits, cutting back and sleep, in Liquid Glass. Glass cards on a lime and fuchsia gradient." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://george-coroi.github.io/Anna-s-Habit-Tracker/"><b>Open the tracker</b></a>
+  <a href="https://george-coroi.github.io/habit-tracker/"><b>Open the tracker</b></a>
   &nbsp;/&nbsp; Free &nbsp;/&nbsp; No install &nbsp;/&nbsp; No build step &nbsp;/&nbsp; Works offline
 </p>
 
@@ -87,13 +87,17 @@ To try it with made-up data first: Settings > Load sample data.
 
 ## The look
 
-The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura), each in light and dark, and each with its own chart colours. All text was measured on every screen in all ten looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
+The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and four picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a daisy gains its petals (Wildflower meadow), the moon waxes from new to full (Moon phases), or a ring closes around a pine tree (Moonlit hills). All text was measured on every screen in all eighteen looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
 
 Small things follow Apple's own apps: text grows with the iPhone's text size setting, every button can be tapped across 44 points (days in the month table are narrower, to fit), numbers roll when they change, and ticks give a small tap you can feel where Safari allows it.
 
+<p align="center">
+  <img src="docs/themes.jpg" alt="Four iPhone screens, one for each picture theme: Sprout, Wildflower meadow, Moon phases and Moonlit hills" width="100%">
+</p>
+
 ## Speed
 
-There is no framework and no build step: one HTML file, one stylesheet and two scripts. Google's sign-in code is only fetched when you open Settings or are signed in. A tap redraws only what changed, so glass panels that did not change are not redrawn.
+There is no framework and no build step: one HTML file, one stylesheet and a few scripts. Google's sign-in code is only fetched when you open Settings or are signed in. A tap redraws only what changed, so glass panels that did not change are not redrawn.
 
 ## Your data
 
@@ -116,6 +120,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `index.html` | the page |
 | `styles.css` | the Liquid Glass look: colours, glass, type and layout |
 | `app.js` | everything else: habits, sleep, the month table, analytics and storage |
+| `themes.js` | the picture themes: their scenes and progress pictures |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |
 | `sw.js` | the offline cache |
 | `manifest.webmanifest`, `icons/` | the Home Screen icon and app name |

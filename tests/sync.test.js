@@ -7,7 +7,7 @@ const fake = () => {
   let cb = () => {}, user = JSON.parse(localStorage.getItem('fake-user'));
   const snap = d => ({ exists: !!d, data: () => d });
   const ref = { get: async () => snap(await fbGet()), delete: () => fbSet(null) };
-  const auth = { onAuthStateChanged: f => { cb = f; setTimeout(() => cb(user)); }, signInWithPopup: async () => { user = { uid: 'u1', displayName: 'Anna' }; localStorage.setItem('fake-user', JSON.stringify(user)); cb(user); }, signOut: async () => { user = null; localStorage.removeItem('fake-user'); cb(null); } };
+  const auth = { onAuthStateChanged: f => { cb = f; setTimeout(() => cb(user)); }, signInWithPopup: async () => { user = { uid: 'u1', displayName: 'Test' }; localStorage.setItem('fake-user', JSON.stringify(user)); cb(user); }, signOut: async () => { user = null; localStorage.removeItem('fake-user'); cb(null); } };
   const fs = { collection: () => ({ doc: () => ref }), runTransaction: async f => { let w; await f({ get: () => ref.get(), set: (_, v) => { w = v; } }); await fbSet(w); } };
   window.firebase = { initializeApp: () => ({ auth: () => auth, firestore: () => fs }), auth: { GoogleAuthProvider: class {} } };
 };
