@@ -44,7 +44,7 @@ These are things you want to do less, such as scrolling late at night or snackin
 
 ### Topics
 
-Any habit can have a topic, such as #Exercise, #Mental or one you type in. Settings > Group by topic puts the habits in Due under their topics.
+Any habit can have a topic, such as Exercise, Mental or one you type in. Settings > Group by topic puts the habits in Due under their topics.
 
 ### Sleep
 
@@ -87,12 +87,12 @@ To try it with made-up data first: Settings > Load sample data.
 
 ## The look
 
-The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and four picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a daisy gains its petals (Wildflower meadow), the moon waxes from new to full (Moon phases), or a ring closes around a pine tree (Moonlit hills). All text was measured on every screen in all eighteen looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
+The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and six picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a daisy gains its petals (Wildflower meadow), the moon waxes from new to full (Moon phases), ridges stack up in front of the moon (Moonlit hills), a pine grows a layer at a time (Pines in mist), or blue eggs fill a nest (Bluebell wood). All text was measured on every screen in all twenty-two looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
 
 Small things follow Apple's own apps: text grows with the iPhone's text size setting, every button can be tapped across 44 points (days in the month table are narrower, to fit), numbers roll when they change, and ticks give a small tap you can feel where Safari allows it.
 
 <p align="center">
-  <img src="docs/themes.jpg" alt="Four iPhone screens, one for each picture theme: Sprout, Wildflower meadow, Moon phases and Moonlit hills" width="100%">
+  <img src="docs/themes.jpg" alt="Six iPhone screens, one for each picture theme: Sprout, Moonlit hills, Wildflower meadow, Moon phases, Pines in mist and Bluebell wood" width="100%">
 </p>
 
 ## Speed

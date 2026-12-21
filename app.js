@@ -204,7 +204,7 @@ function reduceTrend(h) {
 /* ---- topics: one per habit, picked from these or typed in; anything typed is remembered because a habit uses it ---- */
 const TOPICS = ['Exercise', 'Mental', 'Health', 'Study', 'Home', 'Food', 'Social'];
 const allTopics = () => [...new Set([...TOPICS, ...S.habits.map(h => h.topic).filter(Boolean)])];
-const topicTag = h => h.topic ? `<b class="topic">#${esc(h.topic)}</b>` : '';
+const topicTag = h => h.topic ? `<b class="topic">${esc(h.topic)}</b>` : '';
 function streak(h) {
   const t = today();
   if (!isFlex(h)) {
@@ -848,11 +848,11 @@ const PALETTES = [
   ['ember', 'Ember', 'linear-gradient(0deg,#3D1C4F,#D6406A 40%,#F7D37B 75%)'],
   ['sakura', 'Sakura', 'linear-gradient(180deg,#FFD6EA,#FF5FA8 45%,#6E0A3C)'],
 ];
-const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills']];
+const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills'], ['mist', 'Pines in mist'], ['bluebell', 'Bluebell wood']];
 function renderSettings() {
   const st = S.settings;
   const seg = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? 'checked' : ''} data-set="${name}"><span>${l}</span></label>`).join('')}</div>`;
-  const hrow = h => `<button class="set-row" data-act="edit-habit" data-id="${h.id}">${gdot(hc(h))}<span class="l grow">${esc(h.name)}<small>${isReduce(h) ? 'Did it or didn’t, each day' : esc(describe(h))}${h.topic ? `, #${esc(h.topic)}` : ''}${h.archived ? ', archived' : h.end ? `, ${h.end < today() ? 'ended' : 'until'} ${esc(fmtDay(h.end))}` : ''}</small></span><span class="chev">${ICON.right}</span></button>`;
+  const hrow = h => `<button class="set-row" data-act="edit-habit" data-id="${h.id}">${gdot(hc(h))}<span class="l grow">${esc(h.name)}<small>${topicTag(h)}${isReduce(h) ? 'Did it or didn’t, each day' : esc(describe(h))}${h.archived ? ', archived' : h.end ? `, ${h.end < today() ? 'ended' : 'until'} ${esc(fmtDay(h.end))}` : ''}</small></span><span class="chev">${ICON.right}</span></button>`;
   const addRow = (kind, l) => `<button class="set-row" data-act="new-habit" data-kind="${kind}"><span class="l" style="color:var(--accent-text)">${l}</span><span style="color:var(--accent-text)">${ICON.plus.replace('<svg', '<svg width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"')}</span></button>`;
   return `
     <header class="head"><div><h1>Settings</h1></div></header>
@@ -860,7 +860,7 @@ function renderSettings() {
     <section class="glass card flush"><h2 class="ch">Look</h2>
       <div class="set-row"><span class="l">Appearance</span>${seg('theme', [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], st.theme)}</div>
       <div class="set-row"><span class="l">Colours<small>${esc(PALETTES.find(p => p[0] === st.palette)?.[1] || 'Plain, with rings')}</small></span><div class="swatch-row">${PALETTES.map(([k, l, g]) => `<button class="pal" style="--g:${g}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}"></button>`).join('')}</div></div>
-      <div class="set-row"><span class="l">Pictures<small>${esc(SCENES.find(p => p[0] === st.palette)?.[1] || 'A scene that grows with your day')}</small></span><div class="swatch-row">${SCENES.map(([k, l]) => `<button class="pal pict" data-scene="${k}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}">${markSvg(1, PICTURES[k])}</button>`).join('')}</div></div>
+      <div class="set-row picts"><span class="l">Pictures<small>${esc(SCENES.find(p => p[0] === st.palette)?.[1] || 'A scene that grows with your day')}</small></span><div class="swatch-row">${SCENES.map(([k, l]) => `<button class="pal pict" data-scene="${k}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}">${markSvg(1, PICTURES[k])}</button>`).join('')}</div></div>
     </section>
     <section class="glass card flush"><h2 class="ch">Habits</h2>
       <div class="set-row"><span class="l">A good day<small>the share of due habits that is enough</small></span><select class="input mini" data-set="goodDay" aria-label="A good day">${[50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === st.goodDay ? 'selected' : ''}>${v}%</option>`).join('')}</select></div>
@@ -945,7 +945,7 @@ function habitSheet(id) {
       </div>
     </form>`, root => {
     const form = $('#hform', root), topics = allTopics();
-    const drawTopics = () => { $('#topicbox', form).innerHTML = topics.map(x => `<button type="button" data-topic="${esc(x)}" aria-pressed="${x === d.topic}">#${esc(x)}</button>`).join(''); };
+    const drawTopics = () => { $('#topicbox', form).innerHTML = topics.map(x => `<button type="button" data-topic="${esc(x)}" aria-pressed="${x === d.topic}">${esc(x)}</button>`).join(''); };
     const addTopic = () => {
       const box = $('#newtopic', form), x = box.value.trim().replace(/^#/, '');
       if (!x) return;
