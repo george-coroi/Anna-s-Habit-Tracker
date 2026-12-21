@@ -117,6 +117,14 @@
   --ground: linear-gradient(180deg, #EDF3EA 0%, #DCE8DE 48%, #A9C4D8 100%); --ground-top: #EDF3EA; --ground-end: #5E9468;
   --accent: #34509E; --accent-text: #2C448A; --bed: #34509E; --wake: #944818; --hours: #2C6A48;
 }
+:root[data-palette="clearing"] {
+  --ground: linear-gradient(180deg, #EAF2EE 0%, #D6E6DA 48%, #AECBB4 100%); --ground-top: #EAF2EE; --ground-end: #4A8449;
+  --accent: #A8261C; --accent-text: #901F17; --bed: #1C5A48; --wake: #7A5200; --hours: #A8261C;
+}
+:root[data-palette="dawn"] {
+  --ground: linear-gradient(180deg, #CFE0F5 0%, #F8DCD8 40%, #FFC79A 74%, #FFB27E 100%); --ground-top: #CFE0F5; --ground-end: #3E3666;
+  --accent: #A03A2A; --accent-text: #8A2F22; --bed: #5C4494; --wake: #7A5608; --hours: #A03A2A;
+}
 
 /* ---------- dark: deep grounds of the same hues, clear glass that lifts off them ---------- */
 :root[data-theme="dark"] {
@@ -217,6 +225,16 @@
   --ground: linear-gradient(180deg, #121C24 0%, #1A2A36 50%, #101630 100%); --ground-top: #121C24; --ground-end: #2A5244;
   --accent: #A9C6FF; --accent-text: #BCD2FF; --accent-ink: #121C38; --bed: #A9C6FF; --wake: #FFBA90; --hours: #9ADCAE;
   --sheet-solid: rgb(26, 38, 56); --sheet-bg: rgba(26, 38, 56, 0.86);
+}
+:root[data-theme="dark"][data-palette="clearing"] {
+  --ground: linear-gradient(180deg, #0E1F1C 0%, #17332D 50%, #0B1A17 100%); --ground-top: #0E1F1C; --ground-end: #335C38;
+  --accent: #FFA596; --accent-text: #FFB8AC; --accent-ink: #33100B; --bed: #A5E3CB; --wake: #F0CF7E; --hours: #FFA596;
+  --sheet-solid: rgb(18, 42, 36); --sheet-bg: rgba(18, 42, 36, 0.86);
+}
+:root[data-theme="dark"][data-palette="dawn"] {
+  --ground: linear-gradient(180deg, #1A1840 0%, #4A2456 42%, #8C3A4E 74%, #A84E44 100%); --ground-top: #1A1840; --ground-end: #1E1230;
+  --accent: #FFC48E; --accent-text: #FFD2A8; --accent-ink: #331708; --bed: #CDB8FF; --wake: #F7DC84; --hours: #FFB08E;
+  --sheet-solid: rgb(38, 20, 50); --sheet-bg: rgba(38, 20, 50, 0.86);
 }
 /* over a picture the glass is thicker, so text stays readable wherever a card is scrolled to */
 :root[data-picture] { --sheet-bg: color-mix(in srgb, color-mix(in srgb, var(--accent) 11%, #FFFFFF) 88%, transparent); --tint: rgba(255, 255, 255, 0.78); --tint-2: rgba(255, 255, 255, 0.72); --chip: rgba(255, 255, 255, 0.72); --bar: rgba(255, 255, 255, 0.82); --fx: blur(12px); }
@@ -537,9 +555,9 @@ button.hbar { position: relative; display: block; width: 100%; padding: 0; borde
 button.set-row { width: 100%; border: 0; background: transparent; text-align: left; }
 .swatch-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .pal { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; background: var(--g); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: transform 0.3s var(--spring); }
-.pict { width: 44px; height: 44px; padding: 6px; } .picts { flex-wrap: wrap; } .picts .l, .picts .swatch-row { flex-basis: 100%; } .picts .swatch-row { gap: 14px; padding-bottom: 6px; } .pict[data-scene] { --g: var(--fill); background: linear-gradient(180deg, var(--p1), var(--p2)); }
-.pict[data-scene="sprout"] { --p1: #EAF6C4; --p2: #A9DB92; } .pict[data-scene="meadow"] { --p1: #CFE9F7; --p2: #F8EFC0; } .pict[data-scene="phases"] { --p1: #C9C6EE; --p2: #F8D9CF; } .pict[data-scene="hills"] { --p1: #B9D3E8; --p2: #EFC9BE; } .pict[data-scene="mist"] { --p1: #EAF2EE; --p2: #A9C8BC; } .pict[data-scene="bluebell"] { --p1: #EDF3EA; --p2: #A9C4D8; }
-[data-theme="dark"] .pict[data-scene="sprout"] { --p1: #1B3315; --p2: #0D1C0F; } [data-theme="dark"] .pict[data-scene="meadow"] { --p1: #14233D; --p2: #16291F; } [data-theme="dark"] .pict[data-scene="phases"] { --p1: #0E1233; --p2: #251F52; } [data-theme="dark"] .pict[data-scene="hills"] { --p1: #0A1A2E; --p2: #1E4A5C; } [data-theme="dark"] .pict[data-scene="mist"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="bluebell"] { --p1: #121C24; --p2: #101630; }
+.pict { width: 56px; height: 56px; padding: 8px; } .picts { flex-wrap: wrap; } .picts .l, .picts .swatch-row { flex-basis: 100%; } .picts .swatch-row { display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; gap: 14px 0; padding: 4px 0 8px; } .pict[data-scene] { --g: var(--fill); background: linear-gradient(180deg, var(--p1), var(--p2)); }
+.pict[data-scene="sprout"] { --p1: #EAF6C4; --p2: #A9DB92; } .pict[data-scene="meadow"] { --p1: #CFE9F7; --p2: #F8EFC0; } .pict[data-scene="phases"] { --p1: #C9C6EE; --p2: #F8D9CF; } .pict[data-scene="hills"] { --p1: #B9D3E8; --p2: #EFC9BE; } .pict[data-scene="mist"] { --p1: #EAF2EE; --p2: #A9C8BC; } .pict[data-scene="bluebell"] { --p1: #EDF3EA; --p2: #A9C4D8; } .pict[data-scene="clearing"] { --p1: #EAF2EE; --p2: #AECBB4; } .pict[data-scene="dawn"] { --p1: #CFE0F5; --p2: #FFB27E; }
+[data-theme="dark"] .pict[data-scene="sprout"] { --p1: #1B3315; --p2: #0D1C0F; } [data-theme="dark"] .pict[data-scene="meadow"] { --p1: #14233D; --p2: #16291F; } [data-theme="dark"] .pict[data-scene="phases"] { --p1: #0E1233; --p2: #251F52; } [data-theme="dark"] .pict[data-scene="hills"] { --p1: #0A1A2E; --p2: #1E4A5C; } [data-theme="dark"] .pict[data-scene="mist"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="bluebell"] { --p1: #121C24; --p2: #101630; } [data-theme="dark"] .pict[data-scene="clearing"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="dawn"] { --p1: #1A1840; --p2: #8C3A4E; }
 .pal[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--sheet-bg), 0 0 0 4.5px var(--text); }
 
 /* segmented control */
