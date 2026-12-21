@@ -55,7 +55,7 @@ const path = require('path');
     toggle(p, addDays(t, -1)); eq('a tap makes a partly done day done', [isDone(p, addDays(t, -1)), isHalf(p, addDays(t, -1)), S.half], [true, false, {}]);
     S.checks = {}; setAmount(w, t, 0.5); eq('half counts towards a weekly target', [standing(w, t).got, halves(1.5), halves(0.5), halves(2)], [0.5, '1½', '½', '2']);
     loadSample(); V.tab = 'today'; const pairs = [];
-    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', $('.summary .pct').textContent]); }
+    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }
     eq('the day strip and the card under it show the same share', pairs.map(p => p[0]), pairs.map(p => p[1]));
     return out;
   });

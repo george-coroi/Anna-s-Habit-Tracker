@@ -332,11 +332,23 @@ const app = $('#app');
    (no repaint of the blur) and a tick animates on the same element. A different screen is swapped whole. */
 function morph(a, b) {
   if (a.nodeType !== 1 || a.nodeName !== b.nodeName || a.childNodes.length !== b.childNodes.length) { a.replaceWith(b); return; }
+  if ('roll' in a.dataset && 'roll' in b.dataset) { roll(a, b.textContent); return; }
   if (a.classList.contains('glass')) for (const k of ['--px', '--py']) { const v = a.style.getPropertyValue(k); if (v) b.style.setProperty(k, v); }
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   const bc = [...b.childNodes];
   [...a.childNodes].forEach((n, i) => { if (!n.isEqualNode(bc[i])) morph(n, bc[i]); });
+}
+/* a number changes digit by digit, up for more and down for less; anything but digits just changes */
+function roll(el, to) {
+  const from = el.now ?? el.textContent; if (from === to) return;
+  el.now = to; clearTimeout(el.rolling);
+  const digit = c => /[\d½]/.test(c), num = t => parseFloat(t.replace('½', '.5').replace(/^\./, '0.')) || 0, off = to.length - from.length;
+  const parts = [...to].map((c, i) => { const was = from[i - off] ?? ''; return was === c ? esc(c) : digit(c) && (!was || digit(was)) ? `<span class="dg">${was ? `<span class="was" aria-hidden="true">${was}</span>` : ''}<span>${c}</span></span>` : null; });
+  if (parts.includes(null)) { el.textContent = to; return; }
+  el.style.setProperty('--way', num(to) < num(from) ? -1 : 1);
+  el.innerHTML = parts.join('');
+  el.rolling = setTimeout(() => { el.textContent = to; }, 700);
 }
 function render() {
   const fn = { today: renderToday, month: renderMonth, sleep: renderSleep, settings: renderSettings }[V.tab];
@@ -368,7 +380,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const segs = (key, opts, cls = '') => `<div class="seg kind ${cls}" role="group">${opts.map(([v, l]) => `<button type="button" data-act="view" data-k="${key}" data-v="${v}" aria-pressed="${V[key] === v}">${l}</button>`).join('')}</div>`;
 const cardTop = (title, right = '', key, note) => `<div class="card-top"><h2>${title}${key ? `<button type="button" class="ibtn" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}" aria-label="About ${title.replace(/<.*/, '')}">i</button>` : ''}</h2>${String(right).startsWith('<') ? right : right ? `<span class="muted">${right}</span>` : ''}</div>${key && V.open[key] ? `<p class="small muted note">${note}</p>` : ''}`;
 const li = (label, sub, val, cls = '') => `<div class="set-row"><span class="l">${label}${sub ? `<small>${sub}</small>` : ''}</span><b class="val ${cls}">${val}</b></div>`;
-const ringSvg = (pct, inner, cls = '', col = '') => `<div class="ring ${cls}"${col ? ` style="--ring:${col}"` : ''}><svg viewBox="0 0 84 84"><circle class="track" cx="42" cy="42" r="37"/><circle class="val" cx="42" cy="42" r="37" stroke-dasharray="${2 * Math.PI * 37}" stroke-dashoffset="${2 * Math.PI * 37 * (1 - pct)}"/></svg><div class="pct">${inner}</div></div>`;
+const ringSvg = (pct, inner, cls = '', col = '') => `<div class="ring ${cls}"${col ? ` style="--ring:${col}"` : ''}><svg viewBox="0 0 84 84"><circle class="track" cx="42" cy="42" r="37"/><circle class="val" cx="42" cy="42" r="37" stroke-dasharray="${2 * Math.PI * 37}" stroke-dashoffset="${2 * Math.PI * 37 * (1 - pct)}"/></svg><div class="pct"><span${/</.test(inner) ? '' : ' data-roll'}>${inner}</span></div></div>`;
 /* the share of the habits due on a day that were done, or null when nothing was due */
 function dayShare(d) {
   let due = 0, done = 0;
@@ -419,9 +431,9 @@ function renderToday() {
   const summary = `
     <section class="glass card summary">
       ${ringSvg(pct, `${Math.round(pct * 100)}%`, good ? 'good' : '')}
-      <div><div class="big">${due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
+      <div><div class="big" data-roll>${due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
     </section>`;
-  const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted">${right}</span></div>${body}</section>`;
+  const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted" data-roll>${right}</span></div>${body}</section>`;
   const rows = (arr, rest, grouped) => arr.map(h => habitRow(h, s, rest, grouped)).join('');
   /* with grouping on, Due is split under its topics, in the order they come up, with untagged habits last */
   const byTopic = [...new Set(groups.due.map(h => h.topic || ''))].sort((p, q) => !p - !q);
@@ -484,7 +496,7 @@ function habitInfo(id) {
     </div>`, root => {
     root.querySelector('[data-close]').onclick = closeSheet;
     root.querySelector('[data-go]').onclick = () => habitSheet(id);
-    $$('[data-amount]', root).forEach(b => b.onclick = () => { setAmount(h, day, +b.dataset.amount); render(); habitInfo(id); $(`[data-amount="${b.dataset.amount}"]`, root).focus({ preventScroll: true }); });
+    $$('[data-amount]', root).forEach(b => b.onclick = () => { setAmount(h, day, +b.dataset.amount); buzz(8); render(); habitInfo(id); $(`[data-amount="${b.dataset.amount}"]`, root).focus({ preventScroll: true }); });
   });
 }
 
@@ -1216,6 +1228,13 @@ function toast(msg, action, fn) {
 
 /* ================= events ================= */
 $('#tabbar').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) go(b.dataset.tab); });
+/* a small tap you can feel. Safari has no vibrate(); there, flipping a hidden iOS switch gives the same tick on versions that allow it */
+const buzz = (() => {
+  if (navigator.vibrate) return ms => navigator.vibrate(ms);
+  const l = document.createElement('label'); l.hidden = true; l.setAttribute('aria-hidden', 'true'); l.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+  document.body.append(l);
+  return () => l.click();
+})();
 /* press and hold a tick, or a mark in the month table, for partly done; hold again to clear it. A scroll or a slip cancels. */
 let hold = null, held = false;
 const endHold = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); hold = null; } };
@@ -1226,7 +1245,7 @@ app.addEventListener('pointerdown', e => {
   hold = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => {
     endHold(); held = true;
     setAmount(h, b.dataset.d, isHalf(h, b.dataset.d) ? 0 : 0.5);
-    navigator.vibrate?.(14);
+    buzz(14);
     render();
   }, 450) };
 });
@@ -1240,7 +1259,7 @@ app.addEventListener('click', e => {
   if (act === 'tick' || act === 'cell') {
     const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return;
     const on = toggle(h, b.dataset.d);
-    if (on && navigator.vibrate) navigator.vibrate(8);
+    if (on) buzz(8);
     render();
     if (on) $(`[data-act="${act}"][data-id="${h.id}"][data-d="${b.dataset.d}"]`)?.classList.add('pop');
     return;
@@ -1248,7 +1267,7 @@ app.addEventListener('click', e => {
   if (act === 'did' || act === 'rcell') {
     const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return;
     const was = did(h, b.dataset.d), v = act === 'did' ? b.dataset.v === '1' : was == null ? false : was ? null : true;   // in the table: avoided, did it, blank
-    setDid(h, b.dataset.d, act === 'did' && was === v ? null : v);
+    setDid(h, b.dataset.d, act === 'did' && was === v ? null : v); buzz(8);
     render();
     return;
   }
@@ -1382,6 +1401,16 @@ function applyLook() {
   $('meta[name="theme-color"]').setAttribute('content', getComputedStyle(root).getPropertyValue('--ground-top').trim());
 }
 darkMq.addEventListener?.('change', () => { if (S.settings.theme === 'system') applyLook(); });
+
+/* iPhone text size (Settings > Display & Text Size): Safari gives it through the system body font, 17px at the usual size.
+   Kept between 0.9 and 1.3 so the layout holds. */
+function typeSize() {
+  if (!navigator.maxTouchPoints || !CSS.supports('font', '-apple-system-body')) return;
+  const p = document.createElement('span'); p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; document.body.append(p);
+  document.documentElement.style.setProperty('--type', clamp(parseFloat(getComputedStyle(p).fontSize) / 17, 0.9, 1.3).toFixed(3)); p.remove();
+}
+typeSize();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) typeSize(); });
 
 /* film grain: random specks drawn once at the screen's own pixel size, like ISO 200-400 film */
 (function grain() {
