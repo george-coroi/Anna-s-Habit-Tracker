@@ -91,7 +91,7 @@
 
 /* ---------- dark: deep grounds of the same hues, clear glass that lifts off them ---------- */
 :root[data-theme="dark"] {
-  --text: #FFFFFF; --text-2: rgba(255, 255, 255, 0.84); --text-3: rgba(255, 255, 255, 0.55);
+  --text: #FFFFFF; --text-2: rgba(255, 255, 255, 0.88); --text-3: rgba(255, 255, 255, 0.55);
   --sep: rgba(255, 255, 255, 0.13); --fill: rgba(255, 255, 255, 0.11); --fill-2: rgba(255, 255, 255, 0.2);
   --good: #6FE38C; --ok: #FFE066; --bad: #FF8A84;
   --good-ink: #A0F5B4; --bad-ink: #FFC2BD; --early-ink: #D3CBFF;
@@ -358,9 +358,7 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 .cell.dot::after, .cell.off::after, .cell.open::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
 .cell.dot::after { width: 4px; height: 4px; background: var(--fill-2); }
 .cell.off, .cell.open { cursor: pointer; }
-.cell.r-clear::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
-.cell.r-some { background: color-mix(in srgb, var(--ok) 26%, transparent); }
-.cell.r-over { background: var(--bad); color: var(--tick); }
+.cell.did { background: var(--bad); }
 .daybar { width: 18px; height: 30px; margin: 0 auto; border-radius: 6px; background: var(--fill-2); position: relative; overflow: hidden; }
 .daybar span { position: absolute; left: 0; right: 0; bottom: 0; border-radius: inherit; background: var(--accent); }
 .daybar.good span { background: var(--good); }
@@ -419,7 +417,10 @@ button.hbar { display: block; width: 100%; padding: 0; border: 0; background: no
 .dtrack::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; margin-left: -0.75px; background: var(--text-2); border-radius: 1px; }
 .dtrack span { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--c); }
 .drow .vals { text-align: right; font-family: var(--font-round); font-weight: 600; line-height: 13px; }
-.drow.none .dd, .drow.none .nl { font-weight: 400; color: var(--text-2); }
+.drow .vals div:first-child { color: color-mix(in oklab, var(--bed) 78%, var(--text)); }
+.drow .vals div:last-child { color: color-mix(in oklab, var(--wake) 78%, var(--text)); }
+.drow.none .dd, .drow.none .vals div { color: var(--text-2); }
+.drow.none .dd { font-weight: 500; }
 .axis-lbl { display: grid; grid-template-columns: 34px 1fr 74px; gap: 8px; font-size: 11px; color: var(--text-2); margin-top: 6px; }
 .axis-lbl div { display: flex; justify-content: space-between; }
 
@@ -539,17 +540,18 @@ input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-dat
 }
 
 /* ---------- cutting back ---------- */
-.counter { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--fill); }
-.counter button { width: 30px; height: 30px; border: 0; border-radius: 50%; padding: 0; background: transparent; font: 600 19px/1 var(--font-round); color: var(--text); }
-.counter button:last-child { background: var(--thumb); box-shadow: var(--thumb-shadow); }
-.counter button:disabled { opacity: 0.45; cursor: default; }
-.counter output { min-width: 20px; text-align: center; font: 700 16px/1 var(--font-round); }
-.counter.pop { animation: pop 0.45s var(--spring); }
-.rrow.over .counter output { color: var(--bad-ink); }
-.rrow + .hrow::before, .hrow + .rrow::before { left: 108px; }
-.rdots i.clear { background: var(--good); }
-.rdots i.some { background: var(--ok); }
-.rdots i.over { background: var(--bad); }
+.rrow { padding-left: 16px; }
+.rrow > .gdot { margin: 0 2px 0 0; }
+.rrow + .hrow::before, .hrow + .rrow::before { left: 40px; }
+.ynbox { flex-shrink: 0; display: flex; gap: 6px; }
+.yn { min-height: 38px; padding: 0 13px; border: 0; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 500; transition: background 0.2s, transform 0.25s var(--spring); }
+.yn:active { transform: scale(0.95); }
+.yn[aria-pressed="true"] { color: var(--tick); font-weight: 600; }
+.yn.no[aria-pressed="true"] { background: var(--good); }
+.yn.yes[aria-pressed="true"] { background: var(--bad); }
+.topic { font-weight: 500; color: var(--accent-text); }
+.card h3.sub { margin: 0; padding: 12px 16px 0; font: 600 14px/18px var(--font-ui); color: var(--text); }
+
 .cut { padding-bottom: 12px; }
 .cut-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .trend { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--fill); }

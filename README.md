@@ -13,7 +13,7 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 
 | Tab | What you get |
 | --- | --- |
-| **Today** | Habits to build, ticked off each day, with a ring for the day's progress, a streak and the last seven days for each one. Habits to cut back on have a counter: tap + each time it happens. Use the arrows to fill in an earlier day. |
+| **Today** | Habits to build, ticked off each day, with a ring for the day's progress, a streak and the last seven days for each one. Habits to cut back on have two buttons: Didn't and Did it. Use the arrows to fill in an earlier day. |
 | **Month** | One table for the month: a row for each habit and each sleep goal, a mark for every day. Then the analytics: each part on its own and all of them together. |
 | **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. The Log button also takes naps and a plan for tonight. |
 | **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
@@ -34,21 +34,25 @@ A day does not have to be perfect. It counts as a good day from 80% of the habit
 
 ### Habits to cut back on
 
-These are things you want to do less, such as scrolling late at night or snacking. You tap + each time it happens. Each one has a limit: the most times a day you would allow yourself. With a limit of 2, two or fewer is a good day and a third goes over; 0 means aim for none. The Month tab shows:
+These are things you want to do less, such as scrolling late at night or snacking. Each day you say if you did it or didn't. A day you leave blank is not counted either way. The Month tab shows:
 
-- weekly totals for the last eight weeks
+- how many days you did it, week by week, for the last eight weeks
 - whether it is **reducing**, **increasing** or **holding steady**, comparing the last four weeks with the four before
-- the days in a row you stayed within the limit
+- the days without it since the last time
+
+### Topics
+
+Any habit can have a topic, such as #Exercise, #Mental or one you type in. Settings > Group by topic puts the habits in Due under their topics.
 
 ### Sleep
 
 Time asleep is typed in from Apple Health. It is never worked out from your bedtime and wake time, because time in bed is not time asleep.
 
-There are three sleep goals: bedtime, wake time and hours asleep. Each night gets a plan, filled in from your goals and changeable for that night. The weekly view shows:
+There are three separate sleep goals: bedtime, wake time and hours asleep. Each one counts by itself, so a night can hit one, two or three. Planning a night is optional: with no plan, the night is compared with your usual goals. The weekly view shows:
 
 - average score and average time asleep, against the week before
 - average bedtime and wake time, and how many minutes early or late you were against the plan
-- how often each goal was hit, and how often all three were hit together
+- how often each goal was hit, and how many goals were hit in total
 - a chart of hours asleep against the goal, and one of how early or late each bedtime and wake time was
 - weekly averages for the last eight weeks
 - naps that week, how many and how long, kept apart from the nights
@@ -57,10 +61,10 @@ Each night can be tagged with what affected it, such as Late revision, Caffeine 
 
 **Plan tonight** sets the times for the night to come. They are filled in when you log it the next morning.
 
-A time counts as hit within 15 minutes of the plan (5, 10 or 30 in Settings). Hours count as hit when you are no more than that many minutes under the goal.
+A time counts as hit within 15 minutes of the plan or goal (5, 10 or 30 in Settings). Hours count as hit when you are no more than that many minutes under the goal.
 
 <p align="center">
-  <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, the month table, and last night's sleep with all three goals hit" width="100%">
+  <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, the month table, and last night's sleep" width="100%">
 </p>
 <p align="center">
   <img src="docs/screen-cut.jpg" alt="Cutting back: weekly totals with a Reducing badge" width="32%">

@@ -19,13 +19,20 @@ const path = require('path');
     eq('early bedtime is negative', c.bedOff, -30);
     eq('time asleep is never worked out from the times', c.asleep, null);
     eq('wrap keeps a late wake positive', wrap(tmin('00:30') - tmin('23:50')), 40);
-    // cutting back: 2 a day for the 4 weeks before, 1 a day for the last 4 weeks reads as reducing by half
-    const h = { id: 't', kind: 'reduce', limit: 0, start: addDays(today(), -60), name: 'T', color: '#000', freq: { type: 'daily' } };
+    // cutting back: done on every other day for 4 weeks, then on every fourth, reads as reducing by half; blank days are left out
+    const h = { id: 't', kind: 'reduce', start: addDays(today(), -60), name: 'T', color: '#000', freq: { type: 'daily' } };
     S.habits = [h]; S.counts = {};
-    for (let i = 0; i < 56; i++) S.counts[addDays(today(), -i)] = { t: i < 28 ? 1 : 2 };
-    const tr = reduceTrend(h);
-    eq('trend compares the last 28 days with the 28 before', [tr.recent, tr.before], [28, 56]);
+    for (let i = 0; i < 56; i++) S.counts[addDays(today(), -i)] = { t: i % (i < 28 ? 4 : 2) === 3 % (i < 28 ? 4 : 2) ? 1 : 0 };
+    let tr = reduceTrend(h);
+    eq('trend compares the last 28 days with the 28 before', [tr.recent, tr.before], [{ n: 28, did: 7 }, { n: 28, did: 14 }]);
     eq('trend verdict', [tr.verdict, tr.pct], ['down', -0.5]);
+    eq('days without it since the last time', clearRun(h), 3);
+    setDid(h, addDays(today(), -1), null);
+    eq('a day with no answer does not count or break the run', clearRun(h), 2);
+    const old = adopt({ habits: [{ ...h, start: addDays(today(), -3), limit: 2 }], checks: {}, sleep: {}, counts: { [addDays(today(), -2)]: { t: 3 } } });
+    eq('old daily counts become did it or didn’t', [-3, -2, -1, 0].map(i => (old.counts[addDays(today(), i)] || {}).t ?? null), [0, 1, 0, null]);
+    S.sleep = { [today()]: { tBed: '22:30', aBed: '22:35', tWake: '07:00', aWake: '08:00', asleep: 480 } };
+    eq('the three sleep goals count one by one', (x => [x.hits, x.goals])(rangeStats(today(), today())), [2, 3]);
     // an end date is the last day a habit counts
     const t = today(), e = { id: 'e', kind: 'build', start: addDays(t, -9), end: addDays(t, -5), freq: { type: 'daily' } };
     S.checks = {}; for (let i = 5; i <= 9; i++) S.checks[addDays(t, -i)] = ['e'];
