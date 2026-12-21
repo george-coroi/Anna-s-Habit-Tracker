@@ -83,7 +83,7 @@ To try it with made-up data first: Settings > Load sample data.
 
 ## The look
 
-The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is Apple's own (SF Pro on Apple devices). There are five colour themes (Night, Sunset, Mint, Ember and Sakura), each in light and dark, and each with its own chart colours. All text was measured on every screen in all ten looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
+The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura), each in light and dark, and each with its own chart colours. All text was measured on every screen in all ten looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
 
 ## Speed
 
@@ -114,4 +114,5 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `sw.js` | the offline cache |
 | `manifest.webmanifest`, `icons/` | the Home Screen icon and app name |
 | `tests/` | checks the maths and the sync: `node tests/logic.test.js`, `node tests/sync.test.js` (need Playwright) |
+| `fonts/` | Nunito and its licence (SIL Open Font License) |
 | `docs/` | the pictures on this page |
