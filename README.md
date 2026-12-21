@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.jpg" alt="Anna's Habit Tracker: glass panels on a lime and fuchsia gradient, showing the Today and Sleep screens" width="100%">
+  <img src="docs/banner.jpg" alt="Anna's Habit Tracker: habits, cutting back and sleep, in Liquid Glass. Glass cards on a lime and fuchsia gradient." width="100%">
 </p>
 
 <p align="center">
@@ -53,13 +53,11 @@ There are three sleep goals: bedtime, wake time and hours asleep. Each night get
 A time counts as hit within 15 minutes of the plan (5, 10 or 30 in Settings). Hours count as hit when you are no more than that many minutes under the goal.
 
 <p align="center">
-  <img src="docs/screen-today.jpg" alt="The Today tab: a progress ring and the list of habits due today" width="30%">
-  <img src="docs/screen-month.jpg" alt="The month table: a row for each habit and sleep goal, a square for each day" width="30%">
-  <img src="docs/screen-cut.jpg" alt="Cutting back: weekly totals with a Reducing badge" width="30%">
+  <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, the month table, and last night's sleep with all three goals hit" width="100%">
 </p>
 <p align="center">
-  <img src="docs/screen-sleep.jpg" alt="The Sleep tab: last night's score, time asleep, and minutes early or late" width="30%">
-  <img src="docs/screen-week.jpg" alt="Weekly sleep stats: averages and goals hit" width="30%">
+  <img src="docs/screen-cut.jpg" alt="Cutting back: weekly totals with a Reducing badge" width="32%">
+  <img src="docs/screen-week.jpg" alt="Weekly sleep stats: averages and minutes early or late against the plan" width="32%">
 </p>
 
 ## Add it to your iPhone

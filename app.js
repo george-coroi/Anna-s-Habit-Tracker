@@ -1083,10 +1083,11 @@ function loadSample() {
     if (rnd() < 0.12 && i > 0) continue;
     const d = addDays(t, -i), wk = dow(d) >= 5;
     const tBed = wk ? '23:30' : (rnd() < 0.5 ? '22:30' : '22:45'), tWake = wk ? '08:30' : '07:00';
-    const bOff = Math.round((rnd() - 0.45) * 50), wOff = Math.round((rnd() - 0.5) * 36);
+    const good = i === 0;   // a good last night, so the sample shows goals being hit
+    const bOff = good ? 6 : Math.round((rnd() - 0.45) * 50), wOff = good ? -4 : Math.round((rnd() - 0.5) * 36);
     const aBed = tstr(tmin(tBed) + bOff), aWake = tstr(tmin(tWake) + wOff);
     const inBed = (tmin(aWake) - tmin(aBed) + 1440) % 1440;
-    const asleep = Math.round(inBed * (0.9 + rnd() * 0.1));
+    const asleep = good ? (wk ? 545 : 482) : Math.round(inBed * (0.9 + rnd() * 0.1));
     const score = clamp(Math.round(52 + (asleep - 380) / 4 - Math.max(0, bOff) / 4 + rnd() * 14), 35, 98);
     sleep[d] = { score, tBed, tWake, aBed, aWake, asleep, gHours: wk ? 540 : 480, note: '' };
   }
