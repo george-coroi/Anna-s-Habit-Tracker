@@ -46,6 +46,9 @@ const path = require('path');
     const rs = reasonStats('');
     eq('reasons are ranked by nights and compared with the rest', rs.list.map(x => [x.name, x.n, x.score, x.asleep]), [['Caffeine', 3, -20, -60], ['Noise', 1, null, null]]);
     eq('an old backup gets the new fields', (({ naps, plans, settings }) => [naps, plans, settings.goodDay, settings.margin])(adopt({ habits: [], checks: {}, sleep: {}, settings: { margin: 5 } })), [[], {}, 80, 5]);
+    loadSample(); V.tab = 'today'; const pairs = [];
+    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', $('.summary .pct').textContent]); }
+    eq('the day strip and the card under it show the same share', pairs.map(p => p[0]), pairs.map(p => p[1]));
     return out;
   });
   let bad = 0;
