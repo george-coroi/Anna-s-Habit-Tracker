@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each signed-in person can read, save and delete only their own document, up to about 900 KB.
+    // Nobody can list a collection or touch anyone else's document.
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+    function valid() {
+      return request.resource.data.keys().hasAll(['data', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 900000
+          && request.resource.data.updatedAt is number;
+    }
+    // Orbit
+    match /users/{uid} {
+      allow get, delete: if mine(uid);
+      allow create, update: if mine(uid) && valid();
+    }
+    // Anna's Habit Tracker
+    match /habits/{uid} {
+      allow get, delete: if mine(uid);
+      allow create, update: if mine(uid) && valid();
+    }
+  }
+}

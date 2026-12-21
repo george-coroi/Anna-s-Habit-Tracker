@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB" data-palette="night" data-theme="system">
+<html lang="en-GB" data-palette="night" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -47,9 +47,11 @@
     </button>
   </nav>
 
-  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+  <dialog class="sheet" id="sheet" tabindex="-1" aria-labelledby="sheet-title"></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloud.js"></script>
 </body>
 </html>

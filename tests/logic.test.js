@@ -26,6 +26,19 @@ const path = require('path');
     const tr = reduceTrend(h);
     eq('trend compares the last 28 days with the 28 before', [tr.recent, tr.before], [28, 56]);
     eq('trend verdict', [tr.verdict, tr.pct], ['down', -0.5]);
+    // an end date is the last day a habit counts
+    const t = today(), e = { id: 'e', kind: 'build', start: addDays(t, -9), end: addDays(t, -5), freq: { type: 'daily' } };
+    S.checks = {}; for (let i = 5; i <= 9; i++) S.checks[addDays(t, -i)] = ['e'];
+    eq('active on the end date, not after', [active(e, e.end), active(e, addDays(e.end, 1))], [true, false]);
+    eq('days after the end are not missed', [score(e, addDays(t, -20), t).pct, streak(e)], [1, 5]);
+    eq('nothing is due after the end', nextDue(e, e.end), null);
+    // naps, night names, reasons
+    eq('nap across midnight', napLen('23:50', '00:20'), 30);
+    eq('a night is named by both dates', [fmtNight('2026-12-21'), fmtNight('2027-01-01')], ['Sun 20 to Mon 21 Dec', 'Thu 31 Dec to Fri 1 Jan']);
+    S.sleep = {}; for (let i = 0; i < 6; i++) S.sleep[addDays(t, -i)] = { score: i < 3 ? 60 : 80, asleep: i < 3 ? 400 : 460, tags: i < 3 ? ['Caffeine'] : i === 3 ? ['Noise'] : [] };
+    const rs = reasonStats('');
+    eq('reasons are ranked by nights and compared with the rest', rs.list.map(x => [x.name, x.n, x.score, x.asleep]), [['Caffeine', 3, -20, -60], ['Noise', 1, null, null]]);
+    eq('an old backup gets the new fields', (({ naps, plans, settings }) => [naps, plans, settings.goodDay, settings.margin])(adopt({ habits: [], checks: {}, sleep: {}, settings: { margin: 5 } })), [[], {}, 80, 5]);
     return out;
   });
   let bad = 0;

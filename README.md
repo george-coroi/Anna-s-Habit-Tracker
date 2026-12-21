@@ -7,16 +7,16 @@
   &nbsp;/&nbsp; Free &nbsp;/&nbsp; No install &nbsp;/&nbsp; No build step &nbsp;/&nbsp; Works offline
 </p>
 
-A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to your Home Screen and it opens full screen like an app. Everything is saved on the phone itself.
+A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to your Home Screen and it opens full screen like an app. Everything is saved on the phone, and signing in with Google keeps it the same on every device.
 
 ## What it does
 
 | Tab | What you get |
 | --- | --- |
 | **Today** | Habits to build, ticked off each day, with a ring for the day's progress, a streak and the last seven days for each one. Habits to cut back on have a counter: tap + each time it happens. Use the arrows to fill in an earlier day. |
-| **Month** | One table for the month: a row for each habit and each sleep goal, a square for every day. Then the analytics: each part on its own and all of them together. |
-| **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. |
-| **Settings** | Colours, light or dark, your sleep goals, your habit lists, and backups. |
+| **Month** | One table for the month: a row for each habit and each sleep goal, a mark for every day. Then the analytics: each part on its own and all of them together. |
+| **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. The Log button also takes naps and a plan for tonight. |
+| **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
 
 ### Habits to build
 
@@ -28,11 +28,13 @@ Not every habit is daily. Each one can be:
 - a number of times a month, on any days
 - every few days, counted from a start date
 
-A missed day only counts against a habit that was due that day. Weekly and monthly habits are judged on the total.
+A missed day only counts against a habit that was due that day. Weekly and monthly habits are judged on the total. A habit can also have an end date, after which it stops being due but keeps its history.
+
+A day does not have to be perfect. It counts as a good day from 80% of the habits due (50 to 100% in Settings).
 
 ### Habits to cut back on
 
-These are things you want to do less, such as scrolling late at night or snacking. Each one has a daily limit (0 means aim for none). The Month tab shows:
+These are things you want to do less, such as scrolling late at night or snacking. You tap + each time it happens. Each one has a limit: the most times a day you would allow yourself. With a limit of 2, two or fewer is a good day and a third goes over; 0 means aim for none. The Month tab shows:
 
 - weekly totals for the last eight weeks
 - whether it is **reducing**, **increasing** or **holding steady**, comparing the last four weeks with the four before
@@ -49,6 +51,11 @@ There are three sleep goals: bedtime, wake time and hours asleep. Each night get
 - how often each goal was hit, and how often all three were hit together
 - a chart of hours asleep against the goal, and one of how early or late each bedtime and wake time was
 - weekly averages for the last eight weeks
+- naps that week, how many and how long, kept apart from the nights
+
+Each night can be tagged with what affected it, such as Late revision, Caffeine or your own words. The most common reasons are counted, compared with your other nights, and can be tapped to list the nights they were on.
+
+**Plan tonight** sets the times for the night to come. They are filled in when you log it the next morning.
 
 A time counts as hit within 15 minutes of the plan (5, 10 or 30 in Settings). Hours count as hit when you are no more than that many minutes under the goal.
 
@@ -72,21 +79,25 @@ To try it with made-up data first: Settings > Load sample data.
 
 ## The look
 
-The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a rim that catches the light at the top left and bottom right. The tab bar floats above the bottom edge. Type is Apple's own (SF Pro on Apple devices). There are five colour themes (Night, Sunset, Mint, Ember and Sakura), each in light and dark.
+The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is Apple's own (SF Pro on Apple devices). There are five colour themes (Night, Sunset, Mint, Ember and Sakura), each in light and dark, and each with its own chart colours. All text was measured on every screen in all ten looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
 
 ## Speed
 
-There is no framework and no build step: one HTML file, one stylesheet and one script, about 120 KB before compression. A tap redraws only what changed, so glass panels that did not change are not redrawn. Lighthouse (mobile, iPhone 14 Pro Max screen): Performance 99, Accessibility 100, Best practices 100, SEO 100.
+There is no framework and no build step: one HTML file, one stylesheet and two scripts. Google's sign-in code is only fetched when you open Settings or are signed in. A tap redraws only what changed, so glass panels that did not change are not redrawn.
 
 ## Your data
 
-- Everything stays in your browser on that device. Nothing is sent anywhere.
+- Without an account, everything stays in your browser on that device. Nothing is sent anywhere.
+- Settings > Sign in with Google keeps one copy in your account (Firebase), which only you can read, and syncs it between devices. It still works with no signal and catches up later. If two devices changed while apart, both sets of changes are kept.
+- Signing out saves first, then clears the device. You can also delete the copy in your account.
 - Settings > Export a backup saves a `.json` file. Restore from a backup loads it on another device.
 - Clearing Safari's website data deletes it, so export a backup now and then.
 
 ## Run your own copy
 
-Put the files in a public GitHub repository, then Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`. There is nothing to build or configure.
+Put the files in a public GitHub repository, then Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`. There is nothing to build.
+
+Sign-in needs a Firebase project with Google sign-in switched on. Put its values in `firebase-config.js`, add your web address to its authorised domains, and publish `firestore.rules`. Without `firebase-config.js` the tracker runs with no accounts.
 
 ## Files
 
@@ -95,7 +106,8 @@ Put the files in a public GitHub repository, then Settings > Pages > Deploy from
 | `index.html` | the page |
 | `styles.css` | the Liquid Glass look: colours, glass, type and layout |
 | `app.js` | everything else: habits, sleep, the month table, analytics and storage |
+| `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |
 | `sw.js` | the offline cache |
 | `manifest.webmanifest`, `icons/` | the Home Screen icon and app name |
-| `tests/logic.test.js` | checks the sleep and cutting-back maths: `node tests/logic.test.js` (needs Playwright) |
+| `tests/` | checks the maths and the sync: `node tests/logic.test.js`, `node tests/sync.test.js` (need Playwright) |
 | `docs/` | the pictures on this page |
