@@ -30,6 +30,8 @@ Not every habit is daily. Each one can be:
 
 A missed day only counts against a habit that was due that day. Weekly and monthly habits are judged on the total. A habit can also have an end date, after which it stops being due but keeps its history.
 
+Tap the tick when a habit is done, or press and hold it if you did part of it. Partly done counts as half, and keeps a streak going without adding to it. The same works in the month table.
+
 A day does not have to be perfect. It counts as a good day from 80% of the habits due (50 to 100% in Settings).
 
 ### Habits to cut back on

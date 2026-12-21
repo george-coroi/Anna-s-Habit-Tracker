@@ -46,6 +46,14 @@ const path = require('path');
     const rs = reasonStats('');
     eq('reasons are ranked by nights and compared with the rest', rs.list.map(x => [x.name, x.n, x.score, x.asleep]), [['Caffeine', 3, -20, -60], ['Noise', 1, null, null]]);
     eq('an old backup gets the new fields', (({ naps, plans, settings }) => [naps, plans, settings.goodDay, settings.margin])(adopt({ habits: [], checks: {}, sleep: {}, settings: { margin: 5 } })), [[], {}, 80, 5]);
+    // partly done: half a point, and a streak is kept but not added to
+    const p = { id: 'p', kind: 'build', name: 'P', color: 0, start: addDays(t, -3), freq: { type: 'daily' } }, w = { ...p, id: 'w', start: addDays(t, -40), freq: { type: 'weekly', n: 3 } };
+    S.habits = [p]; S.checks = {}; S.half = {};
+    for (const [d, v] of [[-3, 1], [-2, 1], [-1, 0.5], [0, 1]]) setAmount(p, addDays(t, d), v);
+    eq('partly done counts as half', (({ num, den }) => [num, den])(score(p, addDays(t, -3), t)), [3.5, 4]);
+    eq('partly done keeps a streak going without adding to it', streak(p), 3);
+    toggle(p, addDays(t, -1)); eq('a tap makes a partly done day done', [isDone(p, addDays(t, -1)), isHalf(p, addDays(t, -1)), S.half], [true, false, {}]);
+    S.checks = {}; setAmount(w, t, 0.5); eq('half counts towards a weekly target', [standing(w, t).got, halves(1.5), halves(0.5), halves(2)], [0.5, '1½', '½', '2']);
     loadSample(); V.tab = 'today'; const pairs = [];
     for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', $('.summary .pct').textContent]); }
     eq('the day strip and the card under it show the same share', pairs.map(p => p[0]), pairs.map(p => p[1]));

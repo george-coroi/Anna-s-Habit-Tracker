@@ -4,12 +4,12 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, counts: {}, sleep: {}, naps: [], plans: {}, settings: { theme: 'system', palette: 'night', margin: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, settings: { theme: 'system', palette: 'night', margin: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
   const f = fresh();
   if (!s.yn) s = { ...s, counts: yesNo(s) };
-  return { ...f, ...s, v: 1, yn: 1, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, settings: { ...f.settings, ...(s.settings || {}) } };
+  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, settings: { ...f.settings, ...(s.settings || {}) } };
 }
 /* habits to cut back on used to be a count a day, where nothing logged meant none. They are now did it (1) or didn't (0),
    so fill in the days gone by to keep the record as it was */
@@ -116,7 +116,11 @@ const active = (h, s) => s >= h.start && (!h.end || s <= h.end) && (!h.archived 
 /* the last day a habit runs (its end date, or the day before it was archived), or null */
 const lastDay = h => { const x = h.archived ? addDays(h.archived, -1) : null; return h.end && (!x || h.end < x) ? h.end : x; };
 const upTo = h => { const t = today(), l = lastDay(h); return l && l < t ? l : t; };
+/* S.checks holds the habits done each day and S.half the ones partly done, which count as half. An id is in one or neither. */
 const isDone = (h, s) => (S.checks[s] || []).includes(h.id);
+const isHalf = (h, s) => (S.half[s] || []).includes(h.id);
+const amount = (h, s) => isDone(h, s) ? 1 : isHalf(h, s) ? 0.5 : 0;
+const halves = n => n % 1 ? `${Math.floor(n) || ''}½` : `${n}`;
 function scheduled(h, s) {
   const f = h.freq;
   if (f.type === 'daily') return true;
@@ -131,6 +135,7 @@ function period(h, s) {
 function countIn(h, a, b) {
   let n = 0;
   for (const d in S.checks) if (d >= a && d <= b && S.checks[d].includes(h.id)) n++;
+  for (const d in S.half) if (d >= a && d <= b && S.half[d].includes(h.id)) n += 0.5;
   return n;
 }
 function describe(h) {
@@ -149,14 +154,16 @@ function describe(h) {
   }
   return '';
 }
-function toggle(h, s) {
-  const list = S.checks[s] || (S.checks[s] = []);
-  const i = list.indexOf(h.id);
-  if (i >= 0) list.splice(i, 1); else list.push(h.id);
-  if (!list.length) delete S.checks[s];
+/* v is 1 done, 0.5 partly done, 0 neither */
+function setAmount(h, s, v) {
+  for (const [k, on] of [['checks', v === 1], ['half', v === 0.5]]) {
+    const list = (S[k][s] || []).filter(x => x !== h.id);
+    if (on) list.push(h.id);
+    if (list.length) S[k][s] = list; else delete S[k][s];
+  }
   save();
-  return i < 0;
 }
+function toggle(h, s) { const on = !isDone(h, s); setAmount(h, s, on ? 1 : 0); return on; }
 /* ---- habits you are cutting back on: each day is did it (1), didn't (0) or not answered yet ---- */
 const isReduce = h => h.kind === 'reduce';
 const builds = () => S.habits.filter(h => !isReduce(h));
@@ -204,7 +211,7 @@ function streak(h) {
     let n = 0;
     for (let d = upTo(h), i = 0; i < 1500 && d >= h.start; i++, d = addDays(d, -1)) {
       if (!scheduled(h, d)) continue;
-      if (isDone(h, d)) n++; else if (d !== t) break;
+      if (isDone(h, d)) n++; else if (d !== t && !isHalf(h, d)) break;   // partly done keeps a streak going without adding to it
     }
     return n;
   }
@@ -230,7 +237,7 @@ function nextDue(h, s) {
 function standing(h, s) {
   if (!isFlex(h)) return { group: scheduled(h, s) ? 'due' : 'rest' };
   const [a, b] = period(h, s);
-  const got = countIn(h, a, b), before = got - (isDone(h, s) ? 1 : 0);
+  const got = countIn(h, a, b), before = got - amount(h, s);
   return { group: before < h.freq.n ? 'due' : 'met', got, need: h.freq.n };
 }
 /* the share of a habit done across a range of days, up to today. Fixed schedules: done on due days / due days.
@@ -242,7 +249,7 @@ function score(h, a, b) {
   if (to < from) return null;
   if (!isFlex(h)) {
     let due = 0, done = 0;
-    for (let d = from; d <= to; d = addDays(d, 1)) if (scheduled(h, d)) { due++; if (isDone(h, d)) done++; }
+    for (let d = from; d <= to; d = addDays(d, 1)) if (scheduled(h, d)) { due++; done += amount(h, d); }
     return due ? { num: done, den: due, pct: done / due, done } : null;
   }
   const days = dayDiff(from, to) + 1;
@@ -367,9 +374,8 @@ function dayShare(d) {
   let due = 0, done = 0;
   for (const h of builds()) {
     if (!active(h, d)) continue;
-    const dn = isDone(h, d);
-    if (isFlex(h)) { if (dn) { due++; done++; } }
-    else if (scheduled(h, d)) { due++; if (dn) done++; }
+    const n = amount(h, d);
+    if (isFlex(h) ? n : scheduled(h, d)) { due++; done += n; }
   }
   return due ? done / due : null;
 }
@@ -378,7 +384,7 @@ function dayShare(d) {
 /* seven days a page, the last page ending today, swiped sideways; goes back further when an older day is open */
 const stripPage = d => Math.floor(Math.round((parse(today()) - parse(d)) / 864e5) / 7);
 /* the same share the card under it shows for that day */
-const stripShare = d => { const due = builds().filter(h => active(h, d) && standing(h, d).group === 'due'); return due.length ? due.filter(h => isDone(h, d)).length / due.length : null; };
+const stripShare = d => { const due = builds().filter(h => active(h, d) && standing(h, d).group === 'due'); return due.length ? sum(due.map(h => amount(h, d))) / due.length : null; };
 function dayStrip() {
   let out = '';
   for (let p = Math.max(4, stripPage(V.day)); p >= 0; p--) {
@@ -405,22 +411,22 @@ function renderToday() {
   }
   const groups = { due: [], met: [], rest: [] };
   for (const h of list) groups[standing(h, s).group].push(h);
-  const due = groups.due.length, done = groups.due.filter(h => isDone(h, s)).length;
+  const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
   const pct = due ? done / due : 1;
-  const extra = [...groups.met, ...groups.rest].filter(h => isDone(h, s)).length;
+  const extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
   const goal = S.settings.goodDay, good = due > 0 && pct * 100 >= goal;
-  const msg = !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${due - done} left if you want` : `${Math.ceil(due * goal / 100 - 1e-9) - done} more for a good day`;
+  const msg = !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${left} left if you want` : `${Math.ceil(due * goal / 100 - done - 1e-9)} more for a good day`;
   const summary = `
     <section class="glass card summary">
       ${ringSvg(pct, `${Math.round(pct * 100)}%`, good ? 'good' : '')}
-      <div><div class="big">${due ? `${done} of ${due} done` : 'Free day'}</div><div class="muted">${esc(msg)}${extra ? `, plus ${extra} extra` : ''}</div></div>
+      <div><div class="big">${due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
     </section>`;
   const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted">${right}</span></div>${body}</section>`;
   const rows = (arr, rest, grouped) => arr.map(h => habitRow(h, s, rest, grouped)).join('');
   /* with grouping on, Due is split under its topics, in the order they come up, with untagged habits last */
   const byTopic = [...new Set(groups.due.map(h => h.topic || ''))].sort((p, q) => !p - !q);
   const grouped = S.settings.group === 'on' && groups.due.some(h => h.topic);
-  const dueSec = due ? card('Due', done === due ? 'All done' : `${due - done} left`, grouped
+  const dueSec = due ? card('Due', done === due ? 'All done' : `${left} left`, grouped
     ? byTopic.map(x => `<h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}`).join('') : rows(groups.due)) : '';
   const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => reduceRow(h, s)).join('')) : '';
   const fold = (key, title, arr, rest) => arr.length ? `<section class="glass card flush">${foldRow(key, title, arr.length)}${V.open[key] ? rows(arr, rest) : ''}</section>` : '';
@@ -438,19 +444,19 @@ function reduceRow(h, s) {
 }
 /* one quiet line each; everything else about the habit is in its sheet */
 function habitRow(h, s, rest, grouped) {
-  const done = isDone(h, s), st = standing(h, s), n = streak(h);
-  let sub = isFlex(h) ? `${st.got} of ${st.need} this ${h.freq.type === 'weekly' ? 'week' : 'month'}` : describe(h);
+  const done = isDone(h, s), half = isHalf(h, s), st = standing(h, s), n = streak(h);
+  let sub = isFlex(h) ? `${halves(st.got)} of ${st.need} this ${h.freq.type === 'weekly' ? 'week' : 'month'}` : describe(h);
   if (rest && !isFlex(h)) { const x = nextDue(h, s); if (x) sub = `Next ${relDay(x) === 'Tomorrow' ? 'tomorrow' : fmtDay(x)}`; }
   return `<div class="hrow${done ? ' done' : ''}" style="--c:${hc(h)}">
-    <button class="check" style="--c:${hc(h)}" aria-pressed="${done}" data-act="tick" data-id="${h.id}" data-d="${s}" aria-label="${esc(h.name)}: ${done ? 'done' : 'not done'}">${ICON.check}</button>
-    <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${grouped ? '' : topicTag(h)}${esc(sub)}</small></button>
+    <button class="check" style="--c:${hc(h)}" aria-pressed="${half ? 'mixed' : done}" data-act="tick" data-id="${h.id}" data-d="${s}" aria-label="${esc(h.name)}: ${done ? 'done' : half ? 'partly done' : 'not done'}">${ICON.check}</button>
+    <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${grouped ? '' : topicTag(h)}${half ? 'Partly done' : esc(sub)}</small></button>
     ${n ? `<span class="end" aria-label="${streakText(h)}">${streakLen(h, n)}</span>` : ''}
   </div>`;
 }
 /* everything about one habit */
 function habitInfo(id) {
   const h = S.habits.find(x => x.id === id); if (!h) return;
-  const t = today(), cut = isReduce(h), a = addDays(weekStart(t), -21), m = monthStart(t);
+  const t = today(), day = V.tab === 'today' ? V.day : t, cut = isReduce(h), a = addDays(weekStart(t), -21), m = monthStart(t);
   const cells = Array.from({ length: 28 }, (_, i) => {
     const d = addDays(a, i); let cls = 'dot', inner = '';
     if (d <= t && active(h, d)) {
@@ -463,8 +469,8 @@ function habitInfo(id) {
   if (cut) { const x = didIn(h, m, t), run = clearRun(h); rows.push(li('This week', '', plural(didIn(h, weekStart(t), t).did, 'day')), li('Avoided this month', '', x.n ? `${Math.round((1 - x.did / x.n) * 100)}%` : '–'), li('Days without it', 'since the last time', run)); }
   else {
     const x = score(h, m, t), st = standing(h, t), nx = !isFlex(h) && nextDue(h, t);
-    rows.push(li('Streak', '', streak(h) ? streakLen(h, streak(h)) : 'None yet'), li('Done this month', x ? (isFlex(h) ? plural(x.done, 'time') : `${x.num} of ${x.den} due`) : '', x ? `${Math.round(x.pct * 100)}%` : '–'));
-    if (isFlex(h)) rows.push(li(h.freq.type === 'weekly' ? 'This week' : 'This month', '', `${st.got} of ${st.need}`));
+    rows.push(li('Streak', '', streak(h) ? streakLen(h, streak(h)) : 'None yet'), li('Done this month', x ? (isFlex(h) ? `${halves(x.done)} ${x.done === 1 ? 'time' : 'times'}` : `${halves(x.num)} of ${x.den} due`) : '', x ? `${Math.round(x.pct * 100)}%` : '–'));
+    if (isFlex(h)) rows.push(li(h.freq.type === 'weekly' ? 'This week' : 'This month', '', `${halves(st.got)} of ${st.need}`));
     if (nx) rows.push(li('Next due', '', esc(relDay(nx))));
   }
   rows.push(li('Started', '', esc(fmtDay(h.start))));
@@ -472,12 +478,13 @@ function habitInfo(id) {
   openSheet(`<header class="sheet-head"><button type="button" class="btn plain" data-close>Close</button><h3 id="sheet-title">${cut ? 'Cutting back' : 'Habit'}</h3><button type="button" class="btn sm" data-go="edit">Edit</button></header>
     <div class="sheet-body" style="--c:${hc(h)}">
       <p class="night-of">${esc(h.name)}<small>${topicTag(h)}${cut ? 'Did it or didn’t, each day' : esc(describe(h))}</small></p>
-      ${cut ? `<div class="group">${cutBody(h)}</div>` : ''}
+      ${cut ? `<div class="group">${cutBody(h)}</div>` : active(h, day) ? `<div class="group"><div class="gt">${esc(relDay(day))}</div><div class="seg kind" role="group" aria-label="${esc(relDay(day))}">${[[0, 'Not done'], [0.5, 'Partly'], [1, 'Done']].map(([v, l]) => `<button type="button" data-amount="${v}" aria-pressed="${amount(h, day) === v}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="group"><div class="gt">Last 4 weeks</div><div class="cal"${cut ? ' style="--c:var(--good)"' : ''}><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>${cells}</div></div>
       <div class="group list">${rows.join('')}</div>
     </div>`, root => {
     root.querySelector('[data-close]').onclick = closeSheet;
     root.querySelector('[data-go]').onclick = () => habitSheet(id);
+    $$('[data-amount]', root).forEach(b => b.onclick = () => { setAmount(h, day, +b.dataset.amount); render(); habitInfo(id); $(`[data-amount="${b.dataset.amount}"]`, root).focus({ preventScroll: true }); });
   });
 }
 
@@ -486,6 +493,7 @@ function cellState(h, d, t) {
   if (!active(h, d)) return 'pre';
   const done = isDone(h, d);
   if (done) return 'done';
+  if (isHalf(h, d)) return 'half';
   if (isFlex(h)) return d > t ? 'future open' : 'open';
   if (!scheduled(h, d)) return d > t ? 'future off' : 'off';
   if (d > t) return 'future due';
@@ -563,9 +571,9 @@ function renderMonth() {
       const cells = days.map(d => {
         const st = cellState(h, d, t);
         if (st.includes('pre') || st.includes('future')) return still(d);
-        return `<td${tdc(d)}><button class="cell ${st}" style="--c:${hc(h)}" data-act="cell" data-id="${h.id}" data-d="${d}" aria-label="${esc(h.name)}, ${esc(fmtDay(d))}: ${{ done: 'done', open: 'not done', off: 'not due', due: 'due', miss: 'missed' }[st]}">${st === 'done' ? ICON.check : ''}</button></td>`;
+        return `<td${tdc(d)}><button class="cell ${st}" style="--c:${hc(h)}" data-act="cell" data-id="${h.id}" data-d="${d}" aria-label="${esc(h.name)}, ${esc(fmtDay(d))}: ${{ done: 'done', half: 'partly done', open: 'not done', off: 'not due', due: 'due', miss: 'missed' }[st]}">${st === 'done' ? ICON.check : ''}</button></td>`;
       }).join('');
-      row(gdot(hc(h)), esc(h.name), s ? `<b>${Math.round(s.pct * 100)}%</b> ${isFlex(h) ? `${s.done} ${s.done === 1 ? 'time' : 'times'}` : `${s.num} of ${s.den}`}` : esc(describe(h)), cells);
+      row(gdot(hc(h)), esc(h.name), s ? `<b>${Math.round(s.pct * 100)}%</b> ${isFlex(h) ? `${halves(s.done)} ${s.done === 1 ? 'time' : 'times'}` : `${halves(s.num)} of ${s.den}`}` : esc(describe(h)), cells);
     }
     row('', 'Each day', `green from ${goal}%`, daily.map((x, i) => `<td${tdc(days[i])}>${x == null ? '' : `<div class="daybar${isGood(x) ? ' good' : ''}" title="${Math.round(x * 100)}%"><span style="height:${Math.max(8, x * 100)}%"></span></div>`}</td>`).join(''));
   }
@@ -600,6 +608,7 @@ function renderMonth() {
       </div>
       <div class="legend">
         <span><i class="cell done" style="--c:var(--good)">${ICON.check}</i>Done${cuts.length ? ' or avoided' : ''}</span>
+        ${habits.length ? `<span><i class="cell half" style="--c:var(--good)"></i>Partly done</span>` : ''}
         <span><i class="cell miss"></i>Missed</span>
         <span><i class="cell due"></i>Due today</span>
         <span><i class="cell off"></i>Nothing due or logged</span>
@@ -897,7 +906,7 @@ function habitSheet(id) {
       <header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">${h ? 'Edit habit' : 'New habit'}</h3><button class="btn primary" type="submit">Save</button></header>
       <div class="sheet-body">
         <div class="field"><div class="seg kind">${[['build', 'Build'], ['reduce', 'Cut back']].map(([v, l]) => `<label><input type="radio" name="kind" value="${v}" ${d.kind === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
-          <p class="hint" data-kind="build">Something you want to do more: tick it off when it is done.</p>
+          <p class="hint" data-kind="build">Something you want to do more: tick it off when it is done, or hold the tick for partly done.</p>
           <p class="hint" data-kind="reduce">Something you want to do less: each day, say if you did it or didn’t, and see if it is going down.</p></div>
         <label class="field"><span class="fl">Name</span><input type="text" name="name" required maxlength="40" placeholder="e.g. Read 20 pages" value="${esc(d.name)}"></label>
         <div class="field" data-kind="build"><span class="fl">How often</span><div class="seg wrap">${types.map(([v, l]) => `<label><input type="radio" name="type" value="${v}" ${d.type === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
@@ -950,7 +959,7 @@ function habitSheet(id) {
         if (!confirm(`Delete "${h.name}" and everything logged for it?`)) return;
         const backup = JSON.stringify(S);
         S.habits = S.habits.filter(x => x.id !== h.id);
-        for (const k in S.checks) { S.checks[k] = S.checks[k].filter(x => x !== h.id); if (!S.checks[k].length) delete S.checks[k]; }
+        for (const o of [S.checks, S.half]) for (const k in o) { o[k] = o[k].filter(x => x !== h.id); if (!o[k].length) delete o[k]; }
         for (const k in S.counts) { delete S.counts[k][h.id]; if (!Object.keys(S.counts[k]).length) delete S.counts[k]; }
         save(); closeSheet(); render();
         toast(`Deleted ${h.name}`, 'Undo', () => { S = JSON.parse(backup); save(); render(); });
@@ -1207,7 +1216,25 @@ function toast(msg, action, fn) {
 
 /* ================= events ================= */
 $('#tabbar').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) go(b.dataset.tab); });
+/* press and hold a tick, or a mark in the month table, for partly done; hold again to clear it. A scroll or a slip cancels. */
+let hold = null, held = false;
+const endHold = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); hold = null; } };
+app.addEventListener('pointerdown', e => {
+  held = false; endHold();
+  const b = e.target.closest('[data-act="tick"], [data-act="cell"]'), h = b && !e.button && S.habits.find(x => x.id === b.dataset.id); if (!h) return;
+  b.classList.add('holding');
+  hold = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => {
+    endHold(); held = true;
+    setAmount(h, b.dataset.d, isHalf(h, b.dataset.d) ? 0 : 0.5);
+    navigator.vibrate?.(14);
+    render();
+  }, 450) };
+});
+app.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); }, { passive: true });
+for (const k of ['pointerup', 'pointercancel', 'pointerleave']) app.addEventListener(k, endHold);
+app.addEventListener('contextmenu', e => { if (e.target.closest('[data-act="tick"], [data-act="cell"]')) e.preventDefault(); });
 app.addEventListener('click', e => {
+  if (held) { held = false; return; }   // the click that ends a hold
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'tick' || act === 'cell') {
