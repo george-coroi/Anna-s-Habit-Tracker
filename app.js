@@ -4,13 +4,13 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], dates: [], settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
   const f = fresh();
   f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
-  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, none: s.none || {}, tests: s.tests || [], settings: { ...f.settings, ...(s.settings || {}) } };
+  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, none: s.none || {}, tests: s.tests || [], dates: s.dates || [], settings: { ...f.settings, ...(s.settings || {}) } };
 }
 /* habits to cut back on used to be a count a day, where nothing logged meant none. They are now did it (1) or didn't (0),
    so fill in the days gone by to keep the record as it was */
@@ -1362,6 +1362,9 @@ app.addEventListener('click', e => {
   if (act === 'round-up') { V.ins_ = 'now'; return go('insights'); }
   if (act === 'finding') return findingSheet(b.dataset.f);
   if (act === 'test') return testSheet(b.dataset.id);
+  if (act === 'topic') return topicSheet(b.dataset.t);
+  if (act === 'hashtag') return tagSheet(b.dataset.t);
+  if (act === 'date') return dateSheet(b.dataset.id);
   if (act === 'catch-up') return catchSheet();
   if (act === 'month-pic') return pictureSheet(V.month);
   if (act === 'month') { const d = parse(V.month); d.setMonth(d.getMonth() + +b.dataset.n); V.month = monthStart(ymd(d)); render(); return; }
@@ -1439,7 +1442,7 @@ function importData(file) {
 function loadSample() {
   const t = today(), start = addDays(t, -140);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const TOPIC_OF = { 'Drink 2 litres of water': 'Health', 'Read 20 pages': 'Mental', Gym: 'Exercise', Run: 'Exercise', 'Water the plants': 'Home', 'Deep clean room': 'Home', 'No phone after 22:00': 'Mental', 'Sugary snacks': 'Food' };
+  const TOPIC_OF = { 'Drink 2 litres of water': 'Health', 'Read 20 pages': 'Mental', Gym: 'Exercise', Run: 'Exercise', 'Water the plants': 'Home', 'Deep clean room': 'Home', 'No phone after 22:00': 'Mental', Sketching: 'Hobby', 'Sugary snacks': 'Food' };
   const habits = [
     { name: 'Drink 2 litres of water', color: '#007AFF', freq: { type: 'daily' } },
     { name: 'Read 20 pages', color: '#FF9500', freq: { type: 'daily' } },
@@ -1448,22 +1451,25 @@ function loadSample() {
     { name: 'Water the plants', color: '#00C7BE', freq: { type: 'interval', every: 3 } },
     { name: 'Deep clean room', color: '#AF52DE', freq: { type: 'monthly', n: 2 } },
     { name: 'No phone after 22:00', color: '#5856D6', freq: { type: 'days', days: [0, 1, 2, 3, 6] } },
+    { name: 'Sketching', color: '#FFCC00', freq: { type: 'weekly', n: 2 } },
     { name: 'Scrolling after 23:00', color: '#FF2D55', kind: 'reduce', freq: { type: 'daily' } },
     { name: 'Sugary snacks', color: '#FF9500', kind: 'reduce', freq: { type: 'daily' } },
     { name: 'Hitting snooze', color: '#5856D6', kind: 'reduce', freq: { type: 'daily' } },
   ].map(h => ({ id: uid(), archived: null, start, kind: 'build', topic: TOPIC_OF[h.name] || null, ...h }));
-  const checks = {}, counts = {}, sleep = {}, naps = [], [WATER, READ, GYM, RUN, , , , SCROLL, SNACKS] = habits, has = (o, d, h) => !!o[d]?.includes(h.id);
+  const checks = {}, counts = {}, sleep = {}, naps = [], [WATER, READ, GYM, RUN, , , , SKETCH, SCROLL, SNACKS] = habits, has = (o, d, h) => !!o[d]?.includes(h.id);
   /* a night, then the day after it. A few things go together, so that Insights has something to find: longer sleep after a run and
-     shorter after scrolling, reading on days with a run, fewer runs two days in a row, and more snacks after a short night */
+     shorter after scrolling, reading on days with a run and more of it from half way through, fewer runs two days in a row,
+     sketching at weekends, more snacks after a short night, and a late bedtime with late revision */
   for (let d = start; d <= t; d = addDays(d, 1)) {
     const last = addDays(d, -1), left = dayDiff(d, t), now = !left, age = dayDiff(start, d) / 140, wk = dow(d) >= 5;
     if (now || (left <= 110 && rnd() > 0.12)) {
       const tBed = wk ? '23:30' : (rnd() < 0.5 ? '22:30' : '22:45'), tWake = wk ? '08:30' : '07:00';
-      const bOff = now ? 6 : Math.round((rnd() - 0.45) * 50) + (counts[last]?.[SCROLL.id] ? 12 : 0), wOff = now ? -4 : Math.round((rnd() - 0.5) * 36);   // a good last night, so the sample shows goals being hit
+      const revise = !now && !wk && rnd() < 0.2, phone = !now && rnd() < (counts[last]?.[SCROLL.id] ? 0.6 : 0.08);
+      const bOff = now ? 6 : Math.round((rnd() - 0.45) * 50) + (counts[last]?.[SCROLL.id] ? 12 : 0) + (revise ? 42 : 0), wOff = now ? -4 : Math.round((rnd() - 0.5) * 36);   // a good last night, so the sample shows goals being hit
       const aBed = tstr(tmin(tBed) + bOff), aWake = tstr(tmin(tWake) + wOff), inBed = (tmin(aWake) - tmin(aBed) + 1440) % 1440;
       const asleep = now ? (wk ? 545 : 482) : Math.round(inBed * (0.88 + rnd() * 0.05)) + (has(checks, last, RUN) ? 24 : 0) - (counts[last]?.[SCROLL.id] ? 14 : 0);
       const score = clamp(Math.round(52 + (asleep - 380) / 4 - Math.max(0, bOff) / 4 + rnd() * 14), 35, 98);
-      sleep[d] = { score, tBed, tWake, aBed, aWake, asleep, gHours: wk ? 540 : 480, tags: now ? ['Exercise'] : ['Late revision', 'Phone in bed', 'Caffeine', 'Stress'].filter((x, k) => rnd() < (score < 72 ? 0.5 : 0.12) - k * 0.05), note: '' };
+      sleep[d] = { score, tBed, tWake, aBed, aWake, asleep, gHours: wk ? 540 : 480, tags: now ? ['Exercise'] : [revise && 'Late revision', phone && 'Phone in bed', rnd() < (score < 72 ? 0.35 : 0.08) && 'Caffeine', rnd() < (left < 30 ? 0.3 : 0.1) && 'Stress'].filter(Boolean), note: '' };
     }
     if (now) break;
     const short = sleep[d] && sleep[d].asleep < sleep[d].gHours - 30;
@@ -1476,12 +1482,13 @@ function loadSample() {
       }
       const ran = has(checks, d, RUN);
       let p = h === RUN ? (has(checks, last, RUN) ? 0.2 : 0.62) : h.freq.type === 'monthly' ? 0.08 : 0.03;
-      if (!isFlex(h) && scheduled(h, d)) p = h === WATER ? 0.98 : h === READ ? (ran ? 0.94 : 0.6) : h === GYM && short ? 0.6 : dow(d) === 5 ? 0.45 : 0.85;
+      if (!isFlex(h) && scheduled(h, d)) p = h === WATER ? 0.98 : h === READ ? (ran ? 0.96 : age < 0.5 ? 0.35 : 0.8) : h === GYM && short ? 0.6 : dow(d) === 5 ? 0.45 : 0.85;
+      if (h === SKETCH) p = dow(d) >= 5 ? 0.75 : has(checks, d, GYM) ? 0.03 : 0.18;
       if (rnd() < p) (checks[d] || (checks[d] = [])).push(h.id);
     }
   }
   checks[t] = [WATER.id];
-  S = { ...fresh(), habits, checks, counts, sleep, naps, settings: S.settings };
+  S = { ...fresh(), habits, checks, counts, sleep, naps, dates: [{ id: uid(), name: 'Half-term', kind: 'holiday', start: addDays(t, -58), end: addDays(t, -50) }, { id: uid(), name: 'Mock exam', kind: 'big', start: addDays(t, -30), end: addDays(t, -30) }, { id: uid(), name: 'Exam', kind: 'big', start: addDays(t, 24), end: addDays(t, 24) }], settings: S.settings };
   save(); V.day = t; V.month = monthStart(t); V.week = weekStart(t); render(); toast('Sample data loaded');
 }
 

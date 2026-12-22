@@ -75,18 +75,23 @@ Settings has two separate limits for what counts. A bedtime or wake time is on t
 
 ### Insights
 
-Three views: **Latest**, **Habits** and **Sleep**.
+Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**.
 
 **Latest** opens with the newest pattern it has found, then:
 
 - **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. Today links to it on Sundays.
 - **On track this month**: where each habit will finish if the rest of the month goes the same way.
 - **Two-week test**: pick one change, and your sleep and habits are set against the two weeks before.
+- **Gone quiet**: a topic with nothing done for much longer than usual.
 - **Goal check-in**: after four weeks, points out goals hit nearly every time, which could be harder, and goals mostly missed, which could be easier.
 
-**Habits** has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, weekdays against weekends, how many a day is too many, and what your best weeks share.
+**Days** sorts days into full, steady and slow, sets weekdays against weekends, and shows how Monday sets the week, how many habits a day is too many, turning points, personal bests and the time of year. Add holidays, exams and trips under Dates, and it compares term time with holidays, and the two weeks before a big date with other days.
 
-**Sleep** has what makes a good night (habits, reasons, naps, bedtime and weekends in one list), which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, and naps.
+**Habits** has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, and what your best weeks share.
+
+**Topics** does the same for the topics on your habits: least and most done, which rise and fall, which go together or crowd each other out, the days each suits, what a short night costs, which help you sleep, how they go with cutting back, the mix in your best weeks and the first to slip in hard ones. Tap a topic to see the habits inside it.
+
+**Sleep** has what makes a good night (habits, naps, bedtime and weekends in one list), what lifts your score, which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, and naps. **Hashtags** on a night have their own part: what each does to hours, score and bedtime, the next day, what comes before one, what the worst nights share, how long it lasts, and more or fewer this month. If the Period hashtag is used, a folded card shows sleep around it. Each period counts once, nothing is predicted, and it never leads the findings or goes on a picture.
 
 A pattern is only shown when it is too big to be luck, and is marked Strong, Likely or Early. It looks back four months, compares weekends with weekends, asks for a bigger difference the more things it compares, and leaves out days that were never filled in. On made-up random ticks it finds about one false pattern in every two sets of 14 habits, so treat a single Likely with care. It shows what happened together, not what caused it. Anything still waiting for more days is listed under Still looking.
 
@@ -152,6 +157,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `app.js` | everything else: habits, sleep, the month table and storage |
 | `patterns.js` | the sums that find patterns |
 | `insights.js` | the Insights tab, two-week tests and catch up |
+| `groups.js` | insights by topic, hashtag and stretch of time, and dates |
 | `picture.js` | the month picture |
 | `themes.js` | the picture themes: their scenes and progress pictures |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |

@@ -36,6 +36,9 @@ function compare(list, { many = 1, min = 6, share = false, least = share ? LEAST
   const clear = Math.abs(z) >= need && Math.abs(d) >= least && Math.sign(a - b) === Math.sign(d), few = Math.min(on.length, off.length);
   return { on: a, off: b, d, z, clear, nOn: on.length, nOff: off.length, sure: !clear ? '' : few < 10 ? 'Early' : few >= 12 && Math.abs(z) >= need + 1 ? 'Strong' : 'Likely' };
 }
+/* the two averages with the groups evened out, so that they differ by the gap that is quoted */
+const even = c => { const m = (c.on * c.nOn + c.off * c.nOff) / (c.nOn + c.nOff), p = c.nOff / (c.nOn + c.nOff); return [m + c.d * p, m - c.d * (1 - p)]; };
+const withBars = (c, f, k, on = 'With', off = 'Without') => { const [a, b] = even(c); return [[on, f(a), a / k], [off, f(b), b / k]]; };
 const weekendDay = d => dow(d) >= 5;   // also the nights that end on a Saturday or Sunday morning
 
 /* every running habit on each of the last SPAN days: 1 done, 0.5 partly, 0 not, null when it was not due or not answered */
@@ -178,7 +181,6 @@ const goodNight = () => once('good', () => {
   const g = grid(), t = today(), nights = g.days.slice(1).concat(t).map((d, i) => ({ d, i, e: S.sleep[d], k: `${weekendDay(d)}${Math.floor((i + 1) / 40)}` })).filter(x => x.e?.asleep != null);
   const what = [], add = (id, title, how, on, x = {}) => what.push({ id, title, how, l: nights.map(n => ({ n, on: on(n) })).filter(y => y.on != null), ...x });
   for (const r of g.rows) add(r.h.id, esc(r.h.name), `after ${q(r.h)}`, n => { const v = r.v[n.i]; return v == null || v === 0.5 ? null : v === 1; }, { h: r.h });
-  for (const tag of new Set(nights.flatMap(n => n.e.tags || []))) add(`tag-${tag}`, esc(tag), `on nights with “${esc(tag)}”`, n => (n.e.tags || []).includes(tag));
   if (S.naps.length) add('nap', 'A nap that day', 'after a nap', n => S.naps.some(x => x.d === addDays(n.d, -1)));
   const beds = nights.filter(n => n.e.aBed).map(n => nightMin(n.e.aBed)), bed = beds.length ? Math.round(middle(beds) / 15) * 15 : null;
   if (bed != null) add('bed', `Asleep by ${fromNight(bed)}`, `when you are asleep by ${fromNight(bed)}`, n => n.e.aBed ? nightMin(n.e.aBed) <= bed : null);
@@ -186,14 +188,15 @@ const goodNight = () => once('good', () => {
   const enough = x => Math.min(x.l.filter(y => y.on).length, x.l.filter(y => !y.on).length) >= 6, tried = what.filter(enough);
   const all = tried.map(x => {
     const run = key => compare(x.l.filter(y => y.n.e[key] != null).map(y => ({ on: y.on, y: y.n.e[key], k: x.k ?? y.n.k })), { many: tried.length, least: key === 'asleep' ? 5 : 2 });
-    return { ...x, c: run('asleep'), s: run('score') };
+    const beds = x.id === 'bed' ? null : compare(x.l.filter(y => y.n.e.aBed).map(y => ({ on: y.on, y: nightMin(y.n.e.aBed), k: x.k ?? y.n.k })), { many: tried.length, least: 5 });
+    return { ...x, c: run('asleep'), s: run('score'), b: beds };
   });
   const found = strongest(all.filter(x => x.c?.clear).map(x => ({
     id: `good-${x.id}-${x.c.d > 0 ? 'up' : 'down'}`, h: x.h, up: x.c.d > 0, z: x.c.z, sure: x.c.sure, n: x.c.nOn + x.c.nOff, d: x.c.d, title: x.title,
-    sub: `${x.c.sure}. ${plural(x.c.nOn, 'night')} with, ${x.c.nOff} without${x.s?.clear ? `. Score ${Math.abs(Math.round(x.s.d))} ${x.s.d > 0 ? 'higher' : 'lower'}` : ''}`,
+    sub: `${x.c.sure}. ${plural(x.c.nOn, 'night')} with, ${x.c.nOff} without`,
     val: dur(x.c.d, true), more: x.c.d > 0 ? 'more sleep' : 'less sleep', tone: x.c.d > 0 ? 'ok-t' : 'late-t',
-    say: `You sleep ${dur(x.c.d, true)} ${x.c.d > 0 ? 'more' : 'less'} ${x.how}.`, bars: [['With', dur(x.c.on), x.c.on / 6], ['Without', dur(x.c.off), x.c.off / 6]], tip: '' })));
-  return { found, same: all.filter(x => !x.c?.clear).map(x => x.title), early: what.filter(x => !enough(x)).map(x => x.title) };
+    say: `You sleep ${dur(x.c.d, true)} ${x.c.d > 0 ? 'more' : 'less'} ${x.how}.`, bars: withBars(x.c, y => dur(y), 6), tip: '' })));
+  return { all, found, same: all.filter(x => !x.c?.clear).map(x => x.title), early: what.filter(x => !enough(x)).map(x => x.title) };
 });
 
 /* ---- the best third of the finished weeks against the rest. A habit is judged on weeks ranked without it, or it would
@@ -284,7 +287,7 @@ function testStats(x) {
 }
 
 /* ---- every finding, and the day each was first seen on this device ---- */
-const findings = () => once('all', () => [pairs(), runs(), afterGood(), afterLate(), afterShort(), goodNight()].flatMap(x => x.found));
+const findings = () => once('all', () => [pairs(), runs(), afterGood(), afterLate(), afterShort(), goodNight()].flatMap(x => x.found).concat(groupFindings()));
 function dated() {
   const KEPT = 'habits-found'; let was = {}; try { was = JSON.parse(localStorage.getItem(KEPT)) || {}; } catch (e) { /* starts again */ }
   const all = findings(), t = today(), before = JSON.stringify(was);

@@ -435,7 +435,7 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 .new, .slip { color: var(--accent-text); font-weight: 700; } .slip { color: var(--bad-ink); font-weight: 600; }
 .set-row.more { justify-content: center; font-weight: 600; font-size: calc(13.5px * var(--type)); color: var(--accent-text); }
 .meter { flex: 0 0 74px; height: 7px; border-radius: 4px; background: var(--fill-2); overflow: hidden; } .meter i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
-.val.num { min-width: 26px; text-align: right; }
+.val.num { min-width: 38px; text-align: right; }
 .hdays { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 26px); gap: 4px 3px; align-items: center; padding: 0 14px 12px; font-size: calc(11.5px * var(--type)); }
 .hdays .d { text-align: center; color: var(--text-2); } .hdays button { min-height: 34px; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; font-size: calc(13.5px * var(--type)); line-height: calc(16px * var(--type)); overflow-wrap: anywhere; }
 .hdays .none { width: 4px; height: 4px; margin: 0 auto; border-radius: 50%; background: var(--text-3); }
@@ -679,6 +679,7 @@ input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-dat
 .grid2 .field { margin-bottom: 0; }
 .group { padding: 11px; border-radius: 19px; background: var(--fill); margin-bottom: 12px; }
 .group > .gt { display: flex; align-items: center; gap: 7px; margin: 0 0 8px 2px; font-weight: 600; font-size: calc(12.5px * var(--type)); }
+.group.list > .gt { margin: 12px 14px 2px; }
 .group > .gt i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 .group .field > .fl { margin-left: 2px; }
 .group .input, .group .field input { background: var(--field); }
@@ -749,6 +750,8 @@ input[type="time"]::-webkit-date-and-time-value, input[type="date"]::-webkit-dat
 /* ---------- calm pieces ---------- */
 .seg.top { margin: 0 0 11px; padding: 3px; background: var(--chip); box-shadow: var(--rim); -webkit-backdrop-filter: var(--fx); backdrop-filter: var(--fx); }
 .seg.kind button { flex: 1; }
+.seg.five button { padding-inline: 2px; font-size: calc(13px * var(--type)); }
+.part { margin: 20px 4px 10px; font: 700 calc(19px * var(--type))/1.2 var(--font-display); }
 .seg.top button { padding: 6px 9px; font-size: calc(13.5px * var(--type)); font-weight: 600; }
 .card > .seg.kind { margin-bottom: 13px; }
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 15px 14px 11px; }

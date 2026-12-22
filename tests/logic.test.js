@@ -97,6 +97,43 @@ const path = require('path');
       edits++; noise.push(findings().length);
     }
     eq('random ticks give almost no findings (6 lots of 14 habits)', sum(noise) <= 4, true);
+    // topics, hashtags and stretches of time
+    const T = (id, topic, o = {}) => ({ ...H(id), topic, ...o }), day = i => D(i), clean = () => { S.dates = []; S.tests = []; S.naps = []; S.off = {}; S.half = {}; S.none = {}; };
+    reset([T('ex', 'Exercise'), T('me', 'Mental'), T('ho', 'Hobby'), T('hp', 'Hobby'), H('x')]); clean();
+    for (let i = 1; i <= 120; i++) {
+      const ex = i % 2 === 0, tag = i % 5 === 0;   // a tag on the night that ends on day i, and less Mental that day
+      set(S.checks, i, ['x', ...(ex ? ['ex'] : []), ...(i > 9 && (ex ? i % 10 === 0 : i % 11 !== 0) ? ['ho', 'hp'] : []), ...(tag ? [] : i % 13 ? ['me'] : [])]);
+      S.sleep[day(i)] = { score: (tag ? 58 : 75) + i % 4, asleep: (tag ? 420 : 480) + i % 7 * 3, tBed: '22:30', aBed: tag ? `23:1${i % 6}` : `22:3${i % 6}`, tWake: '07:00', aWake: '07:00', tags: tag ? ['Stress'] : [] };
+    }
+    edits++;
+    eq('topics are ranked from least done', topicStats().map(x => x.t)[0], 'Hobby');
+    eq('topics that crowd each other out are found', topicPairs().found.some(f => f.id === 'topics-Exercise-Hobby-down'), true);
+    eq('a topic left alone is noticed', topicGaps().filter(x => x.quiet).map(x => [x.t, x.now]), [['Hobby', 10]]);
+    const ts0 = tagStats().clear[0]; eq('a hashtag is compared on hours, score and bedtime', [ts0.tag, Math.round(ts0.asleep.d / 10), Math.round(ts0.score.d), ts0.bed.d > 30], ['Stress', -6, -17, true]);
+    eq('and on the next day', tagNext().found.some(f => f.id === 'next-Stress-Mental-down'), true);
+    eq('the lowest scores share it', worstNights().rows.map(x => [x.name, x.n])[0], ['Stress', 10]);
+    eq('sleep is back to usual the next night', tagLasts(), [{ tag: 'Stress', n: 24, i: 1 }]);
+    eq('a short night costs one topic', topicShort().found.filter(f => f.z < 0).map(f => f.id), ['topicshort-Mental-down']);
+    // a period counts once however many nights it has, and nothing is said before the third
+    const per = n => { S.sleep = {}; for (let i = 0; i < 112; i++) { const on = i % 28 < 5 && i < n * 28; S.sleep[day(i)] = { score: on ? 60 : 78, asleep: (on ? 420 : 470) + i % 5, aBed: '22:30', tBed: '22:30', tags: on ? ['Period'] : [] }; } edits++; };
+    per(2); eq('two periods are too few', [cycle(), tagStats().clear.length], [{ n: 2 }, 0]);
+    per(4); eq('each period counts once', [cycle().n, tagStats().clear[0].asleep.nOn], [4, 4]);
+    eq('a period never leads the findings', findings().filter(f => /period/i.test(f.say)).length, 0);
+    // weeks: a habit that changed for good, one that climbed slowly, and Mondays that set the tone
+    reset([H('step'), H('slope'), H('x')]); clean(); let s3 = 5; const r3 = () => (s3 = s3 * 16807 % 2147483647) / 2147483647;
+    for (let i = 1; i <= 190; i++) set(S.checks, i, ['x', ...(r3() < (i > 90 ? .2 : .85) ? ['step'] : []), ...(r3() < 1 - i / 190 ? ['slope'] : [])]);
+    S.habits.forEach(h => { h.start = day(190); }); edits++;
+    eq('a turning point is found, near the right week', turns().map(f => [f.h.id, f.up, Math.abs(dayDiff(f.at, day(90))) <= 14]), [['step', true, true]]);
+    reset([H('a'), H('b'), H('x')]); clean(); for (let i = 1; i <= 120; i++) { const good = dayDiff(weekStart(day(i)), day(0)) % 14 < 7; set(S.checks, i, ['x', ...(good ? ['a', 'b'] : i % 3 ? [] : ['a'])]); } edits++;
+    eq('a good Monday goes with a better week', [mondays().c.clear, mondays().c.d > .3], [true, true]);
+    eq('days are sorted into kinds that add up', Math.round(sum(dayKinds().rows.map(x => x.p)) * 100), 100);
+    // dates
+    S.dates = [{ id: 'h', kind: 'holiday', name: 'H', start: day(40), end: day(20) }, { id: 'e', kind: 'big', name: 'E', start: day(60), end: day(60) }]; S.sleep = {};
+    for (let i = 0; i < 100; i++) S.sleep[day(i)] = { score: 70 + i % 5, asleep: (i >= 20 && i <= 40 ? 540 : i >= 60 && i < 74 ? 420 : 480) + i % 6, tags: [] }; edits++;
+    eq('holidays are set against term time', [termStats().r.asleep.clear, Math.round(termStats().r.asleep.d / 10) > 5], [true, true]);
+    eq('the two weeks before a big date are set against the rest', [bigStats().r.asleep.nOn, bigStats().r.asleep.d < 0], [14, true]);
+    eq('an old save gets the dates', adopt({ v: 1, yn: 1 }).dates, []);
+    S.checks = {}; for (const i of [1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 30]) set(S.checks, i, ['a']); eq('the longest streak is found, with its last day', longestRun(S.habits[0]), { n: 6, at: day(10) });
     // planted patterns are found, the right way round
     reset([H('run'), H('read'), H('study'), H('water'), { ...H('snack'), kind: 'reduce' }]);
     for (let i = 120; i >= 1; i--) {
