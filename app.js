@@ -1041,9 +1041,10 @@ const PALETTES = [
   ['sakura', 'Sakura', 'linear-gradient(180deg,#FFD6EA,#FF5FA8 45%,#6E0A3C)'],
 ];
 /* the pictures, in groups that fold; the one in use is open to begin with */
-const LOOKS = [['flowers', 'Flowers', ['meadow', 'lavender', 'peach', 'bluebell', 'sprout']], ['orchids', 'Orchids', ['moth', 'vanda', 'slipper', 'dancing', 'blackorchid', 'glasshouse', 'beeorchid']], ['night', 'Night skies', ['phases', 'hills', 'trails', 'fireflies', 'lake']], ['woods', 'Woods and mountains', ['mist', 'clearing', 'dawn']]];
+const LOOKS = [['flowers', 'Flowers', ['meadow', 'lavender', 'peach', 'bluebell', 'sprout']], ['orchids', 'Orchids', ['moth', 'vanda', 'slipper', 'dancing', 'blackorchid', 'glasshouse', 'beeorchid']], ['night', 'Night skies', ['phases', 'hills', 'trails', 'fireflies', 'lake']], ['woods', 'Woods and mountains', ['mist', 'clearing', 'dawn']], ['biology', 'Biology', ['butterflies', 'microscope', 'dna', 'jellyfish', 'rockpool', 'frogpond', 'honeybees', 'robin']]];
 const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['lavender', 'Lavender meadow'], ['peach', 'Peach and coral meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills'], ['mist', 'Pines in mist'], ['bluebell', 'Bluebell wood'], ['clearing', 'Misty clearing'], ['dawn', 'Mountain sunrise'], ['trails', 'Star trails'], ['fireflies', 'Fireflies and toadstools'], ['lake', 'Fireflies by the lake'],
-  ['moth', 'Moth orchids'], ['vanda', 'Blue orchids'], ['slipper', 'Lady’s slipper orchids'], ['dancing', 'Dancing lady orchids'], ['blackorchid', 'Black orchids by moonlight'], ['glasshouse', 'Orchid glasshouse'], ['beeorchid', 'Bee orchids on the downs']];
+  ['moth', 'Moth orchids'], ['vanda', 'Blue orchids'], ['slipper', 'Lady’s slipper orchids'], ['dancing', 'Dancing lady orchids'], ['blackorchid', 'Black orchids by moonlight'], ['glasshouse', 'Orchid glasshouse'], ['beeorchid', 'Bee orchids on the downs'],
+  ['butterflies', 'Butterflies'], ['microscope', 'Under the microscope'], ['dna', 'DNA'], ['jellyfish', 'Jellyfish'], ['rockpool', 'Rock pool'], ['frogpond', 'Frog pond'], ['honeybees', 'Honeybees'], ['robin', 'Robin’s nest']];
 function renderSettings() {
   const st = S.settings;
   const seg = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? 'checked' : ''} data-set="${name}"><span>${l}</span></label>`).join('')}</div>`;

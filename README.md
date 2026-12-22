@@ -210,6 +210,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `picture.js` | the month picture |
 | `time.js` | timed habits: adding time, and their insights |
 | `themes.js` | the picture themes: their scenes and progress pictures |
+| `biology.js` | the biology themes: their animals, scenes and progress pictures |
 | `scenes.js` | the welcome page's own scenes, for every theme |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |
 | `sw.js` | the offline cache |
