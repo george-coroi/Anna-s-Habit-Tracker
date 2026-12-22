@@ -848,7 +848,7 @@ const PALETTES = [
   ['ember', 'Ember', 'linear-gradient(0deg,#3D1C4F,#D6406A 40%,#F7D37B 75%)'],
   ['sakura', 'Sakura', 'linear-gradient(180deg,#FFD6EA,#FF5FA8 45%,#6E0A3C)'],
 ];
-const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills'], ['mist', 'Pines in mist'], ['bluebell', 'Bluebell wood'], ['clearing', 'Misty clearing'], ['dawn', 'Mountain sunrise'], ['trails', 'Star trails'], ['fireflies', 'Fireflies and toadstools'], ['lake', 'Fireflies by the lake']];
+const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['lavender', 'Lavender meadow'], ['peach', 'Peach and coral meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills'], ['mist', 'Pines in mist'], ['bluebell', 'Bluebell wood'], ['clearing', 'Misty clearing'], ['dawn', 'Mountain sunrise'], ['trails', 'Star trails'], ['fireflies', 'Fireflies and toadstools'], ['lake', 'Fireflies by the lake']];
 function renderSettings() {
   const st = S.settings;
   const seg = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? 'checked' : ''} data-set="${name}"><span>${l}</span></label>`).join('')}</div>`;
