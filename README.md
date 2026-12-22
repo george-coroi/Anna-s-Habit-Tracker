@@ -152,7 +152,7 @@ There is no framework and no build step: one HTML file, one stylesheet and a few
 
 - Only the app's own scripts can run on the page, plus Google's for signing in, and it can only send data to Google's sign-in and database. A backup or account copy is checked as it is loaded, and anything that is not the right kind of value is left out.
 - Without an account, everything stays in your browser on that device. Nothing is sent anywhere.
-- Settings > Sign in with Google keeps one copy in your account (Firebase), which only you can read, and syncs it between devices. It still works with no signal and catches up later. If two devices changed while apart, both sets of changes are kept.
+- Settings > Sign in with Google keeps one copy in your account (Firebase), which only you can read, and syncs it between devices. It still works with no signal and catches up later. If two devices changed while apart, both sets of changes are kept, and something deleted on one stays deleted.
 - Signing out saves first, then clears the device. You can also delete the copy in your account.
 - Settings > Export a backup saves a `.json` file. Restore from a backup loads it on another device.
 - Clearing Safari's website data deletes it, so export a backup now and then.

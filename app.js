@@ -73,14 +73,26 @@ function load() {
   try {
     raw = localStorage.getItem(KEY);
     const s = JSON.parse(raw);
-    if (s && s.v) return adopt(s);
-  } catch (e) { if (raw) try { localStorage.setItem(`${KEY}-unread`, raw); } catch (x) { /* storage blocked */ } }   // the next save would write over it, so a copy is kept
+    if (s && s.v) { const x = adopt(s); last = raw; return x; }
+  } catch (e) { if (raw) try { localStorage.removeItem('habit-tracker-sync'); localStorage.setItem(`${KEY}-unread`, raw); } catch (x) { /* storage blocked */ } }   // the next save would write over it, so a copy is kept
   return fresh();
 }
 /* what is kept beside the store: when each finding was first seen, and a copy that could not be read. Goes when the data does */
 const forget = () => { for (const k of ['habits-found', `${KEY}-unread`]) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } };
 let edits = 0;   // goes up with every save, so patterns.js knows when to work things out again
-function store() { edits++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save: storage is full or blocked'); } }
+/* the text this tab last read or wrote. If the saved copy is no longer that, another tab has saved since, so its changes are
+   joined with the ones here rather than written over */
+let last = null;
+function store() {
+  edits++;
+  try {
+    const now = localStorage.getItem(KEY);
+    if (last && now && now !== last) try { S = merge(JSON.parse(last), JSON.parse(now), S); } catch (e) { /* the other copy cannot be read: this one stands */ }
+    const text = JSON.stringify(S);
+    try { localStorage.setItem(KEY, text); } catch (e) { localStorage.removeItem('habit-tracker-base'); localStorage.setItem(KEY, text); }   // short of room: the copy kept for syncing goes first
+    last = text;
+  } catch (e) { toast('Could not save: storage is full or blocked'); }
+}
 function save() { store(); window.Cloud?.changed(); }   // cloud.js uploads it when signed in
 
 /* ================= helpers ================= */
@@ -153,6 +165,42 @@ const ICON = {
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>',
   moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/></svg>',
 };
+
+/* ---- two copies that were changed apart, joined by looking at what both started from (`was`). What only one side changed is
+   taken from that side, deletions included. Where both changed the same thing, `mine` wins. With no `was` everything is kept ---- */
+const isMap = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function same(a, b) {
+  a ??= null; b ??= null; if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== b.length)) return false;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!same(a[k], b[k])) return false;
+  return true;
+}
+/* path: the key at each level. A schedule is one choice, and a night one was deleted from is not brought back in pieces */
+function join(was, theirs, mine, path = []) {
+  if (same(mine, was) || same(theirs, mine)) return theirs;
+  if (same(theirs, was)) return mine;
+  const key = path.at(-1), whole = ['sleep', 'plans'].includes(path[0]) && path.length === 2;
+  if (key === 'freq' || key === 'was' || (whole && (mine == null || theirs == null))) return mine ?? theirs;
+  const like = mine ?? theirs, both = [mine, theirs].every(x => x == null || (typeof x === 'object' && Array.isArray(x) === Array.isArray(like)));
+  if (!both) return mine ?? theirs;
+  if (Array.isArray(like)) {
+    const id = x => isMap(x) ? x.id : x, [W, T, M] = [was, theirs, mine].map(l => new Map((Array.isArray(l) ? l : []).map(x => [id(x), x]))), order = m => [...m.keys()].filter(k => W.has(k) && T.has(k) && M.has(k));
+    const [a, b] = !W.size || !same(order(M), order(W)) ? [M, T] : [T, M], out = [];
+    for (const k of new Set([...a.keys(), ...b.keys()])) { if (T.has(k) && M.has(k)) out.push(isMap(M.get(k)) ? join(W.get(k), T.get(k), M.get(k), [...path, k]) : k); else if (!W.has(k)) out.push(M.get(k) ?? T.get(k)); }
+    return out;
+  }
+  const out = {};
+  for (const k of new Set([...Object.keys(theirs || {}), ...Object.keys(mine || {})])) { const v = join(was?.[k], theirs?.[k], mine?.[k], [...path, k]); if (v !== undefined) out[k] = v; }
+  return out;
+}
+function merge(was, theirs, mine) {
+  const tidy = x => x && adopt(JSON.parse(JSON.stringify(x))); was = tidy(was); const s = join(was || undefined, tidy(theirs), tidy(mine)), live = new Set(s.habits.map(h => h.id)), gone = new Set((was?.habits || []).map(h => h.id).filter(id => !live.has(id)));
+  // a habit deleted on one side takes its ticks from the other side with it, and done beats partly done
+  for (const d in s.checks) s.checks[d] = s.checks[d].filter(id => !gone.has(id));
+  for (const d in s.half) s.half[d] = s.half[d].filter(id => !gone.has(id) && !s.checks[d]?.includes(id));
+  for (const d in s.counts) for (const id of gone) delete s.counts[d][id];
+  return adopt(s);
+}
 
 let S = load();
 
@@ -1667,7 +1715,7 @@ function afterRender() {
 applyLook();
 { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'insights', 'settings'].includes(t)) V.tab = t; }
 render();
-/* open in two tabs: take on what the other one saved, or the next save here would undo it. A form that is open finishes first */
+/* open in two tabs: show what the other one saved. A form that is open finishes first, and store() joins the two */
 let stale = false;
 const refresh = () => { if (!stale || sheet.open) return; stale = false; S = load(); edits++; applyLook(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { stale = true; refresh(); } });

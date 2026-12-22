@@ -87,7 +87,7 @@ function changeFreq(h, freq) {
   const t = today(), was = JSON.stringify({ f: h.freq, w: h.was });
   if (h.start < t) { const y = addDays(t, -1); if (!h.was?.some(w => w.to === y)) h.was = [...(h.was || []), { to: y, freq: h.freq }]; }
   h.freq = freq;
-  return () => { const x = JSON.parse(was); h.freq = x.f; if (x.w) h.was = x.w; else delete h.was; };
+  return () => { const x = JSON.parse(was), y = S.habits.find(z => z.id === h.id); if (!y) return; y.freq = x.f; if (x.w) y.was = x.w; else delete y.was; };
 }
 const dayNames = l => { const n = [...l].sort((a, b) => a - b).map(i => DOW[i]); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0] || ''; };
 /* Suggestions for the month after `a`, each with its reason. Days near an exam, a trip or an illness are left out, and
@@ -179,7 +179,7 @@ function reviewSheet(key) {
         const x = ideas.list[s.idea];
         if (added[x.id]) { if (x.focus) list = list.filter(y => focusKey(y) !== focusKey(x.focus)); else { undo[x.id](); save(); render(); } added[x.id] = false; }
         else if (x.focus) added[x.id] = put(x.focus);
-        else { undo[x.id] = changeFreq(x.h, x.freq); added[x.id] = true; save(); render(); }
+        else { const h = S.habits.find(y => y.id === x.h.id); if (h) { undo[x.id] = changeFreq(h, x.freq); added[x.id] = true; save(); render(); } }
       }
       if (focusTap(b, list, m)) buzz(4); else if (s.pickf || s.addown != null) buzz(8);
       draw(); if (s.v) $(`[data-${s.met ? 'met' : s.felt ? 'felt' : 'todo'}="${s.met || s.felt || s.todo}"][data-v="${s.v}"]`, box)?.focus({ preventScroll: true });

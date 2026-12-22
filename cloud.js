@@ -3,11 +3,11 @@
    person, habits/<uid> = { data: the whole store as JSON, updatedAt }. The Firebase scripts are only fetched when
    someone is signed in or opens Settings, so the app starts as fast as before and still works with no signal. */
 if (window.FIREBASE_CONFIG) window.Cloud = (() => {
-  const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', META = 'habit-tracker-sync';
+  const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', META = 'habit-tracker-sync', BASE = 'habit-tracker-base';
   /* uid: whose data is on this device. base: the updatedAt last seen in the account. dirty: changed here since then */
   let meta = { uid: null, base: 0, dirty: false };
   try { meta = { ...meta, ...JSON.parse(localStorage.getItem(META)) }; } catch (e) { /* start clean */ }
-  const keep = m => { Object.assign(meta, m); try { localStorage.setItem(META, JSON.stringify(meta)); } catch (e) { /* storage blocked */ } };
+  const keep = m => { Object.assign(meta, m); try { localStorage.setItem(META, JSON.stringify(meta)); if (!meta.uid) localStorage.removeItem(BASE); } catch (e) { /* storage blocked */ } };
   let ready = null, fb = null, timer = null, busy = false, again = false, rev = 0, error = '';
   const paint = () => { if (V.tab === 'settings') render(); };
   const hasData = s => !!(s.habits.length || s.naps.length || Object.keys(s.sleep).length);
@@ -24,19 +24,10 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
     return ready;
   }
 
-  /* both sides changed: keep everything from both. Where they disagree on one thing, `b` wins.
-     ponytail: something deleted on one device while the other was changed offline comes back; add tombstones if that bites */
-  function merge(a, b) {
-    const byId = (x, y) => [...y, ...x.filter(i => !y.some(j => j.id === i.id))];   // in the order `b` has them
-    const checks = { ...a.checks }, half = {}, counts = { ...a.counts };
-    for (const d in b.checks) checks[d] = [...new Set([...(checks[d] || []), ...b.checks[d]])];
-    // done beats partly done
-    for (const d of new Set([...Object.keys(a.half || {}), ...Object.keys(b.half || {})])) { const l = [...new Set([...(a.half?.[d] || []), ...(b.half?.[d] || [])])].filter(x => !checks[d]?.includes(x)); if (l.length) half[d] = l; }
-    for (const d in b.counts) counts[d] = { ...counts[d], ...b.counts[d] };
-    const days = { ...a.days }; for (const d in b.days) days[d] = { ...days[d], ...b.days[d] };
-    return adopt({ ...a, ...b, habits: byId(a.habits, b.habits), naps: byId(a.naps, b.naps), checks, half, counts, sleep: { ...a.sleep, ...b.sleep }, plans: { ...a.plans, ...b.plans }, off: { ...a.off, ...b.off }, none: { ...a.none, ...b.none }, tests: byId(a.tests || [], b.tests || []), dates: byId(a.dates || [], b.dates || []), days, focus: { ...a.focus, ...b.focus } });
-  }
-  function take(s) { S = s; store(); applyLook(); render(); }
+  /* the account's copy as it was at meta.base, so that a sync can tell what each side has changed or deleted since */
+  const hold = (at, data) => { try { localStorage.setItem(BASE, `${at} ${data}`); } catch (e) { try { localStorage.removeItem(BASE); } catch (x) { /* storage blocked */ } } };
+  const past = () => { try { const t = localStorage.getItem(BASE), i = t.indexOf(' '); return +t.slice(0, i) === meta.base ? JSON.parse(t.slice(i + 1)) : null; } catch (e) { return null; } };
+  function take(s) { S = s; last = null; store(); applyLook(); render(); }
 
   async function sync() {
     if (!self.user) return;
@@ -52,18 +43,18 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
         if (local && (theirs || meta.uid)) {
           const both = confirm(theirs ? 'Your account already has habits saved.\n\nOK: combine them with what is on this device.\nCancel: use only what is in the account. What is on this device is replaced.'
             : 'This device holds data from another account.\n\nOK: copy it to this account.\nCancel: start this account empty. What is on this device is erased.');
-          const next = !both ? theirs || fresh() : theirs ? { ...merge(S, theirs) } : S;
-          keep({ uid, base: remote ? remote.updatedAt : 0, dirty: both }); if (!both) forget(); take(next);
+          const next = !both ? theirs || fresh() : theirs ? merge(null, S, theirs) : S;
+          keep({ uid, base: remote ? remote.updatedAt : 0, dirty: both }); if (!both) forget(); if (remote) hold(remote.updatedAt, remote.data); take(next);
         } else {
           keep({ uid, base: remote ? remote.updatedAt : 0, dirty: local });
-          if (theirs) take(theirs);
+          if (theirs) { hold(remote.updatedAt, remote.data); take(theirs); }
         }
       } else if (!remote && meta.base) {   // deleted from another device
         keep({ uid: null, base: 0, dirty: false }); await fb.auth().signOut();
         toast('The copy in your account was deleted, so you were signed out'); return;
       } else if (remote && remote.updatedAt !== meta.base) {
-        const next = meta.dirty ? merge(theirs, S) : theirs;
-        keep({ base: remote.updatedAt }); take(next);
+        const next = meta.dirty ? merge(past(), theirs, S) : theirs;
+        keep({ base: remote.updatedAt }); hold(remote.updatedAt, remote.data); take(next);
       }
       if (meta.dirty) {
         const data = JSON.stringify(S), at = Math.max(Date.now(), meta.base + 1), was = rev;
@@ -73,7 +64,7 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
           if ((now.exists ? now.data().updatedAt : 0) !== meta.base) { again = true; throw new Error('stale'); }
           tx.set(doc(), { data, updatedAt: at });
         });
-        keep({ base: at, dirty: rev !== was });
+        keep({ base: at, dirty: rev !== was }); hold(at, data);
         if (rev !== was) again = true;
       }
     } catch (e) { fail = e.message === 'stale' ? '' : e.code || e.message || 'offline'; }
@@ -124,6 +115,8 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
       await fb.auth().signOut(); toast('Deleted from your account');
     },
   };
+  // signed in, out or synced in another tab
+  addEventListener('storage', e => { if (e.key === META && e.newValue) try { Object.assign(meta, JSON.parse(e.newValue)); } catch (x) { /* keeps what it had */ } });
   addEventListener('online', () => { if (meta.uid) warm().then(sync, () => {}); });
   document.addEventListener('visibilitychange', () => { if (self.user && (document.visibilityState === 'visible' || meta.dirty)) sync(); });
   sheet.addEventListener('close', () => { if (self.user) sync(); });
