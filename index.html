@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- only this app's own scripts can run, plus Google's for signing in, and data can only be sent to Google's sign-in and database -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://apis.google.com https://www.googleapis.com; frame-src https://orbit-85896.firebaseapp.com https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://ssl.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Habit Tracker</title>
   <meta name="description" content="Habits, a monthly completion table and sleep tracking, in Liquid Glass.">
   <meta name="theme-color" content="#C5F157">

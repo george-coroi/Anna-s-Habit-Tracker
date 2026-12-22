@@ -150,6 +150,7 @@ There is no framework and no build step: one HTML file, one stylesheet and a few
 
 ## Your data
 
+- Only the app's own scripts can run on the page, plus Google's for signing in, and it can only send data to Google's sign-in and database. A backup or account copy is checked as it is loaded, and anything that is not the right kind of value is left out.
 - Without an account, everything stays in your browser on that device. Nothing is sent anywhere.
 - Settings > Sign in with Google keeps one copy in your account (Firebase), which only you can read, and syncs it between devices. It still works with no signal and catches up later. If two devices changed while apart, both sets of changes are kept.
 - Signing out saves first, then clears the device. You can also delete the copy in your account.
@@ -160,7 +161,7 @@ There is no framework and no build step: one HTML file, one stylesheet and a few
 
 Put the files in a public GitHub repository, then Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`. There is nothing to build.
 
-Sign-in needs a Firebase project with Google sign-in switched on. Put its values in `firebase-config.js`, add your web address to its authorised domains, and publish `firestore.rules`. Without `firebase-config.js` the tracker runs with no accounts.
+Sign-in needs a Firebase project with Google sign-in switched on. Put its values in `firebase-config.js`, add your web address to its authorised domains, publish `firestore.rules`, and change the `firebaseapp.com` address in the Content-Security-Policy line of `index.html` to your own. Without `firebase-config.js` the tracker runs with no accounts.
 
 ## Files
 

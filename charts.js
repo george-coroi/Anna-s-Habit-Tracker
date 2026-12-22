@@ -30,7 +30,7 @@ const kindKey = ks => keyRow(ks.map(k => [kindColour(k), esc(k), 'dotk']));
 const chartCard = (title, body, right = '', key, note) => `<section class="glass card flush">${cardTop(title, right, key, note)}${body}</section>`;
 const empty = t => `<p class="small muted foot">${t}</p>`;
 /* the kinds used on some days, most used first; the rest are drawn grey under one name */
-const kindsIn = days => { const n = {}; for (const d of days) for (const k of kindsOf(d)) n[k] = (n[k] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a]); };
+const kindsIn = days => { const n = Object.create(null); for (const d of days) for (const k of kindsOf(d)) n[k] = (n[k] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a]); };
 const monthDays = a => Array.from({ length: dim(a) }, (_, i) => addDays(a, i));
 
 /* ================= Month, Pictures ================= */

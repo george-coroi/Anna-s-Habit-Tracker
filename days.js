@@ -17,8 +17,8 @@ const WELL = ['Got started early', 'Stayed focused', 'Good energy', 'Saw people'
 const DRINK = ['No', 'A little', 'Tipsy', 'Drunk'];
 const ALL_KINDS = KINDS.flatMap(x => x[1]);
 /* short names for narrow columns, and the colour each kind likes best */
-const SHORT = { 'Lecture day': 'Lecture', 'Study day': 'Study', 'Exam or deadline': 'Exam', 'Life admin': 'Admin', Socialising: 'Social', 'Time alone': 'Alone', 'Rest day': 'Rest', 'Nothing planned': 'Free', 'At home': 'Home', 'Out all day': 'Out' };
-const LIKES = { 'Lecture day': 5, 'Study day': 1, 'Exam or deadline': 0, 'Life admin': 6, Errands: 2, Shopping: 2, Cleaning: 7, Cooking: 1, Socialising: 3, Friends: 4, Family: 2, 'Night out': 7, 'Time alone': 6, Exercise: 0, Creative: 7, Outdoors: 3, 'Rest day': 6, Busy: 0, Quiet: 4, 'Nothing planned': 5, 'At home': 2, 'Out all day': 1, Travel: 4, Ill: 7 };
+const SHORT = { __proto__: null, 'Lecture day': 'Lecture', 'Study day': 'Study', 'Exam or deadline': 'Exam', 'Life admin': 'Admin', Socialising: 'Social', 'Time alone': 'Alone', 'Rest day': 'Rest', 'Nothing planned': 'Free', 'At home': 'Home', 'Out all day': 'Out' };
+const LIKES = { __proto__: null, 'Lecture day': 5, 'Study day': 1, 'Exam or deadline': 0, 'Life admin': 6, Errands: 2, Shopping: 2, Cleaning: 7, Cooking: 1, Socialising: 3, Friends: 4, Family: 2, 'Night out': 7, 'Time alone': 6, Exercise: 0, Creative: 7, Outdoors: 3, 'Rest day': 6, Busy: 0, Quiet: 4, 'Nothing planned': 5, 'At home': 2, 'Out all day': 1, Travel: 4, Ill: 7 };
 const shortKind = k => SHORT[k] || k;
 
 const dayOf = d => S.days[d] || {};
@@ -31,7 +31,7 @@ function setDay(d, v) {
   if (x.main && !x.k?.includes(x.main)) delete x.main;
   if (Object.keys(x).length) S.days[d] = x; else delete S.days[d];
 }
-const countWords = (key, from = '', to = '9999') => { const n = {}; for (const d in S.days) if (d >= from && d <= to) for (const w of S.days[d][key] || []) n[w] = (n[w] || 0) + 1; return n; };
+const countWords = (key, from = '', to = '9999') => { const n = Object.create(null); for (const d in S.days) if (d >= from && d <= to) for (const w of S.days[d][key] || []) n[w] = (n[w] || 0) + 1; return n; };
 /* the list to pick from: what is used most first, then the rest, with any words added by hand */
 const wordList = (key, base) => { const n = countWords(key); return [...new Set([...Object.keys(n).sort((a, b) => n[b] - n[a]), ...base])]; };
 const ownKinds = () => Object.keys(countWords('k')).filter(k => !ALL_KINDS.includes(k));
@@ -39,7 +39,7 @@ const ownKinds = () => Object.keys(countWords('k')).filter(k => !ALL_KINDS.inclu
 /* The eight kinds used most keep one colour each everywhere; the rest are grey. Each takes the colour it likes best that is
    still free, in the order of the list, so a colour does not move about from day to day. */
 const kindColours = () => once('kindColours', () => {
-  const n = countWords('k'), order = [...ALL_KINDS, ...ownKinds()], top = Object.keys(n).sort((a, b) => n[b] - n[a] || order.indexOf(a) - order.indexOf(b)).slice(0, 8).sort((a, b) => order.indexOf(a) - order.indexOf(b)), left = [0, 1, 2, 3, 4, 5, 6, 7], out = {};
+  const n = countWords('k'), order = [...ALL_KINDS, ...ownKinds()], top = Object.keys(n).sort((a, b) => n[b] - n[a] || order.indexOf(a) - order.indexOf(b)).slice(0, 8).sort((a, b) => order.indexOf(a) - order.indexOf(b)), left = [0, 1, 2, 3, 4, 5, 6, 7], out = Object.create(null);
   for (const k of top) if (left.includes(LIKES[k])) { out[k] = LIKES[k]; left.splice(left.indexOf(LIKES[k]), 1); }
   for (const k of top) out[k] ??= left.shift();
   return out;
@@ -49,7 +49,7 @@ const kindColour = k => { const i = kindColours()[k]; return i == null ? 'var(--
 /* what a day is usually: kinds picked on at least three of the last five of the same weekday, and any that a date brings */
 function usualKinds(d) {
   const same = []; for (let i = 7; same.length < 5 && i <= 70; i += 7) { const k = kindsOf(addDays(d, -i)); if (k.length) same.push(k); }
-  const n = {}; for (const l of same) for (const k of l) n[k] = (n[k] || 0) + 1;
+  const n = Object.create(null); for (const l of same) for (const k of l) n[k] = (n[k] || 0) + 1;
   const near = datesOn(d).map(x => TYPES[typeOf(x)]?.[3]).filter(Boolean);
   return [...new Set([...near, ...Object.keys(n).filter(k => n[k] >= 3).sort((a, b) => n[b] - n[a])])].slice(0, 4);
 }
@@ -172,7 +172,7 @@ function safeDays() {
 }
 /* the days a date is felt on: the run-up, the days themselves and a while after. Terms and birthdays are ordinary days */
 const touched = () => once('touched', () => {
-  const m = {};
+  const m = Object.create(null);
   for (const x of allDates()) { if (!mine(x) || ['term', 'birthday'].includes(typeOf(x))) continue; const a = addDays(x.start, -leadOf(x)), b = addDays(x.end, afterOf(x)); if (typeOf(x) === 'other' && a === x.start && b === x.end) continue; for (let d = a; d <= b; d = addDays(d, 1)) if (!m[d] || d >= x.start) m[d] = { x, at: d < x.start ? 'before' : d > x.end ? 'after' : 'during' }; }
   return m;
 });
@@ -181,7 +181,7 @@ const inHoliday = d => allDates().some(x => mine(x) && typeOf(x) === 'holiday' &
 const nearBig = d => allDates().some(x => mine(x) && leadOf(x) && d <= x.start && d > addDays(x.start, -leadOf(x)));
 /* a stretch that is mostly run-up, exams or illness is not a fair one to judge a goal by */
 const HARD = ['examp', 'exam', 'deadline', 'ill', 'trip'];
-const strain = (a, b) => { const n = {}; let k = 0; for (let d = a; d <= b; d = addDays(d, 1)) { const y = touched()[d]; if (y && HARD.includes(typeOf(y.x))) { k++; n[y.x.name] = (n[y.x.name] || 0) + 1; } } return { n: k, name: Object.keys(n).sort((p, q) => n[q] - n[p])[0] || '' }; };
+const strain = (a, b) => { const n = Object.create(null); let k = 0; for (let d = a; d <= b; d = addDays(d, 1)) { const y = touched()[d]; if (y && HARD.includes(typeOf(y.x))) { k++; n[y.x.name] = (n[y.x.name] || 0) + 1; } } return { n: k, name: Object.keys(n).sort((p, q) => n[q] - n[p])[0] || '' }; };
 
 /* what is on or close enough to matter, for the line under the date on Today */
 function soon(d) {
@@ -340,7 +340,7 @@ const whyMissed = () => once('whyMissed', () => {
   const g = grid(), i = Object.fromEntries(g.days.map((d, j) => [d, j])), l = backDays().filter(d => i[d] != null);
   return topics().map(x => {
     const miss = l.filter(d => x.v[i[d]] != null && x.v[i[d]] < 0.5), rest = l.filter(d => x.v[i[d]] >= 0.5); if (miss.length < 4) return null;
-    const n = {}; for (const d of miss) for (const w of wordsOn(d)) n[w] = (n[w] || 0) + 1;
+    const n = Object.create(null); for (const d of miss) for (const w of wordsOn(d)) n[w] = (n[w] || 0) + 1;
     /* a word that is on every day says nothing about this topic, so it has to come up more often than when it was done */
     const top = Object.keys(n).map(w => ({ w, n: n[w], up: above(n[w], miss.length, rest.filter(d => wordsOn(d).includes(w)).length, rest.length) })).filter(y => y.n >= 3 && y.up >= 2.6).sort((a, b) => b.n - a.n || b.up - a.up)[0];
     return { t: x.t, n: miss.length, top };
@@ -353,7 +353,7 @@ const wrongOn = () => once('wrongOn', () => {
 });
 /* ---- whether the day went to its main focus ---- */
 const wentTo = () => once('wentTo', () => {
-  const t = today(), l = Object.keys(S.days).filter(d => d > addDays(t, -SPAN) && S.days[d].went && mainOf(d)), put = q => ({ n: q.length, yes: q.filter(d => S.days[d].went === 'yes').length, part: q.filter(d => S.days[d].went === 'part').length }), n = {};
+  const t = today(), l = Object.keys(S.days).filter(d => d > addDays(t, -SPAN) && S.days[d].went && mainOf(d)), put = q => ({ n: q.length, yes: q.filter(d => S.days[d].went === 'yes').length, part: q.filter(d => S.days[d].went === 'part').length }), n = Object.create(null);
   for (const d of l) (n[mainOf(d)] ||= []).push(d);
   return { ...put(l), rows: Object.entries(n).filter(([, q]) => q.length >= 3).map(([k, q]) => ({ k, ...put(q) })).sort((a, b) => b.n - a.n), c: compare(l.filter(d => d < t && dayShare(d) != null).map(d => ({ on: S.days[d].went === 'yes', y: dayShare(d), k: `${weekendDay(d)}` })), { share: true, least: 0.08 }) };
 });
@@ -361,7 +361,7 @@ const wentTo = () => once('wentTo', () => {
 const behindWords = () => once('behindWords', () => {
   const l = backDays(), due = d => builds().filter(h => active(h, d) && !isFlex(h) && scheduled(h, d)).length, many = Math.max(3, Math.round(avg(l.map(due)) || 0) + 1), short = nightKinds().short.test, late = nightKinds().late.test, m = kindGrid();
   const what = [[`days with ${many} or more due`, d => due(d) >= many], ['after a short night', d => S.sleep[d] ? !!short(S.sleep[d]) : null], ['after a late bedtime', d => S.sleep[d] ? !!late(S.sleep[d]) : null], ['weekends', d => dow(d) >= 5], ['near an exam or a deadline', d => !!touched()[d] && ['examp', 'exam', 'deadline'].includes(typeOf(touched()[d].x))], ...m.top.map(k => [`${k} picked`, d => kindsOf(d).length ? kindsOf(d).includes(k) : null, k])];
-  const n = {}; for (const d of l) for (const w of wordsOn(d)) n[w] = (n[w] || 0) + 1;
+  const n = Object.create(null); for (const d of l) for (const w of wordsOn(d)) n[w] = (n[w] || 0) + 1;
   return Object.keys(n).filter(w => n[w] >= 4).sort((a, b) => n[b] - n[a]).map(w => {
     const best = what.map(([say, f]) => { const on = l.filter(d => wordsOn(d).includes(w)).map(f).filter(x => x != null), off = l.filter(d => !wordsOn(d).includes(w)).map(f).filter(x => x != null), a = on.filter(Boolean).length; return { say, n: a, of: on.length, up: above(a, on.length, off.filter(Boolean).length, off.length) }; }).filter(x => x.of >= 4 && x.n / x.of >= 0.5 && x.up >= 2.8).sort((a, b) => b.up - a.up)[0];
     return { w, days: n[w], best };

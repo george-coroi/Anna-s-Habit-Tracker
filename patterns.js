@@ -56,7 +56,7 @@ const grid = () => once('grid', () => {
   return { days, rows, seen, k: days.map((d, i) => `${weekendDay(d)}${Math.floor(i / 40)}${isTouched(d)}`), weekend: days.map(d => `${weekendDay(d)}`) };
 });
 const buildRows = () => grid().rows.filter(r => !isReduce(r.h));
-const pct = x => `${Math.round(x * 100)}%`;
+const pct = x => `${Math.round(clamp(x, 0, 1) * 100)}%`;   // averages evened out between weekdays and weekends can land just past the ends
 const q = h => `“${esc(h.name)}”`;
 
 /* A finding is one clear result in a form any card can show:

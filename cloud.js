@@ -53,7 +53,7 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
           const both = confirm(theirs ? 'Your account already has habits saved.\n\nOK: combine them with what is on this device.\nCancel: use only what is in the account. What is on this device is replaced.'
             : 'This device holds data from another account.\n\nOK: copy it to this account.\nCancel: start this account empty. What is on this device is erased.');
           const next = !both ? theirs || fresh() : theirs ? { ...merge(S, theirs) } : S;
-          keep({ uid, base: remote ? remote.updatedAt : 0, dirty: both }); take(next);
+          keep({ uid, base: remote ? remote.updatedAt : 0, dirty: both }); if (!both) forget(); take(next);
         } else {
           keep({ uid, base: remote ? remote.updatedAt : 0, dirty: local });
           if (theirs) take(theirs);
@@ -67,7 +67,7 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
       }
       if (meta.dirty) {
         const data = JSON.stringify(S), at = Math.max(Date.now(), meta.base + 1), was = rev;
-        if (data.length >= 900000) throw new Error('full');
+        if (new Blob([data]).size >= 900000) throw new Error('full');
         await fb.firestore().runTransaction(async tx => {
           const now = await tx.get(doc());
           if ((now.exists ? now.data().updatedAt : 0) !== meta.base) { again = true; throw new Error('stale'); }
@@ -113,7 +113,7 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
       if (busy || meta.dirty) { await sync(); while (busy) await new Promise(r => setTimeout(r, 100)); }
       if (meta.dirty || error || meta.uid !== self.user?.uid) { toast('Not signed out: your latest changes are not in your account yet'); return; }
       await fb.auth().signOut();
-      keep({ uid: null, base: 0, dirty: false });
+      keep({ uid: null, base: 0, dirty: false }); forget();
       take({ ...fresh(), settings: { ...fresh().settings, theme: S.settings.theme, palette: S.settings.palette } });
       toast('Signed out');
     },

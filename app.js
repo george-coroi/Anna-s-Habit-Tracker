@@ -5,9 +5,57 @@
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
 const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], dates: [], days: {}, focus: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480, bank: 'on' } });
+/* ---- a saved copy can come from a file or the account, so nothing in it is taken on trust: what is not the kind of value
+   it should be is left out. Without this a tampered backup could put its own code on the page, or a date the app loops on ---- */
+const is = {
+  text: (v, n = 400) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '',
+  num: (v, a, b, none = null) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : none,
+  int: (v, a, b, none = null) => { const n = is.num(v, a, b); return n == null ? none : Math.round(n); },
+  day: v => typeof v === 'string' && /^20\d\d-\d\d-\d\d$/.test(v) && ymd(parse(v)) === v ? v : null,
+  time: v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '',
+  id: v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v) && !(v in {}) ? v : null,
+  colour: v => typeof v === 'string' && /^(#[0-9a-f]{3,8}|var\(--h[0-7]\))$/i.test(v) ? v : '#007AFF',
+  list: v => Array.isArray(v) ? v : [],
+  obj: v => v && typeof v === 'object' && !Array.isArray(v) ? v : {},
+  words: v => [...new Set(is.list(v).map(x => is.text(x, 80).trim()).filter(Boolean))].slice(0, 60),
+  one: (v, l, none = l[0]) => l.includes(v) ? v : none,
+};
+/* what is kept for each day: entries with a real date and something left once checked */
+const byDay = (o, f, key = is.day) => { const out = {}; for (const [d, v] of Object.entries(is.obj(o))) if (key(d)) { const x = f(v); if (x != null) out[d] = x; } return out; };
+/* the checked fields go over the rest of the entry, so anything a newer version has added is carried along */
+const trim = o => { for (const k in o) if (o[k] == null) delete o[k]; return o; };
+function checkedFreq(f) {
+  f = is.obj(f); const n = is.int(f.n, 1, 31, 1), days = [...new Set(is.list(f.days).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort();
+  if (f.type === 'weekly' || f.type === 'monthly') return { type: f.type, n: f.type === 'weekly' ? Math.min(n, 7) : n };
+  if (f.type === 'days' && days.length) return { type: 'days', days };
+  if (f.type === 'interval') return { type: 'interval', every: is.int(f.every, 1, 365, 2) };
+  return { type: 'daily' };
+}
+function checked(s) {
+  s = is.obj(s); const t = today(), items = (l, f) => { const seen = new Set(); return is.list(l).filter(x => x && typeof x === 'object' && is.id(x.id) && !seen.has(x.id) && seen.add(x.id)).map(f).filter(Boolean); }, ids = v => { const l = [...new Set(is.list(v).filter(is.id))]; return l.length ? l : null; };
+  const st = is.obj(s.settings), goal = (v, none) => is.time(v) || none, set = { ...st };
+  for (const [k, f] of Object.entries({
+    theme: v => is.one(v, ['system', 'light', 'dark']), palette: v => ['night', 'sunset', 'mint', 'ember', 'sakura'].includes(v) || Object.hasOwn(PICTURES, v) ? v : 'night',
+    margin: v => is.int(v, 0, 240, 15), marginHours: v => is.int(v, 0, 240, 15), goodDay: v => is.int(v, 10, 100, 80), group: v => is.one(v, ['off', 'on']), bank: v => is.one(v, ['on', 'off']),
+    goalBed: v => goal(v, '22:30'), goalWake: v => goal(v, '07:00'), goalHours: v => is.int(v, 30, 1200, 480),
+  })) if (k in st) set[k] = f(st[k]);
+  const night = e => { e = is.obj(e); return { ...e, score: is.num(e.score, 0, 100), asleep: is.num(e.asleep, 0, 1440), gHours: is.num(e.gHours, 0, 1440), tBed: is.time(e.tBed), tWake: is.time(e.tWake), aBed: is.time(e.aBed), aWake: is.time(e.aWake), tags: is.words(e.tags), note: is.text(e.note) }; };
+  const out = { ...s, settings: set,
+    habits: items(s.habits, h => { const name = is.text(h.name, 120).trim(); return name && { ...h, name, color: is.colour(h.color), kind: h.kind === 'reduce' ? 'reduce' : 'build', topic: is.text(h.topic, 60) || null, freq: h.kind === 'reduce' ? { type: 'daily' } : checkedFreq(h.freq), start: is.day(h.start) || t, end: is.day(h.end), archived: is.day(h.archived),
+      was: Array.isArray(h.was) && h.was.length ? h.was.filter(w => is.day(w?.to)).map(w => ({ to: w.to, freq: checkedFreq(w.freq) })).sort((a, b) => a.to < b.to ? -1 : 1) : undefined }; }).map(h => { if (!h.was?.length) delete h.was; return h; }),
+    checks: byDay(s.checks, ids), half: byDay(s.half, ids), counts: byDay(s.counts, v => { const o = {}; for (const [k, n] of Object.entries(is.obj(v))) if (is.id(k) && Number.isFinite(n)) o[k] = n; return Object.keys(o).length ? o : null; }),
+    sleep: byDay(s.sleep, night), plans: byDay(s.plans, p => { p = is.obj(p); return { ...p, tBed: is.time(p.tBed), tWake: is.time(p.tWake), gHours: is.num(p.gHours, 0, 1440) }; }),
+    naps: items(s.naps, n => is.day(n.d) && { ...n, start: is.time(n.start), end: is.time(n.end), mins: is.int(n.mins, 0, 1440, 0) }),
+    off: byDay(s.off, v => is.text(v, 60) || 'Day off'), none: byDay(s.none, v => v ? 1 : null), tests: items(s.tests, x => is.day(x.start) && { ...x, name: is.text(x.name, 120) }),
+    dates: items(s.dates, x => { const start = is.day(x.start), end = is.day(x.end) || start; return start && end >= start && { ...x, name: is.text(x.name, 120), type: is.id(x.type) || undefined, start, end: dayDiff(start, end) > 400 ? addDays(start, 400) : end, lead: is.int(x.lead, 0, 120, undefined), after: is.int(x.after, 0, 120, undefined), t1: is.time(x.t1), t2: is.time(x.t2), note: is.text(x.note), yearly: !!x.yearly, off: !!x.off }; }),
+    days: byDay(s.days, x => { x = is.obj(x); const o = trim({ ...x, k: is.words(x.k), main: is.text(x.main, 80) || null, went: is.one(x.went, ['yes', 'part', 'no'], null), better: is.words(x.better), well: is.words(x.well), missed: is.words(x.missed), alc: is.int(x.alc, 0, 3) }); for (const k in o) if (Array.isArray(o[k]) && !o[k].length) delete o[k]; return Object.keys(o).length ? o : null; }),
+    focus: byDay(s.focus, x => { x = is.obj(x); const felt = {}; for (const [k, v] of Object.entries(is.obj(x.felt))) if (is.id(k)) felt[k] = is.one(v, ['easy', 'right', 'much'], 'right');
+      return { ...x, felt, seen: x.seen ? 1 : undefined, list: items(x.list, y => { const own = y.t === 'own'; return is.one(y.t, ['habit', 'cut', 'topic', 'bed', 'hours', 'kind', 'own'], null) && (y.t !== 'bed' || is.time(y.at)) && trim({ ...y, h: is.id(y.h), at: is.time(y.at) || null, topic: is.text(y.topic, 60) || null, k: is.text(y.k, 80) || null, name: is.text(y.name, 120) || null, n: own ? null : is.int(y.n, 1, 31, 1), state: is.int(y.state, 0, 2) }); }).slice(0, 3) }; }, m => is.day(`${m}-01`)) };
+  return out;
+}
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
-  const f = fresh();
+  const f = fresh(); s = checked(s);
   f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
   return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, none: s.none || {}, tests: s.tests || [], dates: s.dates || [], days: s.days || {}, focus: s.focus || {}, settings: { ...f.settings, ...(s.settings || {}) } };
@@ -21,12 +69,16 @@ function yesNo(s) {
   return counts;
 }
 function load() {
+  let raw = null;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
+    raw = localStorage.getItem(KEY);
+    const s = JSON.parse(raw);
     if (s && s.v) return adopt(s);
-  } catch (e) { /* fall through to a fresh store */ }
+  } catch (e) { if (raw) try { localStorage.setItem(`${KEY}-unread`, raw); } catch (x) { /* storage blocked */ } }   // the next save would write over it, so a copy is kept
   return fresh();
 }
+/* what is kept beside the store: when each finding was first seen, and a copy that could not be read. Goes when the data does */
+const forget = () => { for (const k of ['habits-found', `${KEY}-unread`]) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } };
 let edits = 0;   // goes up with every save, so patterns.js knows when to work things out again
 function store() { edits++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save: storage is full or blocked'); } }
 function save() { store(); window.Cloud?.changed(); }   // cloud.js uploads it when signed in
@@ -320,7 +372,7 @@ function rangeStats(a, b) {
 
 /* what people pick from when a night went well or badly; anything they add is remembered because a night uses it */
 const REASONS = ['Late revision', 'Phone in bed', 'Caffeine', 'Stress', 'Late meal', 'Noise', 'Too hot', 'Nap in the day', 'Exercise', 'Ill', 'Travel', 'Period'];
-const usedTags = () => { const n = {}; for (const d in S.sleep) for (const x of S.sleep[d].tags || []) n[x] = (n[x] || 0) + 1; return n; };
+const usedTags = () => { const n = Object.create(null); for (const d in S.sleep) for (const x of S.sleep[d].tags || []) n[x] = (n[x] || 0) + 1; return n; };
 const allTags = () => [...new Set([...REASONS, ...Object.keys(usedTags())])];
 /* how often each reason comes up from a date on, and how those nights compare with the rest */
 function reasonStats(from) {
@@ -1417,7 +1469,7 @@ app.addEventListener('click', e => {
   if (act === 'sample') { if (S.habits.length || Object.keys(S.sleep).length) { if (!confirm('Replace everything on this device with sample data?')) return; } loadSample(); return; }
   if (act === 'wipe') {
     if (!confirm(`Erase all habits, logs and nights from this device${window.Cloud?.user ? ' and from your account' : ''}? This cannot be undone unless you have a backup.`)) return;
-    const keep = S.settings; S = fresh(); S.settings = keep; save(); render(); toast('Everything erased'); return;
+    const keep = S.settings; forget(); S = fresh(); S.settings = keep; save(); render(); toast('Everything erased'); return;
   }
 });
 app.addEventListener('change', e => {
@@ -1458,7 +1510,7 @@ function importData(file) {
   r.onload = () => {
     try {
       const s = JSON.parse(r.result);
-      if (!s || !Array.isArray(s.habits) || typeof s.checks !== 'object' || typeof s.sleep !== 'object') throw new Error('bad');
+      if (!s || !Array.isArray(s.habits) || !s.checks || !s.sleep || typeof s.checks !== 'object' || typeof s.sleep !== 'object') throw new Error('bad');
       if (!confirm('Replace everything on this device with this backup?')) return;
       S = adopt(s);
       save(); applyLook(); render(); toast('Backup restored');
@@ -1615,4 +1667,9 @@ function afterRender() {
 applyLook();
 { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'insights', 'settings'].includes(t)) V.tab = t; }
 render();
+/* open in two tabs: take on what the other one saved, or the next save here would undo it. A form that is open finishes first */
+let stale = false;
+const refresh = () => { if (!stale || sheet.open) return; stale = false; S = load(); edits++; applyLook(); render(); };
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { stale = true; refresh(); } });
+sheet.addEventListener('close', refresh);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
