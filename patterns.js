@@ -261,7 +261,7 @@ const forecasts = () => once('forecast', () => {
    day, because it only looks at the days before ---- */
 let slipFor = '', slipSet = {};
 function slips() {
-  const t = today(), y = addDays(t, -1), key = JSON.stringify([t, S.sleep[t], S.checks[y], S.mins[y], S.habits.map(h => h.id + h.start + h.end + h.archived + JSON.stringify([h.freq, h.pauses])), S.settings.margin, Object.keys(S.checks).length, S.off[t]]);
+  const t = today(), y = addDays(t, -1), key = JSON.stringify([t, S.sleep[t], S.checks[y], S.mins[y], S.tally[y], S.habits.map(h => h.id + h.start + h.end + h.archived + JSON.stringify([h.freq, h.pauses])), S.settings.margin, Object.keys(S.checks).length, S.off[t]]);
   if (key === slipFor) return slipSet;
   slipFor = key; slipSet = {}; if (isOff(t)) return slipSet;
   const g = grid(), out = [], e = S.sleep[t], add = (h, p, why) => { if (p <= 0.5 && active(h, t) && standing(h, t).group === 'due') out.push({ h, p, why }); };

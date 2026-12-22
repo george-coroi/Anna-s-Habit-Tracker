@@ -102,6 +102,8 @@ const orchid = (c, show = () => 1) => {
   const draw = [...[0, 128, -128].map(a => k => turned(c.even ? a * 1.1 : a, k, c.even ? path(EVEN, c.s) + line('M0-6V-31M0-7Q-7-17-10-26M0-7Q7-17 10-26', c.v, 1) + c.net : path(SEPAL, c.s) + line('M0-7V-29M-3-9Q-6-19-3-27M3-9Q6-19 3-27', c.v, 1))), ...[76, -76].map(a => k => turned(c.even ? a * .92 : a, k, path(c.even ? EVEN : PETAL, c.p) + line('M0-5Q-2-19-9-30M0-5V-31M0-5Q3-19 11-28', c.v, 1.1) + (c.net || ''))), k => turned(0, k, c.lip)];
   const order = [1, 2, 0, 3, 4, 5], blank = i => i === 5 ? '' : turned([0, 128, -128, 76, -76][i], 1, path(i < 3 ? SEPAL : PETAL, 'currentColor'));
   return order.filter(i => show(i) < 1).map(blank).join('').replace(/^(.+)$/s, '<g opacity=".14">$1</g>') + order.map(i => { const k = show(i); return k ? draw[i]((k < 1 ? .25 + .7 * k : 1).toFixed(3)) : ''; }).join(''); };
+/* white petals are lost on a white card, so the small picture has them blushed */
+const MOTH_MARK = d => d ? MOTH(d) : { ...MOTH(d), p: '#FBDCE8' };
 const MOTH = d => ({ s: d ? '#F6C6DA' : '#F7C3D8', p: d ? '#FFE6F0' : '#FFFFFF', v: d ? '#DB7CA8' : '#EBA3C2', lip: path('M-2 1C-13-3-16 8-11 14C-6 15-3 11 0 9C3 11 6 15 11 14C16 8 13-3 2 1Z', '#C2256E') + path('M0 6C-8 12-7 21 0 27C7 21 8 12 0 6Z', '#E04C8E') + oval(0, 6, 4, 3.4, '#FFC94A') + circle(0, 0, 3.6, '#FFF3F8') });
 /* the blue deepens as the day goes on, and the net of veins shows with it */
 const VANDA = (d, p) => { const deep = along(d ? ['#C9D2F2', '#A9B4F6', '#8A8CF4', '#7668EC'] : ['#EDF0FA', '#B9C4F2', '#8088E4', '#5648C8'], p), s = along(d ? ['#DDE3F8', '#BEC8FA', '#A3A8F8', '#9188F4'] : ['#F6F8FE', '#CBD4F6', '#9AA2EC', '#6E64D8'], p), o = (.12 + .88 * p).toFixed(3), v = p === 1 ? (d ? '#3A2CA8' : '#33248E') : mix(deep, d ? '#3A2CA8' : '#33248E', .15 + .6 * p);
@@ -109,7 +111,7 @@ const VANDA = (d, p) => { const deep = along(d ? ['#C9D2F2', '#A9B4F6', '#8A8CF4
 const CORAL = d => ({ s: d ? '#FF9F86' : '#F58A6C', p: d ? '#FFB8A0' : '#FFA384', v: d ? '#E06A50' : '#E06848', lip: path('M-5-1C-20 4-24 20-14 26Q-11 33-5 30Q0 36 5 30Q11 33 14 26C24 20 20 4 5-1Z', d ? '#E2456A' : '#CE2F58') + path('M-3 2C-10 9-8 19 0 22C8 19 10 9 3 2Z', '#FFD05A') + line('M0 6V19M-3 8L-4 16M3 8L4 16', '#CE5A2C', 1) + circle(0, 0, 3.4, '#FFF1E4') });
 /* the pouch of a lady's slipper fills to p */
 const POUCH = 'M-13 3C-23 12-20 35 0 39C20 35 23 12 13 3Q0 13-13 3Z';
-const slipper = (p, d) => { const [w, w2, g, y, y2] = d ? ['#C06A84', '#E8A8B4', '#F1F3D8', '#FFD95E', '#FFEDA0'] : ['#8E3350', '#B8607A', '#FBFBEA', '#F2B91E', '#FFDC62'], id = `sl${Math.round(p * 1000)}${d ? 1 : 0}`, side = path('M0-3C-11-12-27-9-38 9C-27 5-13 9 0 5Z', w) + line('M-4-1Q-18-6-31 4', w2, 1.3);
+const slipper = (p, d) => { const [w, w2, g, y, y2] = d ? ['#C06A84', '#E8A8B4', '#F1F3D8', '#FFD95E', '#FFEDA0'] : ['#8E3350', '#B8607A', '#ECEFC6', '#F2B91E', '#FFDC62'], id = `sl${Math.round(p * 1000)}${d ? 1 : 0}`, side = path('M0-3C-11-12-27-9-38 9C-27 5-13 9 0 5Z', w) + line('M-4-1Q-18-6-31 4', w2, 1.3);
   return path('M0 3C-23-4-22-29 0-40C22-29 23-4 0 3Z', g) + line('M0-4V-35M-5-5Q-11-18-5-31M5-5Q11-18 5-31M-9-7Q-16-17-11-25M9-7Q16-17 11-25', w, 1.7) + side + `<g transform="scale(-1 1)">${side}</g>`
     + path(POUCH, d ? '#66705A' : '#E7E6CE') + (p ? clipTo(id, POUCH, box(-24, 40 - 37 * p, 48, 40, y) + (p > .7 ? oval(-7, 25, 4, 9, y2, 'opacity=".8" transform="rotate(14 -7 25)"') : '')) : '') + path(POUCH, 'none', `stroke="${w}" stroke-width="1.6"`) + (p === 1 ? circle(5, 18, 1.2, w) + circle(8, 24, 1.2, w) + circle(3, 27, 1.2, w) : '') + path('M-9 1Q0-6 9 1Q5 9 0 9Q-5 9-9 1Z', w2); };
 /* a dancing lady: a small striped head and arms over a wide gold skirt */
@@ -189,7 +191,7 @@ return {
     scene: d => { const c = MOTH(d), w = d ? '#3A1E34' : '#FFFFFF', st = d ? '#6E8F5A' : '#7C9A5C', lf = d ? ['#2F5A40', '#3F7250'] : ['#5E8F62', '#7BAA78'], one = orchid(c);
       return glow(300, 60, 150, d ? '#F2A9C6' : '#FFFFFF', d ? .2 : .9) + spray([400, -14], [330, 96], [226, 62], 5, one, .62, st, .16) + oval(195, 846, 300, 120, w, `opacity="${d ? .55 : .6}"`)
         + spray([70, 850], [10, 500], [178, 556], 6, one, .86, st, .34) + spray([330, 850], [410, 546], [232, 622], 5, one, .8, st, .36) + strap(78, 818, 1.35, lf) + strap(322, 822, 1.3, lf); },
-    mark: (p, d) => { const [n, k] = parts(p, 6); return at(42, 43, 0, .98, orchid(MOTH(d), i => i < n ? 1 : i === n ? k : 0)); }
+    mark: (p, d) => { const [n, k] = parts(p, 6); return at(42, 43, 0, .98, orchid(MOTH_MARK(d), i => i < n ? 1 : i === n ? k : 0)); }
   },
   vanda: {
     scene: d => { const c = VANDA(d, 1), K = d ? ['#1C2F63', '#17264F', '#111C3D'] : ['#C3D0F0', '#A3B5E2', '#7F95CC'], st = d ? '#5D8A72' : '#6C9A72', rt = d ? '#7E8FA8' : '#A9B4B0', lf = d ? ['#24584E', '#33705F'] : ['#5A9478', '#79AE8E'], one = orchid(c);

@@ -1,0 +1,43 @@
+'use strict';
+/* The moment a day is finished: the last habit is ticked, the theme's own picture fills from empty to full, and something
+   that belongs to the theme drifts across. A tap ends it. Every theme has its own; plain colours use confetti in theirs. */
+const PETAL_SHAPE = 'M10 1C16 5 18 12 10 19C2 12 4 5 10 1Z', LEAF_SHAPE = 'M3 17C2 7 8 2 18 2C18 12 13 18 3 17ZM3 17L12 8', STAR_SHAPE = 'M10 0Q11.500 8.500 20 10Q11.500 11.500 10 20Q8.500 11.500 0 10Q8.500 8.500 10 0Z';
+const one = d => `<path d="${d}" fill="currentColor"/>`, soft = '<circle cx="10" cy="10" r="10" fill="currentColor" opacity=".2"/><circle cx="10" cy="10" r="6" fill="currentColor" opacity=".45"/><circle cx="10" cy="10" r="2.600" fill="#FFFBD6"/>';
+const BUMBLE = '<ellipse cx="8" cy="5.500" rx="5" ry="3.400" fill="#fff" opacity=".85" transform="rotate(20 8 5.500)"/><ellipse cx="9.500" cy="11.500" rx="7" ry="5" fill="#F4B936"/><path d="M8 6.700v9.600M12 7.200v8.600" stroke="#3A2414" stroke-width="2.200"/><circle cx="16.200" cy="11" r="2.800" fill="#3A2414"/>';
+const DANCER = '<path d="M9-0L10 6L11 0M4 3L9 7M16 3L11 7" stroke="#A8481C" stroke-width="1.800" fill="none" stroke-linecap="round"/><path d="M8 6C2 5-1 11 1 16Q4 19 7 17Q10 21 13 17Q16 19 19 16C21 11 18 5 12 6Z" fill="currentColor"/><circle cx="10" cy="6.500" r="2.200" fill="#A8481C"/>';
+/* how it moves (fall, rise or burst), what it is, and its colours */
+const FINISH = {
+  sprout: ['burst', one(LEAF_SHAPE), ['#5FB043', '#85CB62', '#C3A6F2']], meadow: ['fall', one(PETAL_SHAPE), ['#E8482E', '#FFFFFF', '#FFC53A', '#5B86E8']], lavender: ['fall', one(PETAL_SHAPE), ['#9C7AE0', '#C9B1F7', '#FFFFFF']], peach: ['fall', one(PETAL_SHAPE), ['#FF8D6E', '#FFB79A', '#FFF6EA']], bluebell: ['fall', one('M6 1Q10-1 14 1C15 8 16 12 19 17Q15 15 13 19Q10 15 7 19Q5 15 1 17C4 12 5 8 6 1Z'), ['#5670D0', '#8296E8', '#A9B8FF']],
+  phases: ['burst', one(STAR_SHAPE), ['#F7EDCB', '#FFFFFF', '#C9B8FF']], hills: ['burst', one(STAR_SHAPE), ['#BFE6F2', '#FFFFFF', '#FFE2A8']], trails: ['burst', one(STAR_SHAPE), ['#FFC9DC', '#FFE2A8', '#A9D8FF']], fireflies: ['rise', soft, ['#FFE66B', '#FFD04A']], lake: ['rise', soft, ['#FFE66B', '#FFC37A']],
+  mist: ['fall', one(LEAF_SHAPE), ['#34806A', '#7CA698', '#A5E3CB']], clearing: ['rise', '<circle cx="10" cy="10" r="6" fill="currentColor"/>', ['#FFFFFF', '#F6EBD8', '#E8604F']], dawn: ['burst', one('M9 0H11L12.500 14L10 20L7.500 14Z'), ['#FFC46A', '#F08A3C', '#FFE6B0']],
+  moth: ['fall', one(PETAL_SHAPE), ['#FFFFFF', '#F7C3D8', '#E04C8E']], vanda: ['fall', one(PETAL_SHAPE), ['#5648C8', '#8A8CF4', '#C9D2F2']], slipper: ['rise', '<circle cx="10" cy="10" r="8" fill="currentColor"/><ellipse cx="7" cy="7" rx="2.200" ry="3" fill="#fff" opacity=".6"/>', ['#F2B91E', '#FFDC62', '#B8607A']], dancing: ['fall', DANCER, ['#F7B90F', '#FFD84E']], blackorchid: ['burst', one(STAR_SHAPE), ['#F0A8C0', '#FFE9C8', '#C0507E']], glasshouse: ['burst', one(PETAL_SHAPE), ['#FFA384', '#CE2F58', '#6BB08A']], beeorchid: ['rise', BUMBLE, ['#F4B936']],
+};
+const DONE = { last: null, waiting: false, raf: 0, end: 0 };
+/* called after every drawing. Only a tap that finishes the day sets it off, never a sync or opening the app */
+function checkFinish() {
+  const t = today(), p = isOff(t) ? null : stripShare(t), was = DONE.last; DONE.last = { t, p };
+  if (p !== 1) { DONE.waiting = false; return; }
+  if (was && was.t === t && was.p != null && was.p < 1 && navigator.userActivation?.isActive !== false) { if (sheet.open) DONE.waiting = true; else finish(); }
+}
+function finish() {
+  DONE.waiting = false; finishEnd(true);
+  const el = $('#finish'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, [way, shape, cols] = FINISH[S.settings.palette] || ['burst', '<rect x="4" y="2" width="12" height="16" rx="3" fill="currentColor"/>', ['var(--accent)', 'var(--bed)', 'var(--wake)', 'var(--hours)']], n = builds().filter(h => active(h, today()) && standing(h, today()).group === 'due').length, r = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
+  const bits = still ? '' : Array.from({ length: way === 'burst' ? 34 : 28 }, (_, i) => { const a = i / 34 * Math.PI * 2, far = 150 + Math.random() * 190; return `<svg class="bit ${way}" viewBox="0 0 20 20" style="color:${cols[i % cols.length]};--x:${way === 'burst' ? `${(Math.cos(a) * far).toFixed(0)}px` : `${r(-60, 60)}px`};--y:${(Math.sin(a) * far).toFixed(0)}px;--l:${r(0, 100)}%;--s:${r(12, 26)}px;--t:${r(2.2, 3.8)}s;--d:${way === 'burst' ? r(1.2, 1.4) : r(0, 1.3)}s;--r:${way === 'rise' ? r(-20, 20) : r(-300, 300)}deg">${shape}</svg>`; }).join('');
+  el.innerHTML = `<div class="bits" aria-hidden="true">${bits}</div><div class="full" aria-hidden="true"></div><p class="t">All done</p><p class="s">${n === 1 ? 'That was the only one' : `All ${n} habits`} for today.</p>`;
+  el.hidden = false; el.classList.remove('leaving');
+  const box = $('.full', el), draw = p => { box.innerHTML = picture() ? markSvg(p) : ringSvg(p, `${Math.round(p * 100)}%`, p === 1 ? 'good' : ''); };
+  if (still) draw(1); else {
+    let from = 0; draw(0);
+    const go = now => { from ||= now; const k = Math.min(1, (now - from) / 1250), p = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; draw(k === 1 ? 1 : Math.round(p * 100) / 100); if (k < 1) DONE.raf = requestAnimationFrame(go); else { box.classList.add('pop'); buzz(20); } };
+    DONE.raf = requestAnimationFrame(go);
+  }
+  DONE.end = setTimeout(finishEnd, still ? 2600 : 4300);
+}
+function finishEnd(now) {
+  const el = $('#finish'); clearTimeout(DONE.end); cancelAnimationFrame(DONE.raf);
+  if (now === true) { el.hidden = true; el.innerHTML = ''; return; }
+  el.classList.add('leaving'); DONE.end = setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 300);
+}
+document.getElementById('finish').addEventListener('click', () => finishEnd());
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#finish').hidden) finishEnd(); });
+document.getElementById('sheet').addEventListener('close', () => { if (DONE.waiting) finish(); });

@@ -14,7 +14,7 @@ const much = (h, n) => h.freq.total ? dur(n * h.freq.total / 7) : halves(n);
 /* on how many days something was done, for a weekly total; the usual count for the rest */
 const timesIn = (h, a, b) => h.freq.total ? Object.keys(S.mins).filter(d => d >= a && d <= b && S.mins[d][h.id]).length : countIn(h, a, b);
 /* was anything filled in for a day? */
-const filledIn = d => !!(S.checks[d] || S.half[d] || S.mins[d] || S.none[d]);
+const filledIn = d => !!(S.checks[d] || S.half[d] || S.mins[d] || S.tally[d] || S.none[d]);
 /* what the time was spent on: everything used for this habit before, latest first */
 function subjectsOf(h) { const l = new Set(); for (const d of Object.keys(S.mins).sort().reverse()) for (const x of S.mins[d][h.id] || []) if (x.s) l.add(x.s); return [...l]; }
 function putMins(h, d, list) {

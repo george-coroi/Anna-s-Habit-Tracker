@@ -97,7 +97,7 @@ const dayNames = l => { const n = [...l].sort((a, b) => a - b).map(i => DOW[i]);
 function ideasFor(a) {
   const t = today(), b = monthEnd(a) < t ? monthEnd(a) : t, days = monthDays(a).filter(d => d <= b && !isOff(d) && !(touched()[d] && HARD.includes(typeOf(touched()[d].x)))), m = nextMonth(a), busy = strain(m, monthEnd(m)), out = [], seen = new Set(focusList(m).map(focusKey));
   const back = [], inM = `in ${monthName(a)}`; for (let d = b, i = 0; i < 56; i++, d = addDays(d, -1)) if (d < t && !isOff(d) && !(touched()[d] && HARD.includes(typeOf(touched()[d].x)))) back.push(d);
-  const rate = weekdayStats().days.map(x => x.n >= 3 ? x.p : 0), habit = (h, title, why, freq) => { if (h.freq.time) freq = { ...freq, time: h.freq.time }; out.push({ id: `${h.id}-${JSON.stringify(freq)}`, title, why, h, freq }); };
+  const rate = weekdayStats().days.map(x => x.n >= 3 ? x.p : 0), habit = (h, title, why, freq) => { for (const k of ['time', 'count']) if (h.freq[k]) freq = { ...freq, [k]: h.freq[k] }; out.push({ id: `${h.id}-${JSON.stringify(freq)}`, title, why, h, freq }); };
   if (days.length >= 10) for (const h of builds()) {
     if (!active(h, t) || h.start > a || h.was?.some(w => w.to >= addDays(a, 7))) continue;   // changed lately: give it a month first
     const f = h.freq, n = h.name;

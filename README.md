@@ -19,6 +19,10 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 | **Insights** | What the ticks and nights say side by side: the newest pattern, a weekly round-up, a monthly forecast, and what goes with better habits and longer sleep. |
 | **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
 
+### A finished day
+
+Ticking the last habit due plays a short ending: the theme's own picture fills from empty to full, with petals, stars, fireflies or bees to match. A tap ends it. With Reduce Motion on, it is a still picture.
+
 ### Welcome page
 
 Opening the app shows good morning, afternoon or evening over the theme in use, how the day stands, and one thing to do. It can be a habit still due, logging last night, the kind of day, how today went, planning tonight, or something small that is not on any list, such as stepping outside for five minutes. Do it there, tap **Something else**, or go to Today. It comes back after two hours away. Settings > Welcome page switches it off.
@@ -72,6 +76,10 @@ Settings > Dates takes exam periods, exams, deadlines, holidays, travel, terms, 
 Under How often, choose **Time** instead of a tick for something like revision. The goal is either a time for each day it is due or a total for the week. On Today a ring fills as you go, with the time beside it. Tap the row to add 15, 30, 45 or 60 minutes, or set the exact hours and minutes, and say what it was if you like.
 
 Part of the goal counts as that share of the day, so 1h of 2h is half. Going over is shown but still counts as 100%. Any time at all keeps a streak going, and only meeting the goal adds to it. Changing a goal starts from today, so the days before keep the one they had.
+
+### Counted habits
+
+Under Track it with, choose **A count** for something like glasses of water. Set the goal and what they are called, then tap + on Today for each one. Part of the goal counts as that share of the day, and going over is shown but still counts as 100%. Tap a day in the month table to type a number in. A change of goal starts from today.
 
 ### Topics
 
@@ -196,6 +204,9 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `days.js` | kinds of day, looking back and dates |
 | `charts.js` | the infographics |
 | `review.js` | focuses and the month review |
+| `tally.js` | counted habits |
+| `finish.js` | the end of a finished day |
+| `drafts/orchid-marks.js` | other progress pictures for the orchid themes, to choose from; not loaded by the app |
 | `hello.js` | the welcome page and its suggestions |
 | `picture.js` | the month picture |
 | `time.js` | timed habits: adding time, and their insights |
@@ -204,5 +215,5 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `sw.js` | the offline cache |
 | `manifest.webmanifest`, `icons/` | the Home Screen icon and app name |
 | `tests/` | checks the maths and the sync: `node tests/logic.test.js`, `node tests/sync.test.js` (need Playwright) |
-| `fonts/` | Nunito, the few letters of Yeseva One that the greeting needs (`hello.woff2`), and their licences (SIL Open Font License) |
+| `fonts/` | Nunito, the letters of Fraunces that the greeting needs (`hello.woff2`), and their licences (SIL Open Font License) |
 | `docs/` | the pictures on this page |

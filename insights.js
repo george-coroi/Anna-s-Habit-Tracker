@@ -231,7 +231,7 @@ function catchSheet(list = blankDays(), i = 0) {
     const draw = () => { $('.sheet-body', root).innerHTML = body(); render(); };
     root.querySelector('[data-close]').onclick = closeSheet;
     root.querySelector('[data-next]').onclick = () => {
-      if (!S.checks[d] && !S.half[d] && !S.mins[d] && !S.counts[d]) { S.none[d] = 1; save(); }   // looked at, and nothing was done
+      if (!S.checks[d] && !S.half[d] && !S.mins[d] && !S.tally[d] && !S.counts[d]) { S.none[d] = 1; save(); }   // looked at, and nothing was done
       render(); if (last) { closeSheet(); toast('All caught up'); } else catchSheet(list, i + 1);
     };
     $('.sheet-body', root).onclick = ev => {
@@ -239,6 +239,7 @@ function catchSheet(list = blankDays(), i = 0) {
       if (b.dataset.do) return { off: offSheet, sleep: sleepSheet, kind: focusSheet }[b.dataset.do](d);
       const id = b.dataset.id || b.closest('.hrow')?.querySelector('[data-id]').dataset.id, h = S.habits.find(x => x.id === id); if (!h) return;
       if (b.dataset.act === 'time') return timeSheet(id, d, () => catchSheet(list, i));
+      if (countedOn(h, d)) { if (!['more', 'less'].includes(b.dataset.act)) return; const act = b.dataset.act; step(b); draw(); ($(`[data-id="${id}"][data-act="${act}"]:not(:disabled)`, root) || $(`[data-id="${id}"][data-act="more"]`, root))?.focus({ preventScroll: true }); return; }
       if (isReduce(h)) { if (b.dataset.act !== 'did') return; const v = b.dataset.v === '1'; setDid(h, d, did(h, d) === v ? null : v); } else toggle(h, d);
       buzz(8); draw(); $(`[data-id="${id}"]${b.dataset.v ? `[data-v="${b.dataset.v}"]` : ''}`, root)?.focus({ preventScroll: true });
     };

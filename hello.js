@@ -28,7 +28,8 @@ function helloAsks() {
   const due = isOff(t) || hour < 4 ? [] : builds().filter(h => active(h, t) && standing(h, t).group === 'due'), left = due.filter(h => !isDone(h, t)), done = sum(due.map(h => amount(h, t)));
   const need = Math.ceil(due.length * S.settings.goodDay / 100 - done - 1e-9), rank = h => (parts && h.part === part ? 4 : 0) + (focusNote(h, t) ? 2 : 0) + (isFlex(h) ? 0 : 1) + Math.min(streak(h), 99) / 100;
   const habits = left.filter(can).sort((a, b) => rank(b) - rank(a)).map(h => {
-    const n = streak(h), focus = focusNote(h, t), id = 'h' + h.id, why = need === 1 && !isHalf(h, t) && !timedOn(h, t) ? 'This one makes it a good day.' : slips()[h.id] ? `${slips()[h.id]}, so give it a go now.` : focus ? `${focus}.` : isFlex(h) ? `${streakLen2(h)}.` : n > 1 ? `${streakLen(h, n)} so far.` : h.topic ? `${h.topic}, ${describe(h).toLowerCase()}.` : `${describe(h)}.`;
+    const n = streak(h), focus = focusNote(h, t), id = 'h' + h.id, why = need === 1 && !isHalf(h, t) && !measuredOn(h, t) ? 'This one makes it a good day.' : slips()[h.id] ? `${slips()[h.id]}, so give it a go now.` : focus ? `${focus}.` : isFlex(h) ? `${streakLen2(h)}.` : n > 1 ? `${streakLen(h, n)} so far.` : h.topic ? `${h.topic}, ${describe(h).toLowerCase()}.` : `${describe(h)}.`;
+    if (countedOn(h, t)) return { id, t: h.name, s: `${tallyOn(h, t)} of ${countOf(h, t)}${h.unit ? ` ${h.unit}` : ''} so far.`, b: 'Add 1', go: () => putTally(h, t, tallyOn(h, t) + 1), more: ['Other number', () => tallySheet(h.id, t)] };
     if (!timedOn(h, t)) return { id, t: h.name, s: why, b: 'Tick it off', go: () => { setAmount(h, t, 1); } };
     return { id: id + minsOn(h, t), t: `15 minutes of ${h.name}`, s: `${timeFig(h, t).say}.`, b: 'Add 15 min', go: () => putMins(h, t, [...(S.mins[t]?.[h.id] || []), { id: uid(), m: 15 }]), more: ['Other time', () => timeSheet(h.id, t)] };
   });

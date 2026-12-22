@@ -288,6 +288,21 @@ const path = require('path');
     eq('picture themes draw at every step', SCENES.filter(([k]) => [false, true].some(d => /NaN|undefined/.test(PICTURES[k].scene(d) + [0, .1, .25, .5, .75, .9, 1].map(p => PICTURES[k].mark(p, d)).join('')))), []);
     eq('every tick changes the picture, with up to 30 habits', SCENES.filter(([k]) => [5, 8, 12, 20, 30].some(n => new Set(Array.from({ length: n + 1 }, (_, i) => PICTURES[k].mark(i / n, true))).size <= n)), []);
     eq('a picture changes as the day goes on', SCENES.filter(([k]) => new Set([0, .25, .5, .75, 1].map(p => PICTURES[k].mark(p, true))).size < 5), []);
+    // counted habits, and the end of a day
+    { const keep = JSON.stringify(S), t = today(), D = i => addDays(t, i), C = (x = {}) => ({ id: 'w', name: 'Water', color: '#007AFF', kind: 'build', topic: null, freq: { type: 'daily', count: 8 }, unit: 'glasses', start: D(-10), end: null, archived: null, ...x }), use = (h, tally = {}) => { S = adopt({ ...fresh(), habits: [h], tally }); edits++; return S.habits[0]; };
+      let h = use(C(), { [t]: { w: 5 }, [D(-1)]: { w: 8 }, [D(-2)]: { w: 11 } });
+      eq('a count is a share of its goal, and over it is done, no more', [amount(h, t), amount(h, D(-1)), amount(h, D(-2)), amount(h, D(-3))], [0.625, 1, 1, 0]);
+      eq('a count in words', [tallySay(h, t), tallySay(h, D(-1)), tallySay(h, D(-2)), tallySay(h, D(-3)), describe(h)], ['3 more glasses', 'Goal met', 'Goal met, 3 over', 'Aim for 8 glasses', 'Every day, 8 glasses']);
+      eq('part of a goal keeps the streak without adding to it', streak(h), 2);
+      eq('the month counts and totals it', [countIn(h, D(-3), t), tallyIn(h, D(-3), t), dayShare(t)], [2.625, 24, 0.625]);
+      step({ dataset: { id: 'w', d: t, act: 'more' } }); eq('a tap adds one', tallyOn(h, t), 6); putTally(h, t, 0); step({ dataset: { id: 'w', d: t, act: 'less' } }); eq('and it never goes below none', [tallyOn(h, t), S.tally[t] ?? null], [0, null]);
+      setAmount(h, t, 1); eq('ticking a counted habit fills it', tallyOn(h, t), 8);
+      h = use(C(), { [D(-1)]: { w: 8 }, [t]: { w: 9 } }); editHabit(h, { ...C(), freq: { type: 'daily', count: 10 } }); eq('a new goal starts today and keeps the old days', [amount(h, D(-1)), amount(h, t)], [1, 0.9]);
+      h = use(C({ freq: { type: 'daily' }, unit: undefined })); S.checks[D(-1)] = ['w']; editHabit(h, { ...C() }); putTally(h, t, 4); eq('changing a tick to a count keeps the ticks', [amount(h, D(-1)), amount(h, t), countIn(h, D(-1), t)], [1, 0.5, 1.5]);
+      eq('tampered counts are dropped', (x => [x.tally, x.habits[0].freq, 'unit' in x.habits[0]])(adopt({ v: 1, yn: 1, habits: [C({ freq: { type: 'daily', count: 'x' }, unit: {} })], tally: { [t]: { w: '<b>', '<i>': 3 }, nope: { w: 2 } } })), [{}, { type: 'daily' }, false]);
+      eq('counts from two devices are both kept', (() => { const w = { ...fresh(), habits: [C()] }, x = JSON.parse(JSON.stringify(w)), y = JSON.parse(JSON.stringify(w)); x.tally = { [t]: { w: 3 } }; y.tally = { [D(-1)]: { w: 8 } }; return merge(w, x, y).tally; })(), { [t]: { w: 3 }, [D(-1)]: { w: 8 } });
+      eq('every theme has an ending', SCENES.map(x => x[0]).filter(k => !FINISH[k]), []); eq('and is in one group', SCENES.map(x => x[0]).filter(k => LOOKS.filter(g => g[2].includes(k)).length !== 1), []);
+      S = adopt(JSON.parse(keep)); edits++; }
     // parts of the day, and the welcome page
     { const keep = JSON.stringify(S), P = (id, x = {}) => ({ id, name: id, color: '#007AFF', kind: 'build', topic: null, freq: { type: 'daily' }, start: addDays(today(), -5), end: null, archived: null, ...x }), RealDate = Date;
       const atHour = (n, f) => { const base = parse(today()), fixed = new RealDate(base.getFullYear(), base.getMonth(), base.getDate(), n, 30).getTime(); window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }; try { return f(); } finally { window.Date = RealDate; } };

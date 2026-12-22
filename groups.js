@@ -247,7 +247,7 @@ function sides(days, test, min = 7) {
   const put = (f, o) => compare(days.map(d => ({ on: test(d), y: f(d), k: 0 })).filter(x => x.y != null), { many: 4, min, ...o }), e = d => S.sleep[d];
   return { habits: put(d => d < today() && filledIn(d) ? dayShare(d) : null, { share: true, least: 0.08 }), asleep: put(d => e(d)?.asleep, { least: 5 }), score: put(d => e(d)?.score, { least: 2 }), bed: put(d => e(d)?.aBed ? nightMin(e(d).aBed) : null, { least: 5 }) };
 }
-const firstDay = () => [...Object.keys(S.sleep), ...Object.keys(S.checks), ...Object.keys(S.mins)].reduce((a, b) => a < b ? a : b, today());
+const firstDay = () => [...Object.keys(S.sleep), ...Object.keys(S.checks), ...Object.keys(S.mins), ...Object.keys(S.tally)].reduce((a, b) => a < b ? a : b, today());
 const pastDays = n => { const t = today(), from = firstDay(), a = from > addDays(t, -n) ? from : addDays(t, -n), l = []; for (let d = a; d <= t; d = addDays(d, 1)) l.push(d); return l; };
 const termStats = () => once('term', () => {
   if (!S.dates.some(x => ['holiday', 'term'].includes(typeOf(x)))) return null;
