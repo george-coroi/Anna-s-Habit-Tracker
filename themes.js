@@ -159,7 +159,12 @@ const FRONT = {
     return R(18, i => { const x = 8 + i * 22, y = 742 + q() * 40; return line(`M${x} ${f1(y + 30)}V${f1(y)}`, K[3], 2) + (i % 3 ? bloom(8, 6, 1.9, d ? '#E8EEFF' : '#FFFFFF', '#F4C23A', 2.6).replace(/^/, `<g transform="translate(${x} ${f1(y)})">`) + '</g>' : circle(x, y, 4, d ? '#FFD76B' : '#F9C534')); })
         + [[44, 850, 258, 5, .84], [122, 856, 150, 3, .74], [200, 852, 196, 4, .82], [276, 858, 144, 3, .72], [346, 850, 270, 5, .86]].map(([x, y, h, n, s]) => spike(x, y, h, n, one, s, st) + fan(x, y, .8, lf)).join('') + grass(842, 56, 14, K[3], 34) + hill(842, 3, 2, 2, K[3]); },
 };
-Object.assign(DRAW, { R, seq, f1, circle, path, line, at, mix, leaf, hill, treeline, stars, cloud, glow, box, oval, fern, fan, flies, tst, buzzer, GROUND, FRONT, lady, spray, grass });
+const fly_ = (x, y, s, r, a, b) => at(x, y, r, s, path('M0 0C-4-14-20-16-19-6C-19 1-8 3 0 0C8 3 19 1 19-6C20-16 4-14 0 0Z', a) + path('M0 0C-9 1-15 8-10 13C-5 16-1 7 0 0C1 7 5 16 10 13C15 8 9 1 0 0Z', b) + line('M0-5V8', '#2A1A24', 2));
+/* lavender: its colours, one flower head with some of its nine rows out, and a row of plants as [x, y, lean, size] */
+const lavC = d => d ? ['#7C5CE0', '#A184F6', '#CDB9FF', '#4F8468'] : ['#7150C8', '#9474E2', '#BFA6F6', '#6A9A72'];
+const lavTip = (C, on = 9) => R(9, i => { const y = i < 1 ? 6 : -2 - i * 6.4, w = i < 1 ? 5.6 : 7.4 - i * .55, f = i < on, a = f ? '' : 'opacity=".16"', c = f ? C : Array(3).fill('currentColor'); return `<g ${a}>` + `<ellipse cx="${f1(-w * .72)}" cy="${f1(y)}" rx="${f1(w * .66)}" ry="4" fill="${c[0]}" transform="rotate(28 ${f1(-w * .72)} ${f1(y)})"/><ellipse cx="${f1(w * .72)}" cy="${f1(y)}" rx="${f1(w * .66)}" ry="4" fill="${c[1]}" transform="rotate(-28 ${f1(w * .72)} ${f1(y)})"/>` + (f ? oval(0, f1(y - 1.4), f1(w * .52), 4, C[i % 2 ? 2 : 1]) : '') + '</g>'; }) + (on >= 9 ? oval(0, -58, 2.4, 4.4, C[2]) : '');
+const lav = (d, L) => { const C = lavC(d); return L.map(([x, y, l = 0, s = 1]) => line(`M${x - l * .7} 856Q${x - l * .5} ${(y + 856) / 2} ${x} ${y}`, C[3], 2.6) + at(x - l * .6, y + 74, -24, .5 * s, path('M0 0Q-7-24 0-48Q7-24 0 0Z', C[3])) + at(x - l * .6, y + 74, 24, .5 * s, path('M0 0Q-7-24 0-48Q7-24 0 0Z', C[3]))).join('') + L.map(([x, y, l = 0, s = 1]) => at(x, y, l * .8, s, lavTip(C))).join(''); };
+Object.assign(DRAW, { R, seq, f1, circle, path, line, at, mix, leaf, hill, treeline, stars, cloud, glow, box, oval, fern, fan, flies, tst, buzzer, GROUND, FRONT, lady, spray, grass, fly_, lav });
 return {
   sprout: {
     scene: d => { const [sun, h1, h2, soil, soil2, st, a, b] = d ? ['#F7E6A0', '#1F4420', '#255226', '#2C1D12', '#3B281A', '#5FA544', '#63AE48', '#7CC55C'] : ['#FFE27A', '#BFE5A0', '#94D07E', '#7A4F2E', '#94643D', '#4E9A35', '#5FB043', '#85CB62'];
@@ -170,9 +175,10 @@ return {
   meadow: meadow(
     { g: ['#1D4A33', '#2A6343', '#3A7E52'], cl: '#2B4560', poppy: ['#FF7A5E', '#FF7A5E'], daisy: '#F5F3FF', corn: ['#8AB6FF', '#C9B8FF'], butter: ['#FFD76B', '#C07A10'], petals: ['#FFFFFF'] },
     { g: ['#9CC772', '#74AE50', '#4F8E3A'], cl: '#fff', poppy: ['#D63A22', '#E8482E'], daisy: '#FFFFFF', corn: ['#3F6FD8', '#5B2FA0'], butter: ['#FFC53A', '#C07A10'], petals: ['#D63A22', '#E8482E'] }),
-  lavender: meadow(
-    { g: SAGED, cl: '#3A3468', poppy: ['#B79CF5', '#A485EC'], heart: '#241845', daisy: '#F5F1FF', corn: ['#8E80F0', '#FFE38C'], butter: ['#E6CCFF', '#9B6CD0'], petals: ['#D3BEFF', '#B094F2'] },
-    { g: SAGE, cl: '#fff', poppy: ['#9C7AE0', '#8662D0'], heart: '#3A2466', daisy: '#FFFFFF', corn: ['#6B5BD0', '#F1D46A'], butter: ['#D9B8F5', '#8E5FC0'], petals: ['#9C7AE0', '#7F5BCB'] }),
+  lavender: {
+    scene: d => cloud(270, 70, .7, d ? '#4A3E80' : '#FFFFFF', 'opacity=".7"') + hill(716, 12, 1.1, .5, d ? '#2C3C54' : '#C6DCC4') + lav(d, Array.from({ length: 22 }, (_, i) => { const q = (i * 37) % 22; return [8 + i * 17.8, 676 + (q * 29) % 116, (q % 5 - 2) * 3, .95 + (q % 4) * .09]; })) + buzzer(120, 640, .75, -10) + buzzer(286, 662, .6, 14) + fly_(206, 636, .8, 16, d ? '#FFFFFF' : '#FFFFFF', d ? '#D8C8FF' : '#E2D4FA'),
+    mark: (p, d) => { const C = lavC(d); return R(5, i => { const k = [2, 1, 3, 0, 4][i] - 2, h = 12 + 26 * p - Math.abs(k) * 3, on = Math.max(0, Math.min(9, Math.round((p * 5 - i * .55) / 2.8 * 9))), x = 42 + k * 9; return p === 0 && i > 1 ? '' : line(`M${42 + k * 3} 60Q${42 + k * 4} ${60 - h * .6} ${x} ${60 - h}`, C[3], 2.4) + (on ? at(x, 60 - h, k * 7, (.22 + .24 * p).toFixed(3), lavTip(C, on)) : at(x, 60 - h, k * 7, .28, leaf(C[3], C[3]))); }) + path('M24 58H60L55 82H29Z', d ? '#C06C50' : '#DE8060') + box(21, 53, 42, 8, d ? '#D07C5E' : '#EC9474', 2.4); }
+  },
   peach: meadow(
     { g: SAGED, cl: '#5C3440', poppy: ['#FFA68C', '#FF8E72'], heart: '#54190C', daisy: '#FFF6EA', corn: ['#FFC7AE', '#D06240'], butter: ['#FFE2B8', '#D9983C'], petals: ['#FFC0A3', '#FF9A7C'] },
     { g: SAGE, cl: '#fff', poppy: ['#FF8D6E', '#F27556'], heart: '#6A2414', daisy: '#FFFAF0', corn: ['#FFB79A', '#C4502F'], butter: ['#FFD9A8', '#D08A2C'], petals: ['#FF9478', '#EE6E50'] }),
