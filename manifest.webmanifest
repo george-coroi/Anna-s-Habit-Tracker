@@ -1,6 +1,6 @@
 {
   "name": "Habit Tracker",
-  "short_name": "Habits",
+  "short_name": "Habit Tracker",
   "description": "Habits, a monthly completion table and sleep tracking.",
   "start_url": "./#today",
   "scope": "./",

@@ -40,6 +40,10 @@ const SKY = (p, d) => (d ? ['#231C48', '#3E2458', '#6A2E5A', '#A04A58', '#D87A5C
 const SUN = d => d ? '#FFE09A' : '#F0782A';
 const EDGE = d => d ? '#FFC48E' : '#54487E';
 const dawn = (p, d, y0, y1, r, front) => { const y = y0 - p * (y0 - y1); return clip(42, 42, 39, box(0, 0, 84, 84, SKY(p, d)) + circle(42, y, r + 10, d ? '#FFE9A8' : '#FFF3C4', `opacity="${f1(.15 + p * .45)}"`) + circle(42, y, r, SUN(d)) + front) + circle(42, 42, 39.500, 'none', `stroke="${EDGE(d)}" stroke-width="2.500"`); };
+const mount = (top, hw, d, snow = 14, x = 42) => { const k = hw / (88 - top), a = f1(k * snow), b = f1(k * snow * .42); return path(`M${x} ${top}L${x + hw} 88H${x - hw}Z`, d ? '#5E3A6C' : '#8C78B0') + path(`M${x} ${top}L${x + hw} 88H${x}Z`, d ? '#48305E' : '#6E5C98') + path(`M${x} ${top}L${x + a} ${top + snow}L${x + b} ${f1(top + snow * .84)}L${x} ${f1(top + snow * 1.24)}L${x - b} ${f1(top + snow * .84)}L${x - a} ${top + snow}Z`, d ? '#F2C8BC' : '#FFFFFF'); };
+const ground = d => path('M-2 88L-2 76Q42 70 86 76V88Z', d ? '#2A1A3E' : '#54487E');
+/* the sun is hidden at 0%, and shows on both sides of the mountain from the first tick */
+const rise1 = (p, d, y0, y1, r, front) => p ? dawn(p, d, y0, y1, r, front) : dawn(0, d, 140, y1, r, front);
 return {
   sprout: {
     scene: d => { const [sun, h1, h2, soil, soil2, st, a, b] = d ? ['#F7E6A0', '#1F4420', '#255226', '#2C1D12', '#3B281A', '#5FA544', '#63AE48', '#7CC55C'] : ['#FFE27A', '#BFE5A0', '#94D07E', '#7A4F2E', '#94643D', '#4E9A35', '#5FB043', '#85CB62'];
@@ -86,7 +90,7 @@ return {
   },
   dawn: {
     scene: d => { const [sun, a, a2, b, b2, sn, f] = d ? ['#FFD08A', '#5E3A6C', '#48305E', '#3A2450', '#2A1A3E', '#F2B8A8', '#1E1230'] : ['#FFF0B8', '#A890C4', '#8C78B0', '#6E5C98', '#54487E', '#FFE6DC', '#3E3666']; return cloud(272, 58, .62, d ? '#C8607A' : '#FFFFFF', 'opacity=".75"') + cloud(350, 34, .46, d ? '#E08A7A' : '#FFE3D4', 'opacity=".85"') + glow(195, 676, 210, sun, d ? .5 : 1) + circle(195, 676, 46, sun) + peak(70, 760, 130, 130, a, a2, sn) + peak(322, 760, 140, 142, a, a2, sn) + peak(196, 800, 140, 82, b, b2) + peak(24, 830, 130, 120, b, b2, sn) + peak(366, 836, 120, 112, b, b2, sn) + hill(786, 10, 1.300, 1, f) + treeline(800, 18, 34, 5, f); },
-    mark: (p, d) => dawn(p, d, 72, 24, 15, path('M42 42L78 88H6Z', d ? '#5E3A6C' : '#8C78B0') + path('M42 42L78 88H42Z', d ? '#48305E' : '#6E5C98') + path('M42 42L52 55L46 53L42 58L38 53L32 55Z', d ? '#F2C8BC' : '#FFFFFF') + path('M-2 88L-2 74Q42 68 86 74V88Z', d ? '#2A1A3E' : '#54487E'))
+    mark: (p, d) => rise1(p, d, 70, 34, 26, mount(27, 34, d, 16) + ground(d))
   }
 };
 })();

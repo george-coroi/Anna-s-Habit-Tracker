@@ -1422,11 +1422,11 @@ function applyLook() {
 darkMq.addEventListener?.('change', () => { if (S.settings.theme === 'system') { applyLook(); render(); } });
 
 /* iPhone text size (Settings > Display & Text Size): Safari gives it through the system body font, 17px at the usual size.
-   Kept between 0.9 and 1.3 so the layout holds. */
+   Text follows it by less than half as much, so a large setting does not fill the screen. */
 function typeSize() {
   if (!navigator.maxTouchPoints || !CSS.supports('font', '-apple-system-body')) return;
   const p = document.createElement('span'); p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; document.body.append(p);
-  document.documentElement.style.setProperty('--type', clamp(parseFloat(getComputedStyle(p).fontSize) / 17, 0.9, 1.3).toFixed(3)); p.remove();
+  document.documentElement.style.setProperty('--type', clamp(1 + (parseFloat(getComputedStyle(p).fontSize) / 17 - 1) * 0.4, 0.95, 1.12).toFixed(3)); p.remove();
 }
 typeSize();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) typeSize(); });
