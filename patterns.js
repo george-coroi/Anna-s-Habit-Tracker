@@ -2,7 +2,8 @@
    Loaded before app.js, whose helpers and saved data (S) it reads when they are needed.
 
    Three things keep chance out of the results:
-   - like is compared with like: weekends with weekends, and one part of the four months with the same part
+   - like is compared with like: weekends with weekends, one part of the four months with the same part,
+     and days near an exam, a trip or a holiday with each other
    - the more pairs are compared, the bigger a gap has to be before it is shown
    - a day with nothing else logged is left out, because it was probably never filled in */
 const SPAN = 120;      // days looked back over
@@ -52,7 +53,7 @@ const grid = () => once('grid', () => {
   const base = days.map(d => !!S.sleep[d] || !!S.none[d]), n = days.map((_, i) => rows.filter(r => r.has[i]).length);
   /* was the day filled in, going by anything other than the habits being compared? */
   const seen = (i, ...but) => base[i] || n[i] - but.filter(r => r.has[i]).length > 0;
-  return { days, rows, seen, k: days.map((d, i) => `${weekendDay(d)}${Math.floor(i / 40)}`), weekend: days.map(d => `${weekendDay(d)}`) };
+  return { days, rows, seen, k: days.map((d, i) => `${weekendDay(d)}${Math.floor(i / 40)}${isTouched(d)}`), weekend: days.map(d => `${weekendDay(d)}`) };
 });
 const buildRows = () => grid().rows.filter(r => !isReduce(r.h));
 const pct = x => `${Math.round(x * 100)}%`;
@@ -178,7 +179,7 @@ const napNights = () => once('naps', () => {
 
 /* ---- everything that might go with a longer or shorter night, in one list ---- */
 const goodNight = () => once('good', () => {
-  const g = grid(), t = today(), nights = g.days.slice(1).concat(t).map((d, i) => ({ d, i, e: S.sleep[d], k: `${weekendDay(d)}${Math.floor((i + 1) / 40)}` })).filter(x => x.e?.asleep != null);
+  const g = grid(), t = today(), nights = g.days.slice(1).concat(t).map((d, i) => ({ d, i, e: S.sleep[d], k: `${weekendDay(d)}${Math.floor((i + 1) / 40)}${isTouched(d)}` })).filter(x => x.e?.asleep != null);
   const what = [], add = (id, title, how, on, x = {}) => what.push({ id, title, how, l: nights.map(n => ({ n, on: on(n) })).filter(y => y.on != null), ...x });
   for (const r of g.rows) add(r.h.id, esc(r.h.name), `after ${q(r.h)}`, n => { const v = r.v[n.i]; return v == null || v === 0.5 ? null : v === 1; }, { h: r.h });
   if (S.naps.length) add('nap', 'A nap that day', 'after a nap', n => S.naps.some(x => x.d === addDays(n.d, -1)));

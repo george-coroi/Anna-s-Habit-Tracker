@@ -33,7 +33,8 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
     // done beats partly done
     for (const d of new Set([...Object.keys(a.half || {}), ...Object.keys(b.half || {})])) { const l = [...new Set([...(a.half?.[d] || []), ...(b.half?.[d] || [])])].filter(x => !checks[d]?.includes(x)); if (l.length) half[d] = l; }
     for (const d in b.counts) counts[d] = { ...counts[d], ...b.counts[d] };
-    return adopt({ ...a, ...b, habits: byId(a.habits, b.habits), naps: byId(a.naps, b.naps), checks, half, counts, sleep: { ...a.sleep, ...b.sleep }, plans: { ...a.plans, ...b.plans }, off: { ...a.off, ...b.off }, none: { ...a.none, ...b.none }, tests: byId(a.tests || [], b.tests || []), dates: byId(a.dates || [], b.dates || []) });
+    const days = { ...a.days }; for (const d in b.days) days[d] = { ...days[d], ...b.days[d] };
+    return adopt({ ...a, ...b, habits: byId(a.habits, b.habits), naps: byId(a.naps, b.naps), checks, half, counts, sleep: { ...a.sleep, ...b.sleep }, plans: { ...a.plans, ...b.plans }, off: { ...a.off, ...b.off }, none: { ...a.none, ...b.none }, tests: byId(a.tests || [], b.tests || []), dates: byId(a.dates || [], b.dates || []), days, focus: { ...a.focus, ...b.focus } });
   }
   function take(s) { S = s; store(); applyLook(); render(); }
 

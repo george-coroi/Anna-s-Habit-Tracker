@@ -4,13 +4,13 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], dates: [], settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], dates: [], days: {}, focus: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480, bank: 'on' } });
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
   const f = fresh();
   f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
-  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, none: s.none || {}, tests: s.tests || [], dates: s.dates || [], settings: { ...f.settings, ...(s.settings || {}) } };
+  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, none: s.none || {}, tests: s.tests || [], dates: s.dates || [], days: s.days || {}, focus: s.focus || {}, settings: { ...f.settings, ...(s.settings || {}) } };
 }
 /* habits to cut back on used to be a count a day, where nothing logged meant none. They are now did it (1) or didn't (0),
    so fill in the days gone by to keep the record as it was */
@@ -124,15 +124,19 @@ const isHalf = (h, s) => (S.half[s] || []).includes(h.id);
 const amount = (h, s) => isDone(h, s) ? 1 : isHalf(h, s) ? 0.5 : 0;
 const halves = n => n % 1 ? `${Math.floor(n) || ''}½` : `${n}`;
 function scheduled(h, s) {
-  const f = h.freq;
+  const f = freqAt(h, s);
   if (f.type === 'daily') return true;
   if (f.type === 'days') return f.days.includes(dow(s));
   if (f.type === 'interval') { const d = dayDiff(h.start, s); return d >= 0 && d % f.every === 0; }
   return false;
 }
 /* S.off holds the days off, by date, with the reason. Nothing is due on one, but anything done still counts. */
-const isOff = s => !!S.off[s];
-const offIn = (a, b) => Object.keys(S.off).filter(d => d >= a && d <= b).length;
+/* A date saved with "count these as days off" makes its days off as well (safeDays, in days.js). */
+const isOff = s => !!(S.off[s] || safeDays()[s]);
+const offIn = (a, b) => Object.keys({ ...S.off, ...safeDays() }).filter(d => d >= a && d <= b).length;
+/* what a habit's schedule was on a day. Taking a suggestion in the month review changes it from that day on and keeps the
+   old one in `was`, so the days before are still judged by the goal they had */
+const freqAt = (h, s) => h.was?.find(w => s <= w.to)?.freq || h.freq;
 function period(h, s) {
   if (h.freq.type === 'weekly') { const a = weekStart(s); return [a, addDays(a, 6)]; }
   return [monthStart(s), monthEnd(s)];
@@ -222,7 +226,7 @@ function streak(h) {
   }
   let n = 0, [a, b] = period(h, upTo(h));
   for (let i = 0; i < 300 && b >= h.start; i++) {
-    if (countIn(h, a, b) >= h.freq.n) n++; else if (i > 0 && !offIn(a, b)) break;
+    if (countIn(h, a, b) >= freqAt(h, b).n) n++; else if (i > 0 && !offIn(a, b)) break;
     [a, b] = period(h, addDays(a, -1));
   }
   return n;
@@ -243,7 +247,8 @@ function standing(h, s) {
   if (!isFlex(h)) return { group: scheduled(h, s) ? 'due' : 'rest' };
   const [a, b] = period(h, s);
   const got = countIn(h, a, b), before = got - amount(h, s);
-  return { group: before < h.freq.n ? 'due' : 'met', got, need: h.freq.n };
+  const need = freqAt(h, b).n;
+  return { group: before < need ? 'due' : 'met', got, need };
 }
 /* the share of a habit done across a range of days, up to today. Fixed schedules: done on due days / due days.
    Flexible ones: ticks against the target, pro rata for the part of the range that has passed. */
@@ -252,7 +257,11 @@ function score(h, a, b) {
   const from = a > h.start ? a : h.start;
   const l = lastDay(h), to = l && l < end ? l : end;
   if (to < from) return null;
-  if (!isFlex(h)) {
+  /* a goal that was changed part way through is counted in two halves, each against the goal it had */
+  const cut = h.was?.find(w => w.to >= from && w.to < to);
+  if (cut) { const x = score(h, from, cut.to), y = score(h, addDays(cut.to, 1), to); if (!x || !y) return x || y; const num = x.num + y.num, den = x.den + y.den; return { num, den, pct: Math.min(1, num / den), done: x.done + y.done }; }
+  const f = freqAt(h, to);
+  if (f.type !== 'weekly' && f.type !== 'monthly') {
     let due = 0, done = 0;
     for (let d = from; d <= to; d = addDays(d, 1)) if (scheduled(h, d) && (!isOff(d) || amount(h, d))) { due++; done += amount(h, d); }
     return due ? { num: done, den: due, pct: done / due, done } : null;
@@ -260,7 +269,7 @@ function score(h, a, b) {
   const days = dayDiff(from, to) + 1 - offIn(from, to);
   if (days < 1) return null;
   const done = countIn(h, from, to);
-  const target = h.freq.type === 'weekly' ? h.freq.n * days / 7 : h.freq.n * days / dim(a);
+  const target = f.n * days / (f.type === 'weekly' ? 7 : dim(from));
   return { num: Math.min(done, target), den: target, pct: Math.min(1, done / Math.max(target, 0.0001)), done };
 }
 
@@ -429,7 +438,7 @@ function renderToday() {
   const list = all.filter(h => !isReduce(h)), cuts = all.filter(isReduce);
   const head = `
     <header class="head">
-      <div><p class="eyebrow">${esc(fmtLong(s))}</p><h1>${esc(relDay(s))}</h1></div>
+      <div><p class="eyebrow">${(x => x ? `${esc(fmtDay(s))}${x}` : esc(fmtLong(s)))(soonLine(s))}</p><h1>${esc(relDay(s))}</h1></div>
       <div class="head-actions"><button class="btn primary icon-btn" data-act="new-habit" aria-label="Add a habit">${ICON.plus}</button></div>
     </header>`;
   if (!S.habits.length) {
@@ -439,9 +448,10 @@ function renderToday() {
   }
   const groups = { due: [], met: [], rest: [] };
   for (const h of list) groups[standing(h, s).group].push(h);
+  const flagged = groups.due.filter(h => focusNote(h, s)); groups.due = [...flagged, ...groups.due.filter(h => !flagged.includes(h))];   // this month's focuses come first
   const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
   const pct = due ? done / due : 1;
-  const off = S.off[s], extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
+  const off = S.off[s] || safeDays()[s], extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
   const goal = S.settings.goodDay, good = due > 0 && pct * 100 >= goal;
   const msg = off ? `${off}. Nothing counts as missed` : !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${left} left if you want` : `${Math.ceil(due * goal / 100 - done - 1e-9)} more for a good day`;
   const summary = `
@@ -460,7 +470,7 @@ function renderToday() {
   const fold = (key, title, arr, rest) => arr.length ? `<section class="glass card flush">${foldRow(key, title, arr.length)}${V.open[key] ? rows(arr, rest) : ''}</section>` : '';
   const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
   const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
-  return head + dayStrip() + summary + (s === today() ? catchCard() : '') + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + offRow;
+  return head + dayStrip() + summary + dayCard(s) + (s === today() ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + offRow;
 }
 const foldRow = (key, title, n) => `<button type="button" class="set-row fold" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}"><h2>${title}</h2><span class="muted">${n}</span><span class="chev">${ICON.right}</span></button>`;
 function reduceRow(h, s) {
@@ -477,9 +487,10 @@ function habitRow(h, s, rest, grouped) {
   const done = isDone(h, s), half = isHalf(h, s), st = standing(h, s), n = streak(h), slip = !done && s === today() && slips()[h.id];
   let sub = isFlex(h) ? `${halves(st.got)} of ${st.need} this ${h.freq.type === 'weekly' ? 'week' : 'month'}` : describe(h);
   if (rest && !isFlex(h)) { const x = nextDue(h, s); if (x) sub = `Next ${relDay(x) === 'Tomorrow' ? 'tomorrow' : fmtDay(x)}`; }
+  const focus = !rest && focusNote(h, s);
   return `<div class="hrow${done ? ' done' : ''}" style="--c:${hc(h)}">
     <button class="check" style="--c:${hc(h)}" aria-pressed="${half ? 'mixed' : done}" data-act="tick" data-id="${h.id}" data-d="${s}" aria-label="${esc(h.name)}: ${done ? 'done' : half ? 'partly done' : 'not done'}">${ICON.check}</button>
-    <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${grouped ? '' : topicTag(h)}${half ? 'Partly done' : slip ? `<b class="slip">${esc(slip)}</b>` : esc(sub)}</small></button>
+    <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${focus ? `${FLAG}${esc(focus)}` : `${grouped ? '' : topicTag(h)}${half ? 'Partly done' : slip ? `<b class="slip">${esc(slip)}</b>` : esc(sub)}`}</small></button>
     ${n ? `<span class="end" aria-label="${streakText(h)}">${streakLen(h, n)}</span>` : ''}
   </div>`;
 }
@@ -545,9 +556,10 @@ function renderMonth() {
         <button class="btn glassy icon-btn" data-act="month" data-n="-1" aria-label="Previous month">${ICON.left}</button>
         ${monthStart(t) > a ? `<button class="btn glassy icon-btn" data-act="month" data-n="1" aria-label="Next month">${ICON.right}</button>` : ''}
       </div>
-    </header>${segs('month_', [['summary', 'Summary'], ['table', 'Table']], 'top')}`;
+    </header>${segs('month_', [['summary', 'Summary'], ['table', 'Table'], ['pics', 'Pictures']], 'top')}`;
   if (!habits.length && !cuts.length && !nights.length) return head + `<section class="glass card empty"><h2>Nothing to show for ${esc(fmtMonth(a))}</h2><p>Habits and sleep goals appear here as a table, one row each, with a mark for every day.</p><button class="btn primary" data-act="new-habit">${ICON.plus} Add a habit</button></section>`;
 
+  if (V.month_ === 'pics') return head + monthPics(a);
   const days = Array.from({ length: n }, (_, i) => addDays(a, i));
   const past = days.filter(d => d <= t);
   /* building */
@@ -583,7 +595,7 @@ function renderMonth() {
   if (V.month_ === 'summary') {
     const ranked = sc.filter(x => x.s).sort((p, q) => q.s.pct - p.s.pct);
     const bar = (tag, attrs, c, name, right, pct) => `<${tag} class="hbar" ${attrs} style="--c:${c}"><div class="top"><span>${name}</span><span>${right}</span></div><div class="tr"><span style="width:${pct}%"></span></div></${tag}>`;
-    return head + stats
+    return head + stats + focusRows(a)
       + (habits.length ? `<section class="glass card">${cardTop('Building')}<div class="bars">${ranked.map(({ h, s }) => bar('button', `type="button" data-act="info" data-id="${h.id}"`, hc(h), esc(h.name), `${Math.round(s.pct * 100)}%`, s.pct * 100)).join('') || '<p class="muted">No days have passed yet.</p>'}</div></section>` : '')
       + (cuts.length ? `<section class="glass card flush">${cardTop('Cutting back')}${cuts.map(h => { const v = trendOf(h); return `<button type="button" class="set-row" data-act="info" data-id="${h.id}"><span class="l">${esc(h.name)}<small>${runText(clearRun(h)) || 'Did it last time'}</small></span><span class="trend ${v[0]}">${v[1]}</span><span class="chev">${ICON.right}</span></button>`; }).join('')}</section>` : '')
       + (ms.nights ? `<section class="glass card">${cardTop('Sleep goals', '', 'sgoals', goalRule())}<div class="bars">${SLEEP_GOALS.map(([l, k, c]) => bar('div', '', c, l, `${ms[k]} of ${ms.nights}, ${Math.round(ms[k] / ms.nights * 100)}%`, ms[k] / ms.nights * 100)).join('')}</div></section>` : '')
@@ -688,7 +700,7 @@ function renderSleep() {
       <p>Each morning, add your score and time asleep from Apple Health, and when you went to sleep and woke up.</p>
       <button class="btn primary" data-act="sleep-log" data-d="${t}">${ICON.plus} Log last night</button></section>` + tonightCard() + (S.naps.length ? weekNav() + napBlock() : '');
   }
-  const views = { night: () => nightCard(last) + tonightCard(), week: weekBlock, trends: () => reasonBlock() + trendBlock() + historyBlock() };
+  const views = { night: () => nightCard(last) + tonightCard(), week: weekBlock, trends: () => hillsBlock() + reasonBlock() + spreadBlock() + trendBlock() + historyBlock() };
   return head + segs('sleep_', [['night', last === t ? 'Last night' : 'Latest'], ['week', 'Week'], ['trends', 'Trends']], 'top') + views[V.sleep_]();
 }
 function tonightCard() {
@@ -756,7 +768,7 @@ function weekBlock() {
     const up = d > 0; return `<div class="d ${up === goodUp ? 'up' : 'down'}">${up ? '▲' : '▼'} ${fmt(Math.abs(d))} vs week before</div>`;
   };
   return `${nav}
-    <section class="glass card">${segs('chart', [['plan', 'Early or late'], ['hours', 'Hours asleep']])}${V.chart === 'plan' ? devChart(a) : durChart(a)}</section>
+    <section class="glass card">${segs('chart', [['plan', 'Early or late'], ['hours', 'Hours'], ['nights', 'Nights']])}${V.chart === 'plan' ? devChart(a) : V.chart === 'hours' ? durChart(a) : nightBars(a)}</section>
     <div class="stats">
       <div class="glass stat"><div class="k">Average score</div><div class="v">${Math.round(w.score)}<small>/100</small></div>${delta(w.score, p.score, x => Math.round(x))}</div>
       <div class="glass stat"><div class="k">Average sleep</div><div class="v">${dur(w.asleep)}</div>${delta(w.asleep, p.asleep, x => dur(x))}</div>
@@ -890,6 +902,10 @@ function renderSettings() {
       <div class="set-row"><span class="l">Bedtime and wake time<small>on time within this many minutes</small></span>${seg('margin', [[5, '5'], [10, '10'], [15, '15'], [30, '30']], st.margin)}</div>
       <div class="set-row"><span class="l">Hours asleep<small>how far under the goal still counts</small></span><select class="input mini" data-set="marginHours" aria-label="Hours asleep: how far under the goal still counts">${[...new Set([0, 5, 10, 15, 20, 30, 45, 60, 90, st.marginHours])].sort((p, q) => p - q).map(v => `<option value="${v}" ${v === st.marginHours ? 'selected' : ''}>${v ? dur(v, true) : 'None'}</option>`).join('')}</select></div>
     </section>
+    <section class="glass card flush"><h2 class="ch">Dates</h2>
+      <button class="set-row" data-act="dates"><span class="l">Holidays, exams and travel<small>${S.dates.length ? `${plural(S.dates.length, 'date')} saved` : 'what is coming up, and how it affects you'}</small></span><span class="chev">${ICON.right}</span></button>
+      <div class="set-row"><span class="l">Bank holidays<small>England and Wales, and when the clocks change</small></span>${seg('bank', [['off', 'Off'], ['on', 'On']], st.bank)}</div>
+    </section>
     <section class="glass card flush"><h2 class="ch">Data</h2>
       <button class="set-row" data-act="export"><span class="l">Export a backup<small>a .json file with all habits, logs and nights</small></span></button>
       <button class="set-row" data-act="import"><span class="l">Restore from a backup<small>replaces what is on this device</small></span></button>
@@ -1017,7 +1033,7 @@ function habitSheet(id) {
       if (end && end < start) { toast('The end date is before the start date'); return; }
       const data = { name: form.name.value.trim(), color: d.color, kind, topic: d.topic || null, freq: kind === 'reduce' ? { type: 'daily' } : freq, start, end };
       if (!data.name) return;
-      if (h) Object.assign(h, data); else S.habits.push({ id: uid(), archived: null, ...data });
+      if (h) { if (JSON.stringify(data.freq) !== JSON.stringify(h.freq)) delete h.was; Object.assign(h, data); } else S.habits.push({ id: uid(), archived: null, ...data });
       save(); closeSheet(); render(); toast(h ? 'Saved' : `Added ${data.name}`);
     });
   });
@@ -1115,7 +1131,7 @@ function sleepSheet(d) {
   const e = S.sleep[d], g = S.settings, usual = { tBed: g.goalBed, tWake: g.goalWake, gHours: g.goalHours };
   const v = e ? { ...e } : { score: '', aBed: '', aWake: '', asleep: null, note: '', ...(S.plans[d] || usual) };
   const hadPlan = e ? e.planned !== false : !!S.plans[d];
-  let tags = [...(v.tags || [])], opts = allTags(), planTouched = false;
+  let tags = [...(v.tags || [])], opts = allTags(), planTouched = false, drink = null, drinkFor = null;
   const gh = goalHours(v);
   const ah = v.asleep != null ? Math.floor(v.asleep / 60) : '', am = v.asleep != null ? v.asleep % 60 : '';
   openSheet(`
@@ -1146,6 +1162,7 @@ function sleepSheet(d) {
         <div class="preview" id="spreview"></div>
         <div class="field"><span class="fl">What affected your sleep? Pick any that fit</span><div class="tags pick" id="tagbox"></div>
           <div class="tag-add"><input type="text" id="newtag" maxlength="24" placeholder="Add your own" aria-label="Add your own reason" enterkeyhint="done"><button type="button" class="btn" data-act-s="addtag">Add</button></div></div>
+        <div id="drink" hidden></div>
         <label class="field"><span class="fl">Note (optional)</span><textarea name="note" maxlength="300" placeholder="Anything else about the night">${esc(v.note || '')}</textarea></label>
         ${e ? `<div class="sheet-foot"><button type="button" class="btn danger" data-act-s="delete">Delete this night</button></div>` : ''}
       </div>
@@ -1174,6 +1191,9 @@ function sleepSheet(d) {
       f.tBed.disabled = f.tWake.disabled = !on;   // hidden and empty must not block saving
       const x = { ...plan(), planned: on, aBed: f.aBed.value, aWake: f.aWake.value, asleep: asleepVal() };
       const c = calc(x);
+      const eve = f.date.value && addDays(f.date.value, -1), ask = !!eve && askDrink(eve, x.aBed, x.tBed), box = $('#drink', root);
+      if (drinkFor !== eve) { drinkFor = eve; drink = S.days[eve]?.alc ?? null; }
+      box.hidden = !ask; box.innerHTML = ask ? drinkField(drink) : '';
       $('#spreview', root).innerHTML = devTile('Bedtime', 'var(--bed)', c.bedOff, x.aBed, x.tBed, planWord(x)) + devTile('Wake time', 'var(--wake)', c.wakeOff, x.aWake, x.tWake, planWord(x)) + hoursTile(c);
     };
     update(); drawTags();
@@ -1190,6 +1210,7 @@ function sleepSheet(d) {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.close != null) closeSheet();
       if (b.dataset.tag) { const x = b.dataset.tag; tags = tags.includes(x) ? tags.filter(y => y !== x) : [...tags, x]; b.setAttribute('aria-pressed', tags.includes(x)); }
+      if (b.dataset.drink) { drink = drink === +b.dataset.drink ? null : +b.dataset.drink; $$('[data-drink]', root).forEach(x => x.setAttribute('aria-pressed', +x.dataset.drink === drink)); }
       if (b.dataset.actS === 'addtag') addTag();
       if (b.dataset.actS === 'delete') {
         const old = S.sleep[d]; delete S.sleep[d]; save(); closeSheet(); render();
@@ -1205,6 +1226,7 @@ function sleepSheet(d) {
       const entry = { score: clamp(Math.round(+f.score.value), 0, 100), ...plan(), planned: !!f.planned.value, aBed: f.aBed.value, aWake: f.aWake.value, asleep: asleepVal(), tags, note: f.note.value.trim() };
       if (date !== d) delete S.sleep[d];
       S.sleep[date] = entry; delete S.plans[date];
+      if (!$('#drink', root).hidden) setDay(addDays(date, -1), { alc: drink });
       save(); closeSheet();
       V.week = weekStart(date);
       render(); toast(`Night saved, ${calc(entry).hits} of 3 goals hit`);
@@ -1354,7 +1376,7 @@ app.addEventListener('click', e => {
   if (act === 'night') return nightSheet(b.dataset.d);
   if (act === 'info') return habitInfo(b.dataset.id);
   if (act === 'open') { V.open[b.dataset.k] = !V.open[b.dataset.k]; render(); return; }
-  if (act === 'view') { V[b.dataset.k] = b.dataset.v; if (b.dataset.k !== 'chart') window.scrollTo(0, 0); render(); return; }
+  if (act === 'view') { V[b.dataset.k] = b.dataset.v; if (['month_', 'sleep_', 'ins_'].includes(b.dataset.k)) window.scrollTo(0, 0); render(); if (b.dataset.k === 'pic') $('.picks [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
   if (act === 'pick-day') { V.day = b.dataset.d; render(); return; }
   if (act === 'goals') return goalsSheet();
   if (act === 'dayoff') return offSheet(b.dataset.d);
@@ -1364,7 +1386,13 @@ app.addEventListener('click', e => {
   if (act === 'test') return testSheet(b.dataset.id);
   if (act === 'topic') return topicSheet(b.dataset.t);
   if (act === 'hashtag') return tagSheet(b.dataset.t);
-  if (act === 'date') return dateSheet(b.dataset.id);
+  if (act === 'date') return b.dataset.id ? dateSheet(b.dataset.id) : dateForm();
+  if (act === 'dates') return datesSheet();
+  if (act === 'day-focus') return focusSheet(b.dataset.d);
+  if (act === 'look-back') return backSheet(b.dataset.d);
+  if (act === 'review') return reviewSheet(b.dataset.m);
+  if (act === 'focuses') return focusPick(b.dataset.m);
+  if (act === 'year') { V.year = (V.year || Number(V.month.slice(0, 4))) + +b.dataset.n; render(); return; }
   if (act === 'catch-up') return catchSheet();
   if (act === 'month-pic') return pictureSheet(V.month);
   if (act === 'month') { const d = parse(V.month); d.setMonth(d.getMonth() + +b.dataset.n); V.month = monthStart(ymd(d)); render(); return; }
@@ -1403,7 +1431,8 @@ let lastSeen = today();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   const t = today();
-  if (t !== lastSeen) { if (V.day === lastSeen) V.day = t; lastSeen = t; render(); }
+  if (t !== lastSeen) { if (V.day === lastSeen) V.day = t; lastSeen = t; }
+  if (!sheet.open) render();   // the evening question turns up without closing the app
 });
 
 function exportData() {
@@ -1488,7 +1517,30 @@ function loadSample() {
     }
   }
   checks[t] = [WATER.id];
-  S = { ...fresh(), habits, checks, counts, sleep, naps, dates: [{ id: uid(), name: 'Half-term', kind: 'holiday', start: addDays(t, -58), end: addDays(t, -50) }, { id: uid(), name: 'Mock exam', kind: 'big', start: addDays(t, -30), end: addDays(t, -30) }, { id: uid(), name: 'Exam', kind: 'big', start: addDays(t, 24), end: addDays(t, 24) }], settings: S.settings };
+  /* kinds of day and how they went. They follow from the day itself, so that they have something to show */
+  const days = {}, share = d => { const due = habits.filter(h => h.kind === 'build' && !isFlex(h) && scheduled(h, d)); return due.length ? due.filter(h => has(checks, d, h)).length / due.length : 1; };
+  for (let d = addDays(t, -118), n = 0; d < t; d = addDays(d, 1)) {
+    const w = dow(d), p = share(d), late = sleep[addDays(d, 1)] && nightMin(sleep[addDays(d, 1)].aBed) > nightMin('23:35'), short = sleep[d] && sleep[d].asleep < 430, k = [], better = [], well = []; n = (n + 1) % 7;
+    if (rnd() < 0.08) continue;
+    if ([0, 1, 3].includes(w)) k.push('Lecture day'); else if (w === 2 || (w === 4 && n % 2)) k.push('Study day');
+    if (w < 5 && p < 0.65 && rnd() < 0.8) k.push('Busy');
+    if (w === 5) k.push(late && rnd() < 0.6 ? 'Night out' : rnd() < 0.5 ? 'Friends' : 'Socialising'); if (w === 6) k.push(p > 0.7 ? 'Rest day' : 'Family');
+    if (has(checks, d, SKETCH) && rnd() < 0.7) k.push('Creative'); if (has(checks, d, RUN) && rnd() < 0.4) k.push('Outdoors');
+    if (!k.length) k.push('At home');
+    days[d] = { k, ...(k.length > 1 && rnd() < 0.7 ? { main: k[0] } : {}) };
+    if (rnd() < 0.2) continue;
+    if (k.includes('Busy')) better.push(rnd() < 0.75 ? 'Ran out of time' : 'Too much planned'); if (short && rnd() < 0.7) better.push('Too tired'); if (counts[d]?.[SCROLL.id] && rnd() < 0.5) better.push('On my phone'); if (!better.length && p < 0.8 && rnd() < 0.4) better.push('Put it off');
+    if (p > 0.85) well.push(rnd() < 0.6 ? 'Stuck to the plan' : 'Got started early'); if (w >= 5) well.push(w === 5 ? 'Saw people' : 'Had proper rest');
+    days[d].went = p > 0.7 ? 'yes' : rnd() < 0.5 ? 'part' : 'no';
+    if (better.length) days[d].better = better; if (well.length) days[d].well = well; if (p < 0.6 && rnd() < 0.4) days[d].missed = [rnd() < 0.5 ? 'Time outside' : 'Read 20 pages'];
+    if (k.includes('Night out')) days[d].alc = 1 + Math.floor(rnd() * 3); else if (w === 5 && late) days[d].alc = 0;
+  }
+  days[t] = { k: ['Study day', 'Cooking'], main: 'Study day' };
+  const month = i => { let m = monthStart(t); for (; i; i--) m = monthStart(addDays(m, -1)); return m; }, foc = (m, ...l) => ({ list: l.map((x, i) => ({ id: `f${m}${i}`, ...x })), felt: {}, seen: 1 }), focus = {};
+  focus[month(2).slice(0, 7)] = foc(2, { t: 'habit', h: READ.id, n: 18 }, { t: 'bed', at: '22:45', n: 20 });
+  focus[month(1).slice(0, 7)] = foc(1, { t: 'habit', h: READ.id, n: 22 }, { t: 'topic', topic: 'Hobby', n: 8 }, { t: 'hours', n: 16 });
+  focus[month(0).slice(0, 7)] = { list: [{ id: 'f00', t: 'habit', h: READ.id, n: 25 }, { id: 'f01', t: 'bed', at: '23:00', n: 18 }, { id: 'f02', t: 'kind', k: 'Rest day', n: 4 }] };
+  S = { ...fresh(), habits, checks, counts, sleep, naps, days, focus, dates: [{ name: 'Half-term', type: 'holiday', start: addDays(t, -58), end: addDays(t, -50) }, { name: 'Mock exam', type: 'exam', start: addDays(t, -30), end: addDays(t, -30), lead: 14 }, { name: 'Weekend away', type: 'trip', start: addDays(t, -86), end: addDays(t, -84) }, { name: 'Exam period', type: 'examp', start: addDays(t, 24), end: addDays(t, 35), lead: 21, after: 3 }].map(x => ({ id: uid(), ...x })), settings: S.settings };
   save(); V.day = t; V.month = monthStart(t); V.week = weekStart(t); render(); toast('Sample data loaded');
 }
 

@@ -14,7 +14,7 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 | Tab | What you get |
 | --- | --- |
 | **Today** | Habits to build, ticked off each day, and habits to cut back on, with two buttons: Didn't and Did it. The week along the top shows how each day went: swipe it and tap a day to fill it in. Tap a habit's name for its last four weeks, streak and totals. |
-| **Month** | **Summary**: all goals together, then habits, cutting back and sleep on their own. **Table**: a row for each habit and each sleep goal, a mark for every day. |
+| **Month** | **Summary**: all goals together, then habits, cutting back and sleep on their own. **Table**: a row for each habit and each sleep goal, a mark for every day. **Pictures**: a one-page wrap-up, a path through the month, a calendar of kinds of day, streaks, the year at a glance, and focuses month by month. |
 | **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. Three views: **Last night**, **Week** and **Trends**. The Log button also takes naps and a plan for tonight. |
 | **Insights** | What the ticks and nights say side by side: the newest pattern, a weekly round-up, a monthly forecast, and what goes with better habits and longer sleep. |
 | **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
@@ -47,6 +47,20 @@ These are things you want to do less, such as scrolling late at night or snackin
 
 At the bottom of Today, mark a day, or up to 60 days in a row, as ill, away or resting. Nothing counts as missed on a day off and streaks carry on. Weekly and monthly targets shrink to fit. Anything you still tick counts.
 
+### Kinds of day
+
+One line on Today says what kind of day it is, such as Lecture day, Busy, Friends or your own words. Pick more than one if it fits, and make one the main focus. It offers the ones you usually pick for that weekday. From 16:00 a second line, **How did it go?**, takes a few taps: whether the day went to its focus, what could be better and what went well. Both work for days you missed.
+
+After a night out, or a day with people that ended late, it also asks about alcohol (no, a little, tipsy or drunk). The answers only show in a folded card under Insights > Sleep, never in the findings or on a picture.
+
+### Focuses and the month review
+
+Choose up to three focuses for a month: a habit, a topic, a bedtime, a kind of day, or your own words. A flag on the habit shows how far along it is. At the end of the month a review of four short steps looks back, says whether each focus was met, asks how it felt, and suggests what to change: an easier or harder goal, or a better day of the week. Changing a goal this way starts today, and the days before keep the goal they had.
+
+### Dates
+
+Settings > Dates takes exam periods, exams, deadlines, holidays, travel, terms, work, birthdays, visits, illness or anything else. Each can have times, a note, a repeat every year, and days off. For each one you say how long it affects you before and after. Those days are only compared with each other, goals are not judged by them, and the review suggests nothing harder in a month that has them. Bank holidays for England and Wales and the clock changes are already in, and can be switched off.
+
 ### Topics
 
 Any habit can have a topic, such as Exercise, Mental or one you type in. Settings > Group by topic puts the habits in Due under their topics.
@@ -62,10 +76,10 @@ There are three separate sleep goals: bedtime, wake time and hours asleep. Each 
 - average score and average time asleep, against the week before
 - average bedtime and wake time, and how many minutes early or late you were against the plan
 - how often each goal was hit, and how many goals were hit in total
-- a chart of hours asleep against the goal, and one of how early or late each bedtime and wake time was
+- charts of how early or late each bedtime and wake time was, hours asleep against the goal, and each night on a clock
 - naps that week, how many and how long, kept apart from the nights
 
-Trends has the most common reasons, averages for the last eight weeks, and every night logged.
+Trends has the last two weeks of sleep and habits together, the most common reasons, the spread of your scores, averages for the last eight weeks, and every night logged.
 
 Each night can be tagged with what affected it, such as Late revision, Caffeine or your own words. The most common reasons are counted, compared with your other nights, and can be tapped to list the nights they were on.
 
@@ -75,23 +89,23 @@ Settings has two separate limits for what counts. A bedtime or wake time is on t
 
 ### Insights
 
-Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**.
+Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**. Longer views are in groups that fold, with the first one open.
 
 **Latest** opens with the newest pattern it has found, then:
 
 - **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. Today links to it on Sundays.
-- **On track this month**: where each habit will finish if the rest of the month goes the same way.
+- **On track this month**: this month's focuses first, then where each habit will finish if the rest of the month goes the same way.
 - **Two-week test**: pick one change, and your sleep and habits are set against the two weeks before.
 - **Gone quiet**: a topic with nothing done for much longer than usual.
 - **Goal check-in**: after four weeks, points out goals hit nearly every time, which could be harder, and goals mostly missed, which could be easier.
 
-**Days** sorts days into full, steady and slow, sets weekdays against weekends, and shows how Monday sets the week, how many habits a day is too many, turning points, personal bests and the time of year. Add holidays, exams and trips under Dates, and it compares term time with holidays, and the two weeks before a big date with other days.
+**Days** starts with your kinds of day: what each looks like, the topics that suit it, what gets missed first, and what has been left out. **Looking back** has what comes up most, what sits behind it, and why each topic is missed. **Weeks and records** sets weekdays against weekends, and shows how Monday sets the week, how many habits a day is too many, turning points, personal bests and the time of year. **Dates** compares term time with holidays, and the run-up to a big date with other days.
 
 **Habits** has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, and what your best weeks share.
 
-**Topics** does the same for the topics on your habits: least and most done, which rise and fall, which go together or crowd each other out, the days each suits, what a short night costs, which help you sleep, how they go with cutting back, the mix in your best weeks and the first to slip in hard ones. Tap a topic to see the habits inside it.
+**Topics** does the same for the topics on your habits: least and most done, when each gets done by weekday or kind of day, six months of each, which rise and fall, which go together or crowd each other out, the days each suits, what a short night costs, which help you sleep, how they go with cutting back, the mix in your best weeks and the first to slip in hard ones. Tap a topic to see the habits inside it.
 
-**Sleep** has what makes a good night (habits, naps, bedtime and weekends in one list), what lifts your score, which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, and naps. **Hashtags** on a night have their own part: what each does to hours, score and bedtime, the next day, what comes before one, what the worst nights share, how long it lasts, and more or fewer this month. If the Period hashtag is used, a folded card shows sleep around it. Each period counts once, nothing is predicted, and it never leads the findings or goes on a picture.
+**Sleep** has what makes a good night (habits, naps, bedtime and weekends in one list), what lifts your score, which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, naps, how a night carries into the next day, and what follows a late one. **Hashtags** on a night have their own part: what each does to hours, score and bedtime, the next day, what comes before one, what the worst nights share, how long it lasts, and more or fewer this month. If the Period hashtag is used, a folded card shows sleep around it. Each period counts once, nothing is predicted, and it never leads the findings or goes on a picture.
 
 A pattern is only shown when it is too big to be luck, and is marked Strong, Likely or Early. It looks back four months, compares weekends with weekends, asks for a bigger difference the more things it compares, and leaves out days that were never filled in. On made-up random ticks it finds about one false pattern in every two sets of 14 habits, so treat a single Likely with care. It shows what happened together, not what caused it. Anything still waiting for more days is listed under Still looking.
 
@@ -157,7 +171,10 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `app.js` | everything else: habits, sleep, the month table and storage |
 | `patterns.js` | the sums that find patterns |
 | `insights.js` | the Insights tab, two-week tests and catch up |
-| `groups.js` | insights by topic, hashtag and stretch of time, and dates |
+| `groups.js` | insights by topic, hashtag and stretch of time |
+| `days.js` | kinds of day, looking back and dates |
+| `charts.js` | the infographics |
+| `review.js` | focuses and the month review |
 | `picture.js` | the month picture |
 | `themes.js` | the picture themes: their scenes and progress pictures |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |

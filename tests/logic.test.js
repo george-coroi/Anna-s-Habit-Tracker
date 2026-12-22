@@ -134,6 +134,54 @@ const path = require('path');
     eq('the two weeks before a big date are set against the rest', [bigStats().r.asleep.nOn, bigStats().r.asleep.d < 0], [14, true]);
     eq('an old save gets the dates', adopt({ v: 1, yn: 1 }).dates, []);
     S.checks = {}; for (const i of [1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 30]) set(S.checks, i, ['a']); eq('the longest streak is found, with its last day', longestRun(S.habits[0]), { n: 6, at: day(10) });
+    // dates of every kind, bank holidays, and the days they affect
+    const bh = y => Object.fromEntries(bankDays(y).map(x => [x.name, x.start])), b27 = bh(2027), b28 = bh(2028);
+    eq('Easter and the May and August bank holidays', [b27['Good Friday'], b27['Easter Monday'], b27['Early May bank holiday'], b27['Spring bank holiday'], b27['Summer bank holiday']], ['2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30']);
+    eq('holidays on a weekend get a substitute', bankDays(2027).filter(x => /bank holiday/.test(x.name) && x.start > '2027-12').map(x => x.start).concat(bankDays(2028).filter(x => /New Year/.test(x.name)).filter(x => x.start < '2028-02').map(x => x.start)), ['2027-12-27', '2027-12-28', '2028-01-01', '2028-01-03']);
+    eq('and the clocks change on the last Sundays', bankDays(2027).filter(x => /Clocks/.test(x.name)).map(x => x.start), ['2027-03-28', '2027-10-31']);
+    S.settings.bank = 'off'; S.dates = [{ id: 'x', type: 'examp', name: 'Finals', start: day(20), end: day(10), lead: 14, after: 2 }, { id: 'y', type: 'birthday', name: 'B', start: addDays(t, 3 - 365 * 3 - 1), end: addDays(t, 3 - 365 * 3 - 1), yearly: true }, { id: 'z', type: 'holiday', name: 'Rest', start: day(5), end: day(4), off: true }]; edits++;
+    eq('an exam period affects the run-up, itself and the days after', [34, 33, 10, 9, 8, 7].map(i => !!isTouched(day(i))), [true, true, true, true, true, false]);
+    eq('its days are counted', strain(day(40), day(0)), { n: 27, name: 'Finals' });
+    eq('a yearly date comes round again', allDates().filter(x => x.id === 'y').length > 1, true);
+    S.off = {}; reset([H('a')]); eq('a holiday can be days off', [6, 5, 4, 3].map(i => isOff(day(i))), [false, true, true, false]);
+    clean(); edits++;
+    // kinds of day, looking back, and when alcohol is asked about
+    const clearDays = () => { S.days = {}; S.focus = {}; edits++; }; reset([H('a'), H('b')]); clearDays();
+    setDay(day(3), { k: ['Busy', 'Study day'], main: 'Study day' }); eq('a day has several kinds and one main one', [kindsOf(day(3)).length, mainOf(day(3))], [2, 'Study day']);
+    setDay(day(3), { k: ['Busy'] }); eq('the main one goes when its kind does', dayOf(day(3)), { k: ['Busy'] }); setDay(day(3), { k: [] }); eq('an emptied day leaves nothing behind', S.days, {});
+    for (let i = 7; i <= 56; i += 7) setDay(day(i), { k: ['Lecture day'] }); edits++; eq('the usual kind for the weekday is offered', usualKinds(t)[0], 'Lecture day');
+    clearDays(); S.sleep = {}; setDay(day(2), { k: ['Friends'] }); S.sleep[day(1)] = { aBed: '22:40', tBed: '22:30' }; edits++; const early = askDrink(day(2)); S.sleep[day(1)].aBed = '01:10'; edits++; const lateN = askDrink(day(2)); setDay(day(4), { k: ['Night out'] }); setDay(day(5), { k: ['Study day'] }); S.sleep[day(4)] = { aBed: '02:00', tBed: '22:30' };
+    eq('alcohol is asked about after a night out or a late night with people only', [early, lateN, askDrink(day(4)), askDrink(day(5))], [false, true, true, false]);
+    // changing a goal keeps the days before as they were
+    reset([H('a', { type: 'daily' }, { start: day(60) })]); for (let i = 1; i <= 60; i++) set(S.checks, i, ['a']); edits++; const g0 = score(S.habits[0], day(20), day(1)), undoG = changeFreq(S.habits[0], { type: 'weekly', n: 2 }); changeFreq(S.habits[0], { type: 'weekly', n: 3 }); edits++;
+    eq('an easier goal starts today and leaves the past alone', [freqAt(S.habits[0], day(1)).type, freqAt(S.habits[0], t), score(S.habits[0], day(20), day(1)).den, S.habits[0].was.length], ['daily', { type: 'weekly', n: 3 }, g0.den, 1]);
+    undoG(); eq('and can be undone', [S.habits[0].freq, S.habits[0].was], [{ type: 'daily' }, undefined]);
+    // focuses: counted by the habit, topic, night or kind of day, and met at the end of the month
+    const pm = lastMonth(monthStart(t)), pd = monthDays(pm); reset([T('a', 'Hobby', { start: addDays(pm, -40) }), { ...H('c'), kind: 'reduce', start: addDays(pm, -40) }]); clearDays(); S.checks = {}; S.counts = {}; S.sleep = {};
+    pd.forEach((d, i) => { S.checks[d] = i < 20 ? ['a'] : []; setDid(S.habits[1], d, i < 9 ? 1 : 0); S.sleep[d] = { aBed: i < 15 ? '22:20' : '23:50', tBed: '22:30', asleep: 460, tags: [] }; if (i < 3) setDay(d, { k: ['Rest day'] }); }); edits++;
+    const fs = x => { const s = focusStat({ id: 'q', ...x }, pm); return [s.done, s.state]; };
+    eq('focuses are counted and marked', [fs({ t: 'habit', h: 'a', n: 20 }), fs({ t: 'habit', h: 'a', n: 25 }), fs({ t: 'topic', topic: 'Hobby', n: 40 }), fs({ t: 'bed', at: '22:30', n: 15 }), fs({ t: 'kind', k: 'Rest day', n: 4 }), fs({ t: 'cut', h: 'c', n: 8 }), fs({ t: 'cut', h: 'c', n: 9 })], [[20, 2], [20, 1], [20, 0], [15, 2], [3, 1], [9, 1], [9, 2]]);
+    eq('a focus whose habit is gone is left out', focusStat({ t: 'habit', h: 'gone', n: 3 }, pm), null);
+    S.focus[monthKey(t)] = { list: [{ id: 'q', t: 'topic', topic: 'Hobby', n: 8 }] }; eq('the flag shows on the habit, this month only', [/focus: Hobby, .* of 8/.test(focusNote(S.habits[0], t)), focusNote(S.habits[0], pd[0])], [true, '']);
+    // ideas for the next month, each with a reason, and nothing harder before an exam
+    reset([H('hard', { type: 'daily' }, { start: addDays(pm, -40) }), H('easy', { type: 'days', days: [0, 2] }, { start: addDays(pm, -40) }), H('wrong', { type: 'days', days: [1, 3, 5] }, { start: addDays(pm, -40) })]); clearDays(); S.checks = {}; S.sleep = {};
+    for (let d = addDays(pm, -40), i = 0; d < t; d = addDays(d, 1), i++) S.checks[d] = [...(i % 4 ? [] : ['hard']), 'easy', ...(dow(d) !== 3 ? ['wrong'] : [])].filter(x => x !== 'easy' || [0, 2].includes(dow(d))).filter(x => x !== 'wrong' || [1, 5].includes(dow(d))); edits++;
+    const idea = () => ideasFor(pm).list.filter(x => x.h).map(x => [x.h.id, x.freq.type, x.freq.days?.length]).sort((x, y) => x[0] < y[0] ? -1 : 1);
+    eq('ideas: easier, harder, and a better day', [idea(), ideasFor(pm).list.find(x => x.h?.id === 'wrong').freq.days.includes(3)], [[['easy', 'days', 3], ['hard', 'days', 3], ['wrong', 'days', 3]], false]);
+    S.dates = [{ id: 'x', type: 'examp', name: 'Finals', start: monthEnd(t), end: monthEnd(t), lead: 7, after: 0 }]; edits++; eq('nothing gets harder in a month with exams', [idea().map(x => x[0]), ideasFor(pm).busy.name], [['hard', 'wrong'], 'Finals']);
+    clean(); clearDays();
+    // kinds of day and what goes with them
+    reset([T('ex', 'Exercise'), T('me', 'Mental')]); S.checks = {}; S.sleep = {}; S.counts = {};
+    for (let i = 1; i <= 118; i++) { const lec = i % 2 === 0, bad = lec ? i % 5 !== 0 : i % 7 === 0; set(S.checks, i, ['me', ...(bad ? [] : ['ex'])]); setDay(day(i), { k: [lec ? 'Lecture day' : 'Study day'], went: bad ? 'no' : 'yes', ...(bad ? { better: ['Ran out of time'] } : { well: ['Stuck to the plan'] }) }); } edits++;
+    eq('a topic that suits one kind of day is found', kindTopics().found.map(f => [f.k, f.x.t, f.c.d > 0]).sort((x, y) => x[0] < y[0] ? -1 : 1), [['Lecture day', 'Exercise', false], ['Study day', 'Exercise', true]]);
+    eq('what is missed first on a lecture day', missedFirst().map(x => [x.k, x.r?.h?.id ?? x.r?.[0]?.h.id ?? null]), [['Lecture day', 'ex'], ['Study day', null]]);
+    eq('why a topic is missed', whyMissed().map(x => [x.t, x.top?.w]), [['Exercise', 'Ran out of time']]);
+    eq('a day that went to its focus has more done', [wentTo().c.clear, wentTo().c.d > 0], [true, true]);
+    // and random days say almost nothing
+    let odd = 0; const one = l => l[Math.floor(rnd() * l.length)];
+    for (let run = 0; run < 6; run++) { clearDays(); reset(Array.from({ length: 8 }, (_, i) => T('n' + i, ['Exercise', 'Mental', 'Health', 'Hobby'][i % 4]))); for (let i = 1; i <= 118; i++) { set(S.checks, i, S.habits.filter(() => rnd() < 0.65).map(h => h.id)); setDay(day(i), { k: [one(['Lecture day', 'Study day', 'Busy', 'Rest day'])], better: [one(BETTER.slice(0, 6))], went: one(['yes', 'no']) }); } edits++; odd += kindTopics().found.length + missedFirst().filter(x => x.r).length + whyMissed().filter(x => x.top).length + wrongOn().filter(x => x.top).length + behindWords().length + !!wentTo().c?.clear; }
+    eq('random days give almost no findings (6 lots, 6 cards)', odd <= 4, true);
+    clearDays(); S.counts = {};
     // planted patterns are found, the right way round
     reset([H('run'), H('read'), H('study'), H('water'), { ...H('snack'), kind: 'reduce' }]);
     for (let i = 120; i >= 1; i--) {
