@@ -134,6 +134,10 @@
   --ground: linear-gradient(180deg, #DAD5F0 0%, #D6DEE4 52%, #A8C6B2 100%); --ground-top: #DAD5F0; --ground-end: #27523F;
   --accent: #8E2A2A; --accent-text: #7C2323; --bed: #5A4396; --wake: #7A5200; --hours: #8E2A2A;
 }
+:root[data-palette="lake"] {
+  --ground: linear-gradient(180deg, #D4DAF5 0%, #E7D0E6 52%, #F7D0BE 100%); --ground-top: #D4DAF5; --ground-end: #5F74A8;
+  --accent: #3F4699; --accent-text: #373D88; --bed: #3F4699; --wake: #93422E; --hours: #22607A;
+}
 
 /* ---------- dark: deep grounds of the same hues, clear glass that lifts off them ---------- */
 :root[data-theme="dark"] {
@@ -254,6 +258,11 @@
   --ground: linear-gradient(180deg, #11112C 0%, #1C2B49 52%, #20473E 100%); --ground-top: #11112C; --ground-end: #12332A;
   --accent: #FFB09C; --accent-text: #FFC2B2; --accent-ink: #33130C; --bed: #C3BBFF; --wake: #FFE67A; --hours: #FFB09C;
   --sheet-solid: rgb(24, 34, 58); --sheet-bg: rgba(24, 34, 58, 0.86);
+}
+:root[data-theme="dark"][data-palette="lake"] {
+  --ground: linear-gradient(180deg, #0A1130 0%, #182A5C 52%, #2A4C7C 100%); --ground-top: #0A1130; --ground-end: #183660;
+  --accent: #FFE88C; --accent-text: #FFEDA6; --accent-ink: #2A2206; --bed: #A6C6FF; --wake: #FFE88C; --hours: #F6B4DC;
+  --sheet-solid: rgb(20, 32, 68); --sheet-bg: rgba(20, 32, 68, 0.86);
 }
 /* over a picture the glass is thicker, so text stays readable wherever a card is scrolled to */
 :root[data-picture] { --sheet-bg: color-mix(in srgb, color-mix(in srgb, var(--accent) 11%, #FFFFFF) 88%, transparent); --tint: rgba(255, 255, 255, 0.78); --tint-2: rgba(255, 255, 255, 0.72); --chip: rgba(255, 255, 255, 0.72); --bar: rgba(255, 255, 255, 0.82); --fx: blur(12px); }
@@ -431,6 +440,8 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 /* with a picture theme: the picture, and the date under it */
 .mark { flex-shrink: 0; width: 68px; height: 68px; }
 .mark svg, .wk .pic svg, .pict svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* the day names stay readable when they scroll over a pale moon */
+:root[data-picture][data-theme="dark"] .wk .pic span, :root[data-picture][data-theme="dark"] .wk .pic[aria-pressed="false"] b { text-shadow: 0 0 2px var(--ground-top), 0 0 3px var(--ground-top), 0 0 5px var(--ground-top), 0 0 8px var(--ground-top); }
 .wk .pic { gap: 2px; } .wk .pic svg { width: 36px; height: 36px; }
 .wk .pic b { width: auto; min-width: 26px; height: 19px; padding: 0 5px; border-radius: 10px; background: none; }
 
@@ -576,8 +587,8 @@ button.set-row { width: 100%; border: 0; background: transparent; text-align: le
 .swatch-row { display: flex; gap: 10px 15px; flex-wrap: wrap; }
 .pal { width: 29px; height: 29px; border-radius: 50%; border: 0; padding: 0; background: var(--g); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: transform 0.3s var(--spring); }
 .pict { width: 48px; height: 48px; padding: 7px; } .picts { flex-wrap: wrap; } .picts .l, .picts .swatch-row { flex-basis: 100%; } .picts .swatch-row { display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; gap: 11px 0; padding: 3px 0 7px; } .pict[data-scene] { --g: var(--fill); background: linear-gradient(180deg, var(--p1), var(--p2)); }
-.pict[data-scene="sprout"] { --p1: #EAF6C4; --p2: #A9DB92; } .pict[data-scene="meadow"] { --p1: #CFE9F7; --p2: #F8EFC0; } .pict[data-scene="phases"] { --p1: #C9C6EE; --p2: #F8D9CF; } .pict[data-scene="hills"] { --p1: #B9D3E8; --p2: #EFC9BE; } .pict[data-scene="mist"] { --p1: #EAF2EE; --p2: #A9C8BC; } .pict[data-scene="bluebell"] { --p1: #EDF3EA; --p2: #A9C4D8; } .pict[data-scene="clearing"] { --p1: #EAF2EE; --p2: #AECBB4; } .pict[data-scene="dawn"] { --p1: #CFE0F5; --p2: #FFB27E; } .pict[data-scene="trails"] { --p1: #DCEAF3; --p2: #F3DCCB; } .pict[data-scene="fireflies"] { --p1: #DAD5F0; --p2: #A8C6B2; }
-[data-theme="dark"] .pict[data-scene="sprout"] { --p1: #1B3315; --p2: #0D1C0F; } [data-theme="dark"] .pict[data-scene="meadow"] { --p1: #14233D; --p2: #16291F; } [data-theme="dark"] .pict[data-scene="phases"] { --p1: #0E1233; --p2: #251F52; } [data-theme="dark"] .pict[data-scene="hills"] { --p1: #0A1A2E; --p2: #1E4A5C; } [data-theme="dark"] .pict[data-scene="mist"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="bluebell"] { --p1: #121C24; --p2: #101630; } [data-theme="dark"] .pict[data-scene="clearing"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="dawn"] { --p1: #1A1840; --p2: #8C3A4E; } [data-theme="dark"] .pict[data-scene="trails"] { --p1: #091423; --p2: #22506A; } [data-theme="dark"] .pict[data-scene="fireflies"] { --p1: #11112C; --p2: #20473E; }
+.pict[data-scene="sprout"] { --p1: #EAF6C4; --p2: #A9DB92; } .pict[data-scene="meadow"] { --p1: #CFE9F7; --p2: #F8EFC0; } .pict[data-scene="phases"] { --p1: #C9C6EE; --p2: #F8D9CF; } .pict[data-scene="hills"] { --p1: #B9D3E8; --p2: #EFC9BE; } .pict[data-scene="mist"] { --p1: #EAF2EE; --p2: #A9C8BC; } .pict[data-scene="bluebell"] { --p1: #EDF3EA; --p2: #A9C4D8; } .pict[data-scene="clearing"] { --p1: #EAF2EE; --p2: #AECBB4; } .pict[data-scene="dawn"] { --p1: #CFE0F5; --p2: #FFB27E; } .pict[data-scene="trails"] { --p1: #DCEAF3; --p2: #F3DCCB; } .pict[data-scene="fireflies"] { --p1: #DAD5F0; --p2: #A8C6B2; } .pict[data-scene="lake"] { --p1: #D4DAF5; --p2: #F7D0BE; }
+[data-theme="dark"] .pict[data-scene="sprout"] { --p1: #1B3315; --p2: #0D1C0F; } [data-theme="dark"] .pict[data-scene="meadow"] { --p1: #14233D; --p2: #16291F; } [data-theme="dark"] .pict[data-scene="phases"] { --p1: #0E1233; --p2: #251F52; } [data-theme="dark"] .pict[data-scene="hills"] { --p1: #0A1A2E; --p2: #1E4A5C; } [data-theme="dark"] .pict[data-scene="mist"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="bluebell"] { --p1: #121C24; --p2: #101630; } [data-theme="dark"] .pict[data-scene="clearing"] { --p1: #0E1F1C; --p2: #17332D; } [data-theme="dark"] .pict[data-scene="dawn"] { --p1: #1A1840; --p2: #8C3A4E; } [data-theme="dark"] .pict[data-scene="trails"] { --p1: #091423; --p2: #22506A; } [data-theme="dark"] .pict[data-scene="fireflies"] { --p1: #11112C; --p2: #20473E; } [data-theme="dark"] .pict[data-scene="lake"] { --p1: #0A1130; --p2: #2A4C7C; }
 .pal[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--sheet-bg), 0 0 0 4.5px var(--text); }
 
 /* segmented control */
