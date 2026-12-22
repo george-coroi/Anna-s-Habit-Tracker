@@ -143,6 +143,7 @@ const GROUND = {
 };
 const buzzer = (x, y, s, r) => at(x, y, r, s, oval(-4, -9, 8, 5, '#FFFFFF', 'opacity=".8" transform="rotate(24 -4 -9)"') + oval(5, -9, 7, 4.5, '#FFFFFF', 'opacity=".65" transform="rotate(-20 5 -9)"') + oval(0, 0, 11, 7.5, '#F4B936') + line('M-3-6V6M3-6V6', '#3A2414', 3.2) + circle(9.5, -1, 4.4, '#3A2414'));
 const FRONT = {
+  moth: d => { const st = d ? '#6E8F5A' : '#7C9A5C', lf = d ? ['#2F5A40', '#3F7250'] : ['#5E8F62', '#7BAA78'], one = orchid(MOTH(d)); return spray([70, 850], [10, 500], [178, 556], 6, one, .86, st, .34) + spray([330, 850], [410, 546], [232, 622], 5, one, .8, st, .36) + strap(78, 818, 1.35, lf) + strap(322, 822, 1.3, lf); },
   vanda: d => { const st = d ? '#5D8A72' : '#6C9A72', lf = d ? ['#24584E', '#33705F'] : ['#5A9478', '#79AE8E'], one = orchid(VANDA(d, 1));
     return spike(66, 850, 262, 8, one, .74, st) + spike(196, 860, 150, 5, one, .7, st) + spike(326, 850, 290, 8, one, .76, st) + [66, 196, 326].map(x => fan(x, 850, 1.1, lf)).join('') + hill(828, 5, 2, 1, GROUND.vanda(d)[2]); },
   slipper: d => { const K = GROUND.slipper(d), st = d ? '#7DAA62' : '#5F8F48', lf = d ? ['#3C7048', '#4F8A58'] : ['#6FA25C', '#8DBB74'], one = slipper(1, d);

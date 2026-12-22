@@ -323,7 +323,7 @@ const path = require('path');
       S = adopt({ ...fresh(), habits: [P('"><img src=x>')].map(h => ({ ...h, id: 'x' })) }); edits++; HELLO.on = false; hello(); HELLO.i = 0; eq('a name is never read as code on it', [!!$('#hello').textContent, $$('#hello img').length], [true, 0]);
       {
         const own = Object.keys(PICTURES).filter(k => VIEWS.count(k)), seen = () => $('#hello .vista')?.dataset.key, open = pal => { helloClose(); S.settings.palette = pal; applyLook(); hello(); return seen(); };
-        eq('five themes have scenes of their own here', own, ['vanda', 'slipper', 'blackorchid', 'glasshouse', 'beeorchid']);
+        eq('six themes have scenes of their own here', own, ['moth', 'vanda', 'slipper', 'blackorchid', 'glasshouse', 'beeorchid']);
         eq('each of those scenes draws, light and dark', own.filter(k => [true, false].some(d => Array.from({ length: VIEWS.count(k) }, (_, i) => VIEWS.draw(k, d, i)).some(x => /NaN|undefined|null/.test(x)))), []);
         const three = [open('blackorchid'), open('blackorchid'), open('blackorchid')]; eq('black orchids swap scene each time it opens', [three[0] === three[1], three[0] === three[2]], [false, true]);
         const el = $('#hello .vista svg'); $('[data-hello="else"]').click(); eq('Something else leaves the scene alone', $('#hello .vista svg') === el, true);

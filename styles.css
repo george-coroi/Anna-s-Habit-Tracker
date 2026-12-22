@@ -982,7 +982,8 @@ button.timed { width: 100%; border: 0; background: none; color: inherit; text-al
   :root[data-vista] .hello h1 { font-size: min(calc(50px * var(--type)), 11.4vw); }
   :root[data-vista] .hello .say { margin-top: 5px; max-width: none; }
   :root[data-vista] .hello .art { --m: min(124px, 14.5vh); flex: none; align-self: flex-start; margin: auto 0 calc(var(--m) * -1) -6px; padding: 14px 0 0; }
-  :root[data-vista] .hello .art svg { width: var(--m); height: var(--m); }
+  :root[data-vista] .hello .art svg, :root[data-vista] .hello .art .ring { width: var(--m); height: var(--m); }
+  :root[data-vista] .hello .art .ring { margin-left: 6px; } :root[data-vista] .hello .art .ring .pct { font-size: calc(27px * var(--type)); }
   :root[data-vista] .hello .art:has(+ div > .on:first-child) { margin-bottom: 10px; }
   :root[data-vista] .hello .ask { --m: min(124px, 14.5vh); margin: 0 0 4px; padding: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   :root[data-vista] .hello .ask::before, :root[data-vista] .hello .ask::after, :root[data-vista] .hello .on::before, :root[data-vista] .hello .on::after { display: none; }
