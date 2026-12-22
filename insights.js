@@ -1,43 +1,79 @@
-/* Insights: what the ticks and the nights say when they are put side by side.
-   Loaded before app.js, whose helpers and saved data (S) it reads when the tab is opened. */
+/* The Insights tab: cards for what patterns.js finds. Each card gives back { title, html }, or { title, wait } when it has
+   nothing to show yet; those are listed together at the bottom so the screen stays short. */
 
-/* The gap between the averages of two lists. `clear` means it is bigger than chance would usually make: at least
-   2.3 times its standard error, which matters because many habits are compared at once. */
-const ENOUGH = 6;
-function gap(on, off) {
-  if (on.length < ENOUGH || off.length < ENOUGH) return null;
-  const spread = a => { const m = avg(a); return sum(a.map(x => (x - m) ** 2)) / (a.length - 1) / a.length; };
-  const d = avg(on) - avg(off);
-  return { d, clear: Math.abs(d) > 2.3 * Math.sqrt(spread(on) + spread(off)) };
+const KIND = 'It shows what happened together, not what caused it.';
+const chip = (x, cls = '') => x ? `<span class="trend ${cls}">${x}</span>` : '';
+const findRow = f => `<button type="button" class="set-row" data-act="finding" data-f="${esc(f.id)}">${f.h ? gdot(hc(f.h)) : ''}<span class="l grow">${f.title}<small>${f.sub}</small></span>${f.val ? `<b class="val ${f.tone}">${f.val}<small>${f.more}</small></b>` : chip(f.sure)}</button>`;
+/* long lists stop at five until they are opened */
+const capped = (key, rows, n = 5) => rows.length <= n + 1 ? rows.join('') : rows.slice(0, V.open[key] ? rows.length : n).join('') + `<button type="button" class="set-row more" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}">${V.open[key] ? 'Show fewer' : `Show all ${rows.length}`}</button>`;
+const some = (l, n = 6) => l.slice(0, n).join(', ') + (l.length > n ? ` and ${l.length - n} more` : '');
+const foot = x => x ? `<p class="small muted foot">${x}</p>` : '';
+const card = (title, key, note, body, right = '') => ({ title, html: `<section class="glass card flush">${cardTop(title, right, key, note)}${body}</section>` });
+const two = bars => `<div class="bars pad">${bars.map(([l, v, w], i) => `<div class="hbar" style="--c:${i ? 'var(--text-3)' : 'var(--accent)'}"><div class="top"><span>${l}</span><span>${v}</span></div><div class="tr"><span style="width:${clamp(w, 0, 100).toFixed(0)}%"></span></div></div>`).join('')}</div>`;
+/* upright bars for shares from 0 to 1; `hi` picks one out */
+function barChart(items, label, hi = null) {
+  const W = 340, H = 128, base = H - 20, cw = W / items.length, bw = Math.min(28, cw - 14);
+  return `<div class="chart pad"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${items.map(([n, p]) => `${n} ${p == null ? 'none yet' : pct(p)}`).join(', ')}">${items.map(([n, p], i) => { const x = i * cw + cw / 2, h = p == null ? 0 : Math.max(3, p * (base - 22)); return `${p == null ? `<circle cx="${x}" cy="${base - 4}" r="2" fill="var(--text-3)"/>` : `<rect x="${x - bw / 2}" y="${base - h}" width="${bw}" height="${h}" rx="7" fill="var(--accent)"${hi != null && hi !== i ? ' opacity=".5"' : ''}/><text class="bv" x="${x}" y="${base - h - 6}" font-size="11" text-anchor="middle">${pct(p)}</text>`}<text x="${x}" y="${H - 4}" font-size="11" text-anchor="middle">${n}</text>`; }).join('')}</svg></div>`;
 }
-const weekendNight = d => dow(d) >= 5;   // the nights that end on a Saturday or Sunday morning
 
-/* Sleep on the nights after a habit was done against the nights after it was due and not done, over 90 days.
-   Weekend nights are longer anyway, so each night is measured against its own kind of night first. */
-function sleepLinks() {
-  const from = addDays(today(), -89), nights = Object.keys(S.sleep).filter(d => d >= from && S.sleep[d].asleep != null);
-  const usual = Object.fromEntries([true, false].map(w => { const n = nights.filter(d => weekendNight(d) === w).map(d => S.sleep[d]); return [w, { asleep: avg(n.map(e => e.asleep)), score: avg(n.map(e => e.score)) }]; }));
-  const rel = (d, k) => S.sleep[d][k] == null ? null : S.sleep[d][k] - usual[weekendNight(d)][k];
-  return S.habits.filter(h => active(h, today())).map(h => {
-    const on = [], off = [];
-    for (const d of nights) {
-      const day = addDays(d, -1); if (!active(h, day)) continue;
-      if (isReduce(h)) { const v = did(h, day); if (v != null) (v ? on : off).push(d); continue; }
-      if (isOff(day) || !(isFlex(h) || scheduled(h, day))) continue;
-      const n = amount(h, day); if (n === 1) on.push(d); else if (!n) off.push(d);
-    }
-    const pick = (l, k) => l.map(d => rel(d, k)).filter(x => x != null);
-    return { h, on: on.length, off: off.length, asleep: gap(pick(on, 'asleep'), pick(off, 'asleep')), score: gap(pick(on, 'score'), pick(off, 'score')) };
+/* everything about one finding */
+function findingSheet(id) {
+  const f = dated().find(x => x.id === id); if (!f) return;
+  openSheet(`<header class="sheet-head"><button type="button" class="btn plain" data-close>Close</button><h3 id="sheet-title">Pattern</h3><span></span></header>
+    <div class="sheet-body"><p class="night-of">${f.say}</p>
+      <div class="group">${two(f.bars)}</div>
+      <div class="group list">${li('How sure', { Strong: 'very unlikely to be chance', Likely: 'probably not chance', Early: 'few days so far, so it may change' }[f.sure], f.sure)}${li('Days compared', '', f.n)}${li('First seen', '', esc(relDay(f.since)))}</div>
+      <p class="hint">${f.tip ? `${f.tip} ` : ''}${KIND}</p>
+      ${f.h ? `<button type="button" class="btn block" data-go>Open ${q(f.h)}</button>` : ''}</div>`, root => {
+    root.querySelector('[data-close]').onclick = closeSheet;
+    if (f.h) root.querySelector('[data-go]').onclick = () => habitInfo(f.h.id);
   });
 }
-function linkCard() {
-  const all = sleepLinks(), found = all.filter(x => x.asleep?.clear && Math.abs(x.asleep.d) >= 5).sort((p, q) => Math.abs(q.asleep.d) - Math.abs(p.asleep.d));
-  const names = l => l.map(x => esc(x.h.name)).join(', '), rest = all.filter(x => x.asleep && !found.includes(x)), early = all.filter(x => !x.asleep);
-  return `<section class="glass card flush">${cardTop('Habits and sleep', '', 'ilink', 'Compares the nights after you did something with the nights after you didn’t, over the last 90 days. Weekend nights are compared with weekend nights. A habit is listed only when the gap is bigger than chance would usually make. It shows what happened together, not what caused it.')}
-    ${found.map(x => { const s = x.score && Math.round(x.score.d); return `<button type="button" class="set-row" data-act="info" data-id="${x.h.id}">${gdot(hc(x.h))}<span class="l grow">${esc(x.h.name)}<small>${plural(x.on, 'night')} after it, ${x.off} without${s ? `. Score ${Math.abs(s)} ${s > 0 ? 'higher' : 'lower'}` : ''}</small></span><b class="val ${x.asleep.d > 0 ? 'ok-t' : 'late-t'}">${dur(x.asleep.d, true)}<small>${x.asleep.d > 0 ? 'more' : 'less'} sleep</small></b></button>`; }).join('')}
-    <p class="small muted foot">${[found.length ? '' : rest.length ? 'Nothing stands out yet.' : '', rest.length ? `No clear link: ${names(rest)}.` : '', early.length ? `Too early to say: ${names(early)}. Each needs ${ENOUGH} nights with it and ${ENOUGH} without.` : ''].filter(Boolean).join(' ') || (all.length ? '' : 'Add a habit to compare it with your sleep.')}</p></section>`;
+
+/* ================= Latest ================= */
+function leadCard() {
+  const all = dated(), f = all[0];
+  if (!f) return `<section class="glass card">${cardTop('Patterns')}<p class="small muted" style="margin:0">Nothing clear yet. Most patterns need 6 to 10 weeks of ticks and nights, and only show when the difference is too big to be luck.</p></section>`;
+  const next = all.slice(1).filter(x => x.fresh).slice(0, 2);
+  return `<section class="glass card flush">${cardTop(f.fresh ? 'Newest finding' : 'Latest finding', chip(f.sure), 'isure', `Strong is very unlikely to be chance, Likely is probably not, and Early has few days behind it. ${KIND}`)}
+    <button type="button" class="lead" data-act="finding" data-f="${esc(f.id)}">${f.fresh ? '<b class="new">New</b> ' : ''}${f.say}</button>${two(f.bars)}
+    ${next.map(x => `<button type="button" class="set-row" data-act="finding" data-f="${esc(x.id)}"><span class="l grow"><b class="new">New</b> ${x.say}</span>${chip(x.sure)}</button>`).join('')}</section>`;
+}
+function trackCard() {
+  const l = forecasts(); if (!l.length) return builds().length && Number(today().slice(8)) < 6 ? `<section class="glass card">${cardTop('On track this month')}<p class="small muted" style="margin:0">A forecast shows once the month is a few days in.</p></section>` : '';
+  const row = x => `<button type="button" class="set-row" data-act="info" data-id="${x.h.id}">${gdot(hc(x.h))}<span class="l grow">${esc(x.h.name)}<small>${x.met ? `${halves(x.done)} of ${x.target}` : `${halves(x.done)} so far, heading for ${halves(x.end)} of ${x.target}`}</small></span><b class="val ${x.ok ? 'ok-t' : 'late-t'}">${x.met ? 'Done' : x.ok ? 'On track' : 'Behind'}</b></button>`;
+  const ok = l.filter(x => x.ok), not = l.filter(x => !x.ok);
+  return `<section class="glass card flush">${cardTop('On track this month', '', 'itrack', `Where each habit will finish if the rest of the month goes like the days so far. Set days are on track at ${S.settings.goodDay}%, the same as a good day.`)}
+    ${capped('tbehind', not.map(row))}${not.length ? foldRow('tok', 'On track', ok.length) + (V.open.tok ? ok.map(row).join('') : '') : capped('tall', ok.map(row), 3)}</section>`;
 }
 
+/* ================= Habits ================= */
+const listCard = (title, key, note, r, wait) => r.found.length ? card(title, key, note, capped(key + 's', r.found.map(findRow)) + (r.same?.length ? foot(`No clear difference: ${some(r.same.map(h => esc(h.name)))}.`) : '')) : { title, wait: r.compared ? 'Nothing clear yet' : wait };
+const PAIR = 'Compares days when both were due, over four months. The more pairs there are, the bigger a difference has to be to show here.';
+const HABIT_CARDS = [
+  () => { const l = strengths(); return l.length ? card('Habit strength', 'istr', 'Climbs towards 100 each time a habit is done and drops a little after a miss, so one bad day does not take it back to nothing. A daily habit is about half way after two weeks in a row.', capped('istrs', l.map(({ h, now, by }) => `<button type="button" class="set-row" data-act="info" data-id="${h.id}">${gdot(hc(h))}<span class="l grow">${esc(h.name)}<small>${by ? `${by > 0 ? 'up' : 'down'} ${Math.abs(by)} this week` : 'the same as last week'}</small></span><span class="meter" style="--c:${hc(h)}" aria-hidden="true"><i style="width:${now}%"></i></span><b class="val num">${now}</b></button>`))) : { title: 'Habit strength', wait: 'Shows after a habit’s first week' }; },
+  () => listCard('Habits that go together', 'ipair', `${PAIR} ${KIND}`, { ...pairs(), found: pairs().found.filter(f => f.up) }, 'Needs two habits with 6 days done and 6 not'),
+  () => listCard('Habits that get in each other’s way', 'iclash', `${PAIR} ${KIND}`, { ...pairs(), found: pairs().found.filter(f => !f.up) }, 'Needs two habits with 6 days done and 6 not'),
+  () => listCard('Two days in a row', 'irun', 'Compares the day after you did something with the day after you did not. Habits on set days need two of them next to each other.', runs(), 'Needs a habit with 6 days done and 6 not'),
+  () => { const l = comebacks(); return l.length ? card('After a miss', 'imiss', 'How long each habit usually takes to come back, counted in the days it was due, over four months. Slowest first.', capped('imisss', l.map(x => `<button type="button" class="set-row" data-act="info" data-id="${x.h.id}">${gdot(hc(x.h))}<span class="l grow">${esc(x.h.name)}<small>straight back ${x.first} of ${plural(x.n, 'time')}</small></span><b class="val ${x.mid > 2 ? 'late-t' : ''}">${x.mid === 1 ? `Next ${x.h.freq.type === 'daily' ? 'day' : 'time'}` : `After ${x.mid} ${x.h.freq.type === 'daily' ? 'days' : 'misses'}`}</b></button>`))) : { title: 'After a miss', wait: 'Needs three misses of the same habit' }; },
+  () => { const l = habitDays(); return l.length ? card('Best days for each habit', 'idays', 'The fuller the bar, the more often it was done on that day, over the last 12 weeks. A dot means it is not due that day, or there are too few to say.', `<div class="hdays"><span></span>${DOW.map(d => `<span class="d">${d[0]}</span>`).join('')}${(V.open.idayss ? l : l.slice(0, 8)).map(x => `<button type="button" data-act="info" data-id="${x.h.id}">${esc(x.h.name)}</button>${x.days.map((p, i) => p == null ? '<span class="none"></span>' : `<span class="daybar" role="img" aria-label="${DOW_LONG[i]} ${pct(p)}" style="--accent:${hc(x.h)}"><span style="height:${Math.max(6, p * 100).toFixed(0)}%"></span></span>`).join('')}`).join('')}</div>${l.length > 8 ? `<button type="button" class="set-row more" data-act="open" data-k="idayss" aria-expanded="${!!V.open.idayss}">${V.open.idayss ? 'Show fewer' : `Show all ${l.length}`}</button>` : ''}`) : { title: 'Best days for each habit', wait: 'Needs each day of the week three times' }; },
+  () => weekdayStats().days.some(x => x.n) || Object.keys(S.sleep).length ? weekdayCard() : { title: 'Weekdays and weekends', wait: 'Needs a few days of ticks' },
+  () => { const x = loadStats(), title = 'How many is too many'; return x.c ? card(title, 'iload', 'Compares days with more habits due and days with fewer. It allows for full days having harder habits on them, and weekends are compared with weekends.', two([[`Days with ${x.k} or more due`, pct(x.c.on), x.c.on * 100], ['Days with fewer', pct(x.c.off), x.c.off * 100]]) + foot(!x.c.clear ? 'Full days go about as well as lighter ones.' : x.c.d < 0 ? `Things start to slip at ${x.k} habits a day. ${x.c.sure}.` : `Days with ${x.k} or more go better, not worse. ${x.c.sure}.`)) : { title, wait: x.same ? 'About the same number is due every day' : 'Needs days with different numbers due' }; },
+  () => { const x = bestWeeks(), title = 'What your best weeks share'; return !x.top ? { title, wait: `Needs 9 full weeks, ${x.weeks} so far` } : x.found.length ? card(title, 'ibest', 'Sets your best weeks, by habits done, against the other weeks of the last six months. Each habit is judged on weeks ranked without it.', x.found.slice(0, 5).map(f => li(f.title, `${f.say(f.c.off)} in the others`, f.say(f.c.on))).join(''), `Best ${x.top} of ${x.weeks} weeks`) : { title, wait: 'Nothing sets them apart yet' }; },
+];
+
+/* ================= Sleep ================= */
+const SLEEP_CARDS = [
+  () => { const r = goodNight(), title = 'What makes a good night'; return r.found.length ? card(title, 'igood', `Everything that goes with longer or shorter nights over four months: habits the day before, reasons, naps, bedtime and the weekend. Weekend nights are compared with weekend nights. ${KIND}`, capped('igoods', r.found.map(findRow)) + foot([r.same.length ? `No clear link: ${some(r.same)}.` : '', r.early.length ? `Too early to say: ${some(r.early)}.` : ''].filter(Boolean).join(' '))) : { title, wait: r.same.length ? 'Nothing clear yet' : 'Needs 6 nights with something and 6 without' }; },
+  () => listCard('After a good night', 'iafter', `Compares the days after a high sleep score, or more hours, with the other days. ${KIND}`, afterGood(), 'Needs 6 better nights and 6 worse ones'),
+  () => { const x = sweetSpot(), title = 'Hours that suit you'; return x.cols.length ? card(title, 'isweet', 'The share of habits done the day after each amount of sleep. An amount needs five nights to show.', barChart(x.cols.map(c => [`${c.h} to ${c.h + 1} h`, c.p]), 'Habits done the next day', x.best == null ? null : x.cols.findIndex(c => c.h === x.best)) + foot(x.best == null ? 'No amount stands out yet.' : `Your best days come after ${x.best} to ${x.best + 1} hours. ${x.sure}.`)) : { title, wait: 'Needs five nights at two different lengths' }; },
+  () => listCard('After a late bedtime', 'ilate', `A late night is more than ${S.settings.margin} minutes after the plan, or your usual goal.`, afterLate(), 'Needs 6 late nights and 6 on time'),
+  () => listCard('Tired days and cutting back', 'itired', 'Compares the days after nights that missed your hours goal with the days after nights that hit it.', afterShort(), 'Needs 6 short nights and 6 full ones'),
+  () => { const x = steadyWeeks(), title = 'Steady bedtimes'; return x.c ? card(title, 'isteady', 'Sorts your weeks by how much bedtime moved about, then compares the average sleep score. A week needs four nights.', two([[`Bedtime within about ${dur(x.cut, true)}`, `score ${Math.round(x.c.on)}`, x.c.on], ['Moved about more', `score ${Math.round(x.c.off)}`, x.c.off]]) + foot(!x.c.clear ? 'No clear difference yet.' : `${x.c.d > 0 ? 'Steady' : 'Less steady'} weeks score ${Math.abs(Math.round(x.c.d))} higher. ${x.c.sure}.`)) : { title, wait: `Needs 8 weeks of nights, ${x.weeks} so far` }; },
+  () => { const x = napNights(), title = 'Naps and that night', one = (l, r) => li(l, plural(r.n, 'night'), !r.c ? 'Too early' : r.c.clear ? `Asleep ${dur(r.c.d, true)} ${r.c.d > 0 ? 'later' : 'earlier'}` : 'No clear difference'); return x.late.c || x.early.c ? card(title, 'inap', 'Your bedtime after a nap, against days with no nap. A late nap ends after 16:00.', one('After a late nap', x.late) + one('After an earlier nap', x.early)) : { title, wait: 'Needs 4 nights after a nap, early or late' }; },
+];
+
+/* ================= the older cards ================= */
 /* ---- the week in one card: this week on a Sunday, otherwise the one that has finished ---- */
 const roundWeek = () => dow(today()) === 6 ? weekStart(today()) : addDays(weekStart(today()), -7);
 function roundup(a) {
@@ -87,20 +123,18 @@ function weekdayStats() {
   for (let i = 0; i < 84; i++) {
     const d = addDays(t, -i), x = i ? dayShare(d) : null;   // today is still going
     if (x != null) days[dow(d)].push(x);
-    if (S.sleep[d]) nights[weekendNight(d)].push(S.sleep[d]);
+    if (S.sleep[d]) nights[weekendDay(d)].push(S.sleep[d]);
   }
   const side = l => ({ n: l.length, bed: avg(l.filter(e => e.aBed).map(e => nightMin(e.aBed))), wake: avg(l.filter(e => e.aWake).map(e => tmin(e.aWake))), asleep: avg(l.map(e => e.asleep)) });
   return { days: days.map(l => ({ n: l.length, p: avg(l) })), week: side(nights.false), end: side(nights.true) };
 }
 function weekdayCard() {
   const w = weekdayStats(), full = w.days.every(x => x.n >= 3), ranked = w.days.map((x, i) => ({ ...x, i })).sort((p, q) => q.p - p.p), hi = ranked[0], lo = ranked[6];
-  const W = 340, H = 128, base = H - 20, cw = W / 7, bw = 28;
-  const bars = w.days.map((x, i) => { const cx = i * cw + cw / 2, h = x.p == null ? 0 : Math.max(3, x.p * (base - 22)); return `${x.p == null ? `<circle cx="${cx}" cy="${base - 4}" r="2" fill="var(--text-3)"/>` : `<rect x="${cx - bw / 2}" y="${base - h}" width="${bw}" height="${h}" rx="7" fill="var(--accent)"/><text class="bv" x="${cx}" y="${base - h - 6}" font-size="11" text-anchor="middle">${Math.round(x.p * 100)}%</text>`}<text x="${cx}" y="${H - 4}" font-size="11" text-anchor="middle">${DOW[i]}</text>`; }).join('');
   const say = !full ? 'A best and worst day show once each day has come round three times.' : hi.p - lo.p < 0.1 ? 'Your days are all much the same.' : `${DOW_LONG[hi.i]} goes best. ${DOW_LONG[lo.i]} is the hardest, ${Math.round((hi.p - lo.p) * 100)} points lower.`;
   const row = (name, k, f, up, down) => { const x = w.week[k], y = w.end[k]; if (x == null || y == null) return ''; const d = Math.round(y - x); return li(name, `${f(x)} in the week, ${f(y)} at weekends`, Math.abs(d) < 1 ? 'The same' : `${dur(d, true)} ${d > 0 ? up : down}`); };
   const sleep = w.week.n >= 3 && w.end.n >= 3 ? row('Bedtime', 'bed', fromNight, 'later', 'earlier') + row('Wake time', 'wake', tstr, 'later', 'earlier') + row('Hours asleep', 'asleep', x => dur(x), 'more', 'less') : '';
-  return `<section class="glass card flush">${cardTop('Weekdays and weekends', '', 'iweek', 'The share of habits done on each day of the week, over the last 12 weeks. Days off are left out. Weekend nights are Friday and Saturday night.')}
-    ${w.days.some(x => x.n) ? `<div class="chart pad"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of habits done: ${w.days.map((x, i) => `${DOW_LONG[i]} ${x.p == null ? 'none yet' : Math.round(x.p * 100) + '%'}`).join(', ')}">${bars}</svg></div><p class="small muted foot">${say}</p>` : '<p class="small muted foot">Tick off some habits and the days of the week are compared here.</p>'}${sleep}</section>`;
+  return { title: 'Weekdays and weekends', html: `<section class="glass card flush">${cardTop('Weekdays and weekends', '', 'iweek', 'The share of habits done on each day of the week, over the last 12 weeks. Days off are left out. Weekend nights are Friday and Saturday night.')}
+    ${w.days.some(x => x.n) ? `${barChart(w.days.map((x, i) => [DOW[i], x.p]), 'Share of habits done on each day')}<p class="small muted foot">${say}</p>` : '<p class="small muted foot">Tick off some habits and the days of the week are compared here.</p>'}${sleep}</section>` };
 }
 
 /* ---- goals that look too easy or too hard after four weeks ---- */
@@ -143,8 +177,79 @@ function checkCard() {
     ${list.length ? '' : `<p class="small muted foot">${seen ? 'Your goals look about right. None are hit nearly every time or missed most of the time.' : 'This needs about four weeks of ticks.'}</p>`}</section>`;
 }
 
+/* ================= two-week test ================= */
+function testCard() {
+  const all = [...S.tests].sort((a, b) => b.start.localeCompare(a.start)), x = all[0], info = ['itest', 'Pick one change and keep to it for two weeks. Your sleep and habits are then set against the two weeks before.'];
+  const start = '<button type="button" class="btn sm" data-act="test">Start one</button>';
+  if (!x) return `<section class="glass card flush">${cardTop('Two-week test', start, ...info)}${foot('Try one change, such as no phone after 22:00, and see if your sleep is different.')}</section>`;
+  const r = testStats(x), min = d => dur(d, true);
+  /* name, figures, how a figure reads, how a gap reads, the words for more and less, and whether more is better */
+  const row = (n, y, f, gap, up, down, better) => {
+    if (y.was == null || y.now == null) return '';
+    const d = y.now - y.was, clear = r.over && y.c?.clear;
+    return li(n, `${f(y.was)} before, ${f(y.now)} ${r.over ? 'during' : 'so far'}`, clear ? `${gap(Math.abs(d))} ${d > 0 ? up : down}` : r.over ? 'No clear change' : '', !clear ? '' : (d > 0) === better ? 'ok-t' : 'late-t');
+  };
+  const rows = row('Hours asleep', r.asleep, y => dur(y), min, 'more', 'less', true) + row('Score', r.score, Math.round, Math.round, 'higher', 'lower', true)
+    + row('Bedtime', r.bed, y => fromNight(y), min, 'later', 'earlier', false) + row('Habits done', r.habits, pct, d => `${Math.round(d * 100)} points`, 'higher', 'lower', true);
+  return `<section class="glass card flush">${cardTop('Two-week test', r.over ? start : `Day ${r.day} of 14`, ...info)}
+    <button type="button" class="set-row" data-act="test" data-id="${x.id}"><span class="l grow">${esc(x.name)}<small>${r.over ? `finished ${esc(fmtDay(addDays(x.start, 13)))}` : `until ${esc(fmtDay(addDays(x.start, 13)))}`}</small></span><span class="chev">${ICON.right}</span></button>
+    ${r.over ? '' : `<div class="bars pad"><div class="hbar" style="--c:var(--accent)"><div class="tr"><span style="width:${(r.day / 14 * 100).toFixed(0)}%"></span></div></div></div>`}
+    ${rows || foot('Log your nights and the comparison builds up here.')}
+    ${all.length > 1 ? foldRow('tests', 'Earlier tests', all.length - 1) + (V.open.tests ? all.slice(1).map(y => { const z = testStats(y).asleep; return `<button type="button" class="set-row" data-act="test" data-id="${y.id}"><span class="l grow">${esc(y.name)}<small>from ${esc(fmtDay(y.start))}</small></span><b class="val">${z.c?.clear ? `${dur(z.now - z.was, true)} ${z.now > z.was ? 'more' : 'less'} sleep` : 'No clear change'}</b></button>`; }).join('') : '') : ''}</section>`;
+}
+function testSheet(id) {
+  const x = S.tests.find(y => y.id === id), t = today(), on = S.tests.find(y => y.id !== id && addDays(y.start, 13) >= t);
+  if (!x && on) { toast('One test at a time, so the result means something'); return; }
+  openSheet(`<form id="tform" autocomplete="off"><header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">${x ? 'Edit test' : 'Two-week test'}</h3><button class="btn primary" type="submit">${x ? 'Save' : 'Start'}</button></header>
+    <div class="sheet-body"><label class="field"><span class="fl">The one thing you will change</span><input type="text" name="name" required maxlength="50" placeholder="e.g. No phone after 22:00" value="${esc(x?.name || '')}"></label>
+      <label class="field"><span class="fl">First day</span><input type="date" name="start" required max="${t}" min="${addDays(t, -180)}" value="${x?.start || t}"></label>
+      <p class="hint">Keep everything else as normal. It runs for 14 days and is compared with the 14 days before.</p>
+      ${x ? '<button type="button" class="btn block danger" data-del>Delete this test</button>' : ''}</div></form>`, root => {
+    const f = $('#tform', root), end = msg => { save(); closeSheet(); render(); toast(msg); };
+    f.addEventListener('click', ev => { if (ev.target.closest('[data-close]')) closeSheet(); if (ev.target.closest('[data-del]') && confirm('Delete this test?')) { S.tests = S.tests.filter(y => y !== x); end('Test deleted'); } });
+    f.addEventListener('submit', ev => {
+      ev.preventDefault(); const name = f.name.value.trim(), start = f.start.value; if (!name || !start || start > t) return;
+      if (x) Object.assign(x, { name, start }); else S.tests.push({ id: uid(), name, start });
+      end(x ? 'Saved' : 'Test started');
+    });
+  });
+}
+
+/* ================= catch up ================= */
+function catchCard() {
+  const l = blankDays(); if (!l.length) return '';
+  const n = l.map(d => DOW[dow(d)]);
+  return `<section class="glass card flush"><button type="button" class="set-row" data-act="catch-up"><span class="l">Catch up<small>${l.length < 4 ? `nothing filled in for ${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]}` : `${l.length} days with nothing filled in`}</small></span><span class="chev">${ICON.right}</span></button></section>`;
+}
+function catchSheet(list = blankDays(), i = 0) {
+  const d = list[i]; if (!d) return;
+  const hs = S.habits.filter(h => active(h, d) && !isReduce(h) && (isFlex(h) || scheduled(h, d))), cuts = reduces().filter(h => active(h, d)), last = i === list.length - 1;
+  const body = () => `<p class="night-of">${esc(fmtLong(d))}</p>
+    ${hs.length ? `<div class="group list">${hs.map(h => habitRow(h, d)).join('')}</div>` : ''}${cuts.length ? `<div class="group list">${cuts.map(h => reduceRow(h, d)).join('')}</div>` : ''}
+    <p class="hint">Leave a habit blank if it was not done.</p>
+    <div class="sheet-foot">${S.sleep[d] ? '' : '<button type="button" class="btn" data-do="sleep">Log sleep</button>'}<button type="button" class="btn" data-do="off">Day off</button></div>`;
+  openSheet(`<header class="sheet-head"><button type="button" class="btn plain" data-close>Close</button><h3 id="sheet-title">${list.length > 1 ? `Day ${i + 1} of ${list.length}` : 'Catch up'}</h3><button type="button" class="btn primary" data-next>${last ? 'Done' : 'Next'}</button></header><div class="sheet-body">${body()}</div>`, root => {
+    const draw = () => { $('.sheet-body', root).innerHTML = body(); render(); };
+    root.querySelector('[data-close]').onclick = closeSheet;
+    root.querySelector('[data-next]').onclick = () => {
+      if (!S.checks[d] && !S.half[d] && !S.counts[d]) { S.none[d] = 1; save(); }   // looked at, and nothing was done
+      render(); if (last) { closeSheet(); toast('All caught up'); } else catchSheet(list, i + 1);
+    };
+    $('.sheet-body', root).onclick = ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.do) return b.dataset.do === 'off' ? offSheet(d) : sleepSheet(d);
+      const id = b.dataset.id || b.closest('.hrow')?.querySelector('[data-id]').dataset.id, h = S.habits.find(x => x.id === id); if (!h) return;
+      if (isReduce(h)) { if (b.dataset.act !== 'did') return; const v = b.dataset.v === '1'; setDid(h, d, did(h, d) === v ? null : v); } else toggle(h, d);
+      buzz(8); draw(); $(`[data-id="${id}"]${b.dataset.v ? `[data-v="${b.dataset.v}"]` : ''}`, root)?.focus({ preventScroll: true });
+    };
+  });
+}
+
 function renderInsights() {
-  const head = '<header class="head"><div><h1>Insights</h1></div></header>';
+  const head = `<header class="head"><div><h1>Insights</h1></div></header>`;
   if (!S.habits.length && !Object.keys(S.sleep).length) return head + `<section class="glass card empty"><h2>Nothing to compare yet</h2><p>Tick off habits and log your nights, and what goes together shows up here.</p><button class="btn primary" data-act="new-habit">${ICON.plus} Add a habit</button></section>`;
-  return head + roundCard() + linkCard() + weekdayCard() + checkCard();
+  const top = head + segs('ins_', [['now', 'Latest'], ['habits', 'Habits'], ['sleep', 'Sleep']], 'top');
+  if (V.ins_ === 'now') return top + leadCard() + roundCard() + trackCard() + testCard() + checkCard();
+  const all = (V.ins_ === 'habits' ? HABIT_CARDS : SLEEP_CARDS).map(f => f()), wait = all.filter(x => x.wait);
+  return top + all.map(x => x.html || '').join('') + (wait.length ? `<section class="glass card flush">${foldRow('wait', 'Still looking', wait.length)}${V.open.wait || wait.length === all.length ? wait.map(x => `<div class="set-row"><span class="l">${x.title}<small>${x.wait}</small></span></div>`).join('') : ''}</section>` : '');
 }

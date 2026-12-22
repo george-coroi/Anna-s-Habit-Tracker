@@ -16,7 +16,7 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 | **Today** | Habits to build, ticked off each day, and habits to cut back on, with two buttons: Didn't and Did it. The week along the top shows how each day went: swipe it and tap a day to fill it in. Tap a habit's name for its last four weeks, streak and totals. |
 | **Month** | **Summary**: all goals together, then habits, cutting back and sleep on their own. **Table**: a row for each habit and each sleep goal, a mark for every day. |
 | **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. Three views: **Last night**, **Week** and **Trends**. The Log button also takes naps and a plan for tonight. |
-| **Insights** | What the ticks and nights say side by side: a weekly round-up, habits and sleep together, weekdays and weekends, and a goal check-in. |
+| **Insights** | What the ticks and nights say side by side: the newest pattern, a weekly round-up, a monthly forecast, and what goes with better habits and longer sleep. |
 | **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
 
 ### Habits to build
@@ -75,10 +75,26 @@ Settings has two separate limits for what counts. A bedtime or wake time is on t
 
 ### Insights
 
+Three views: **Latest**, **Habits** and **Sleep**.
+
+**Latest** opens with the newest pattern it has found, then:
+
 - **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. Today links to it on Sundays.
-- **Habits and sleep**: the nights after you did something against the nights after you didn't, over 90 days. Weekend nights are compared with weekend nights. A habit is listed only with at least six nights on each side and a gap bigger than chance would usually make. It shows what happened together, not what caused it.
-- **Weekdays and weekends**: the share of habits done on each day of the week, and how much your sleep times shift at the weekend.
+- **On track this month**: where each habit will finish if the rest of the month goes the same way.
+- **Two-week test**: pick one change, and your sleep and habits are set against the two weeks before.
 - **Goal check-in**: after four weeks, points out goals hit nearly every time, which could be harder, and goals mostly missed, which could be easier.
+
+**Habits** has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, weekdays against weekends, how many a day is too many, and what your best weeks share.
+
+**Sleep** has what makes a good night (habits, reasons, naps, bedtime and weekends in one list), which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, and naps.
+
+A pattern is only shown when it is too big to be luck, and is marked Strong, Likely or Early. It looks back four months, compares weekends with weekends, asks for a bigger difference the more things it compares, and leaves out days that were never filled in. On made-up random ticks it finds about one false pattern in every two sets of 14 habits, so treat a single Likely with care. It shows what happened together, not what caused it. Anything still waiting for more days is listed under Still looking.
+
+Today uses the same patterns: a habit due today that is often missed on a day like this one says so. If any of the last 14 days were left blank, **Catch up** goes through them one at a time.
+
+### Month picture
+
+At the bottom of the Month summary, the month can be saved or sent as one picture in the theme you use. It has no habit names on it.
 
 <p align="center">
   <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, Insights with the weekly round-up, and last night's sleep" width="100%">
@@ -134,7 +150,9 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `index.html` | the page |
 | `styles.css` | the Liquid Glass look: colours, glass, type and layout |
 | `app.js` | everything else: habits, sleep, the month table and storage |
-| `insights.js` | the Insights tab and the sums behind it |
+| `patterns.js` | the sums that find patterns |
+| `insights.js` | the Insights tab, two-week tests and catch up |
+| `picture.js` | the month picture |
 | `themes.js` | the picture themes: their scenes and progress pictures |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |
 | `sw.js` | the offline cache |

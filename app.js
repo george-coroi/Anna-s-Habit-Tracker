@@ -4,13 +4,13 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
   const f = fresh();
   f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
-  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, settings: { ...f.settings, ...(s.settings || {}) } };
+  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, none: s.none || {}, tests: s.tests || [], settings: { ...f.settings, ...(s.settings || {}) } };
 }
 /* habits to cut back on used to be a count a day, where nothing logged meant none. They are now did it (1) or didn't (0),
    so fill in the days gone by to keep the record as it was */
@@ -27,7 +27,8 @@ function load() {
   } catch (e) { /* fall through to a fresh store */ }
   return fresh();
 }
-function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save: storage is full or blocked'); } }
+let edits = 0;   // goes up with every save, so patterns.js knows when to work things out again
+function store() { edits++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save: storage is full or blocked'); } }
 function save() { store(); window.Cloud?.changed(); }   // cloud.js uploads it when signed in
 
 /* ================= helpers ================= */
@@ -331,7 +332,7 @@ const napsIn = (a, b) => S.naps.filter(n => n.d >= a && n.d <= b).sort((p, q) =>
 const tonight = () => new Date().getHours() < 5 ? today() : addDays(today(), 1);
 
 /* ================= view state ================= */
-const V = { tab: 'today', day: today(), month: monthStart(today()), week: weekStart(today()), hist: 7, tag: null, range: 30, month_: 'summary', sleep_: 'night', chart: 'plan', open: {} };
+const V = { tab: 'today', day: today(), month: monthStart(today()), week: weekStart(today()), hist: 7, tag: null, range: 30, month_: 'summary', sleep_: 'night', ins_: 'now', chart: 'plan', open: {} };
 const app = $('#app');
 
 /* Update the page in place: only what changed is touched, so glass panels that did not change keep their layers
@@ -459,7 +460,7 @@ function renderToday() {
   const fold = (key, title, arr, rest) => arr.length ? `<section class="glass card flush">${foldRow(key, title, arr.length)}${V.open[key] ? rows(arr, rest) : ''}</section>` : '';
   const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
   const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
-  return head + dayStrip() + summary + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + offRow;
+  return head + dayStrip() + summary + (s === today() ? catchCard() : '') + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + offRow;
 }
 const foldRow = (key, title, n) => `<button type="button" class="set-row fold" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}"><h2>${title}</h2><span class="muted">${n}</span><span class="chev">${ICON.right}</span></button>`;
 function reduceRow(h, s) {
@@ -473,12 +474,12 @@ function reduceRow(h, s) {
 }
 /* one quiet line each; everything else about the habit is in its sheet */
 function habitRow(h, s, rest, grouped) {
-  const done = isDone(h, s), half = isHalf(h, s), st = standing(h, s), n = streak(h);
+  const done = isDone(h, s), half = isHalf(h, s), st = standing(h, s), n = streak(h), slip = !done && s === today() && slips()[h.id];
   let sub = isFlex(h) ? `${halves(st.got)} of ${st.need} this ${h.freq.type === 'weekly' ? 'week' : 'month'}` : describe(h);
   if (rest && !isFlex(h)) { const x = nextDue(h, s); if (x) sub = `Next ${relDay(x) === 'Tomorrow' ? 'tomorrow' : fmtDay(x)}`; }
   return `<div class="hrow${done ? ' done' : ''}" style="--c:${hc(h)}">
     <button class="check" style="--c:${hc(h)}" aria-pressed="${half ? 'mixed' : done}" data-act="tick" data-id="${h.id}" data-d="${s}" aria-label="${esc(h.name)}: ${done ? 'done' : half ? 'partly done' : 'not done'}">${ICON.check}</button>
-    <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${grouped ? '' : topicTag(h)}${half ? 'Partly done' : esc(sub)}</small></button>
+    <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${grouped ? '' : topicTag(h)}${half ? 'Partly done' : slip ? `<b class="slip">${esc(slip)}</b>` : esc(sub)}</small></button>
     ${n ? `<span class="end" aria-label="${streakText(h)}">${streakLen(h, n)}</span>` : ''}
   </div>`;
 }
@@ -500,19 +501,23 @@ function habitInfo(id) {
     const x = score(h, m, t), st = standing(h, t), nx = !isFlex(h) && nextDue(h, t);
     rows.push(li('Streak', '', streak(h) ? streakLen(h, streak(h)) : 'None yet'), li('Done this month', x ? (isFlex(h) ? `${halves(x.done)} ${x.done === 1 ? 'time' : 'times'}` : `${halves(x.num)} of ${x.den} due`) : '', x ? `${Math.round(x.pct * 100)}%` : '–'));
     if (isFlex(h)) rows.push(li(h.freq.type === 'weekly' ? 'This week' : 'This month', '', `${halves(st.got)} of ${st.need}`));
+    rows.push(li('Strength', 'climbs with each one done', `${strength(h)} of 100`));
     if (nx) rows.push(li('Next due', '', esc(relDay(nx))));
   }
   rows.push(li('Started', '', esc(fmtDay(h.start))));
   if (h.end) rows.push(li(h.end < t ? 'Ended' : 'Ends', '', esc(fmtDay(h.end))));
+  const finds = findings().filter(f => f.h === h || f.also === h).slice(0, 3);
   openSheet(`<header class="sheet-head"><button type="button" class="btn plain" data-close>Close</button><h3 id="sheet-title">${cut ? 'Cutting back' : 'Habit'}</h3><button type="button" class="btn sm" data-go="edit">Edit</button></header>
     <div class="sheet-body" style="--c:${hc(h)}">
       <p class="night-of">${esc(h.name)}<small>${topicTag(h)}${cut ? 'Did it or didn’t, each day' : esc(describe(h))}</small></p>
       ${cut ? `<div class="group">${cutBody(h)}</div>` : active(h, day) ? `<div class="group"><div class="gt">${esc(relDay(day))}</div><div class="seg kind" role="group" aria-label="${esc(relDay(day))}">${[[0, 'Not done'], [0.5, 'Partly'], [1, 'Done']].map(([v, l]) => `<button type="button" data-amount="${v}" aria-pressed="${amount(h, day) === v}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="group"><div class="gt">Last 4 weeks</div><div class="cal"${cut ? ' style="--c:var(--good)"' : ''}><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>${cells}</div></div>
       <div class="group list">${rows.join('')}</div>
+      ${finds.length ? `<div class="group list"><div class="gt">Patterns</div>${finds.map(f => `<button type="button" class="set-row" data-f="${esc(f.id)}"><span class="l grow">${f.say}</span>${chip(f.sure)}</button>`).join('')}</div>` : ''}
     </div>`, root => {
     root.querySelector('[data-close]').onclick = closeSheet;
     root.querySelector('[data-go]').onclick = () => habitSheet(id);
+    $$('[data-f]', root).forEach(b => b.onclick = () => findingSheet(b.dataset.f));
     $$('[data-amount]', root).forEach(b => b.onclick = () => { setAmount(h, day, +b.dataset.amount); buzz(8); render(); habitInfo(id); $(`[data-amount="${b.dataset.amount}"]`, root).focus({ preventScroll: true }); });
   });
 }
@@ -581,7 +586,8 @@ function renderMonth() {
     return head + stats
       + (habits.length ? `<section class="glass card">${cardTop('Building')}<div class="bars">${ranked.map(({ h, s }) => bar('button', `type="button" data-act="info" data-id="${h.id}"`, hc(h), esc(h.name), `${Math.round(s.pct * 100)}%`, s.pct * 100)).join('') || '<p class="muted">No days have passed yet.</p>'}</div></section>` : '')
       + (cuts.length ? `<section class="glass card flush">${cardTop('Cutting back')}${cuts.map(h => { const v = trendOf(h); return `<button type="button" class="set-row" data-act="info" data-id="${h.id}"><span class="l">${esc(h.name)}<small>${runText(clearRun(h)) || 'Did it last time'}</small></span><span class="trend ${v[0]}">${v[1]}</span><span class="chev">${ICON.right}</span></button>`; }).join('')}</section>` : '')
-      + (ms.nights ? `<section class="glass card">${cardTop('Sleep goals', '', 'sgoals', goalRule())}<div class="bars">${SLEEP_GOALS.map(([l, k, c]) => bar('div', '', c, l, `${ms[k]} of ${ms.nights}, ${Math.round(ms[k] / ms.nights * 100)}%`, ms[k] / ms.nights * 100)).join('')}</div></section>` : '');
+      + (ms.nights ? `<section class="glass card">${cardTop('Sleep goals', '', 'sgoals', goalRule())}<div class="bars">${SLEEP_GOALS.map(([l, k, c]) => bar('div', '', c, l, `${ms[k]} of ${ms.nights}, ${Math.round(ms[k] / ms.nights * 100)}%`, ms[k] / ms.nights * 100)).join('')}</div></section>` : '')
+      + `<section class="glass card flush"><button type="button" class="set-row" data-act="month-pic"><span class="l">Month picture<small>one picture of the month to keep or send</small></span><span class="chev">${ICON.right}</span></button></section>`;
   }
 
   const th = days.map(d => {
@@ -1353,7 +1359,11 @@ app.addEventListener('click', e => {
   if (act === 'goals') return goalsSheet();
   if (act === 'dayoff') return offSheet(b.dataset.d);
   if (act === 'order') return orderSheet();
-  if (act === 'round-up') return go('insights');
+  if (act === 'round-up') { V.ins_ = 'now'; return go('insights'); }
+  if (act === 'finding') return findingSheet(b.dataset.f);
+  if (act === 'test') return testSheet(b.dataset.id);
+  if (act === 'catch-up') return catchSheet();
+  if (act === 'month-pic') return pictureSheet(V.month);
   if (act === 'month') { const d = parse(V.month); d.setMonth(d.getMonth() + +b.dataset.n); V.month = monthStart(ymd(d)); render(); return; }
   if (act === 'week') { const n = addDays(V.week, 7 * +b.dataset.n); if (n <= today()) { V.week = n; render(); } return; }
   if (act === 'goto-week') { V.week = b.dataset.week; V.sleep_ = 'week'; window.scrollTo(0, 0); render(); return; }
@@ -1427,7 +1437,7 @@ function importData(file) {
 
 /* ================= sample data ================= */
 function loadSample() {
-  const t = today(), start = addDays(t, -75);
+  const t = today(), start = addDays(t, -140);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const TOPIC_OF = { 'Drink 2 litres of water': 'Health', 'Read 20 pages': 'Mental', Gym: 'Exercise', Run: 'Exercise', 'Water the plants': 'Home', 'Deep clean room': 'Home', 'No phone after 22:00': 'Mental', 'Sugary snacks': 'Food' };
   const habits = [
@@ -1442,36 +1452,35 @@ function loadSample() {
     { name: 'Sugary snacks', color: '#FF9500', kind: 'reduce', freq: { type: 'daily' } },
     { name: 'Hitting snooze', color: '#5856D6', kind: 'reduce', freq: { type: 'daily' } },
   ].map(h => ({ id: uid(), archived: null, start, kind: 'build', topic: TOPIC_OF[h.name] || null, ...h }));
-  const checks = {}, counts = {};
-  for (let d = start; d < t; d = addDays(d, 1)) {
-    const age = dayDiff(start, d) / 75;
-    for (const h of habits) {
+  const checks = {}, counts = {}, sleep = {}, naps = [], [WATER, READ, GYM, RUN, , , , SCROLL, SNACKS] = habits, has = (o, d, h) => !!o[d]?.includes(h.id);
+  /* a night, then the day after it. A few things go together, so that Insights has something to find: longer sleep after a run and
+     shorter after scrolling, reading on days with a run, fewer runs two days in a row, and more snacks after a short night */
+  for (let d = start; d <= t; d = addDays(d, 1)) {
+    const last = addDays(d, -1), left = dayDiff(d, t), now = !left, age = dayDiff(start, d) / 140, wk = dow(d) >= 5;
+    if (now || (left <= 110 && rnd() > 0.12)) {
+      const tBed = wk ? '23:30' : (rnd() < 0.5 ? '22:30' : '22:45'), tWake = wk ? '08:30' : '07:00';
+      const bOff = now ? 6 : Math.round((rnd() - 0.45) * 50) + (counts[last]?.[SCROLL.id] ? 12 : 0), wOff = now ? -4 : Math.round((rnd() - 0.5) * 36);   // a good last night, so the sample shows goals being hit
+      const aBed = tstr(tmin(tBed) + bOff), aWake = tstr(tmin(tWake) + wOff), inBed = (tmin(aWake) - tmin(aBed) + 1440) % 1440;
+      const asleep = now ? (wk ? 545 : 482) : Math.round(inBed * (0.88 + rnd() * 0.05)) + (has(checks, last, RUN) ? 24 : 0) - (counts[last]?.[SCROLL.id] ? 14 : 0);
+      const score = clamp(Math.round(52 + (asleep - 380) / 4 - Math.max(0, bOff) / 4 + rnd() * 14), 35, 98);
+      sleep[d] = { score, tBed, tWake, aBed, aWake, asleep, gHours: wk ? 540 : 480, tags: now ? ['Exercise'] : ['Late revision', 'Phone in bed', 'Caffeine', 'Stress'].filter((x, k) => rnd() < (score < 72 ? 0.5 : 0.12) - k * 0.05), note: '' };
+    }
+    if (now) break;
+    const short = sleep[d] && sleep[d].asleep < sleep[d].gHours - 30;
+    if (left <= 60 && left % 5 === 2) { const mins = [25, 40, 20, 75, 30][left % 4], start = ['15:10', '16:30', '14:45', '17:20'][left % 4]; naps.push({ id: uid(), d, start, end: tstr(tmin(start) + mins), mins }); }
+    for (const h of [RUN, ...habits.filter(x => x !== RUN)]) {
       if (isReduce(h)) {
-        const p = h.name === 'Sugary snacks' ? 0.8 - age * 0.5 : h.name === 'Scrolling after 23:00' ? 0.7 - age * 0.5 : 0.2 + age * 0.3;
+        const p = h === SNACKS ? 0.75 - age * 0.45 + (short ? 0.2 : -0.12) : h === SCROLL ? 0.7 - age * 0.45 : 0.2 + age * 0.3;
         (counts[d] || (counts[d] = {}))[h.id] = rnd() < p ? 1 : 0;
         continue;
       }
-      let p = 0;
-      if (!isFlex(h)) p = scheduled(h, d) ? (h.name === 'Drink 2 litres of water' ? 0.98 : dow(d) === 5 ? 0.45 : 0.8) : 0.03;
-      else p = h.freq.type === 'weekly' ? 0.45 : 0.08;
+      const ran = has(checks, d, RUN);
+      let p = h === RUN ? (has(checks, last, RUN) ? 0.2 : 0.62) : h.freq.type === 'monthly' ? 0.08 : 0.03;
+      if (!isFlex(h) && scheduled(h, d)) p = h === WATER ? 0.98 : h === READ ? (ran ? 0.94 : 0.6) : h === GYM && short ? 0.6 : dow(d) === 5 ? 0.45 : 0.85;
       if (rnd() < p) (checks[d] || (checks[d] = [])).push(h.id);
     }
   }
-  checks[t] = [habits[0].id];
-  const sleep = {};
-  for (let i = 42; i >= 0; i--) {
-    if (rnd() < 0.12 && i > 0) continue;
-    const d = addDays(t, -i), wk = dow(d) >= 5;
-    const tBed = wk ? '23:30' : (rnd() < 0.5 ? '22:30' : '22:45'), tWake = wk ? '08:30' : '07:00';
-    const good = i === 0;   // a good last night, so the sample shows goals being hit
-    const bOff = good ? 6 : Math.round((rnd() - 0.45) * 50), wOff = good ? -4 : Math.round((rnd() - 0.5) * 36);
-    const aBed = tstr(tmin(tBed) + bOff), aWake = tstr(tmin(tWake) + wOff);
-    const inBed = (tmin(aWake) - tmin(aBed) + 1440) % 1440;
-    const asleep = good ? (wk ? 545 : 482) : Math.round(inBed * (0.88 + rnd() * 0.05)) + (checks[addDays(d, -1)]?.includes(habits[3].id) ? 24 : 0) - (counts[addDays(d, -1)]?.[habits[7].id] ? 20 : 0);   // sleeps longer after a run, less after scrolling
-    const score = clamp(Math.round(52 + (asleep - 380) / 4 - Math.max(0, bOff) / 4 + rnd() * 14), 35, 98);
-    sleep[d] = { score, tBed, tWake, aBed, aWake, asleep, gHours: wk ? 540 : 480, tags: good ? ['Exercise'] : ['Late revision', 'Phone in bed', 'Caffeine', 'Stress'].filter((x, k) => rnd() < (score < 72 ? 0.5 : 0.12) - k * 0.05), note: '' };
-  }
-  const naps = [2, 5, 9, 16, 24].map((n, i) => { const mins = [25, 40, 20, 75, 30][i], start = ['15:10', '16:30', '14:45', '15:20', '16:05'][i]; return { id: uid(), d: addDays(t, -n), start, end: tstr(tmin(start) + mins), mins }; });
+  checks[t] = [WATER.id];
   S = { ...fresh(), habits, checks, counts, sleep, naps, settings: S.settings };
   save(); V.day = t; V.month = monthStart(t); V.week = weekStart(t); render(); toast('Sample data loaded');
 }

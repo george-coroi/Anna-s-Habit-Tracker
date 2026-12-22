@@ -77,12 +77,57 @@ const path = require('path');
     S.off = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(i => [addDays(wk, i - 14), 'Away'])); eq('a whole week off has nothing to score', score(f, addDays(wk, -14), addDays(wk, -8)), null);
     eq('an old save gets the days off', adopt({ v: 1, yn: 1 }).off, {});
     // insights
-    eq('a gap needs six on each side', gap([1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]), null);
-    eq('a steady gap is clear and a noisy one is not', [gap([60, 62, 61, 59, 60, 61], [50, 51, 49, 50, 52, 50]).clear, gap([20, 90, 40, 70, 10, 95], [30, 80, 15, 88, 42, 60]).clear], [true, false]);
-    S.off = {}; S.checks = {}; S.counts = {}; S.sleep = {}; S.habits = [{ ...o, start: addDays(t, -60) }];
-    for (let i = 1; i <= 40; i++) { const d = addDays(t, -i), on = i % 3 === 0; if (on) S.checks[d] = ['o']; S.sleep[addDays(d, 1)] = { score: 70, asleep: 420 + (weekendNight(addDays(d, 1)) ? 60 : 0) + (on ? 30 : 0) + i % 2 }; }
-    const lk = sleepLinks()[0]; eq('sleep is compared on the night after the habit', [lk.on, lk.off, lk.asleep.clear, Math.abs(lk.asleep.d - 30) < 4], [13, 27, true, true]);
-    S.sleep = {}; S.checks = {};
+    const lst = (on, off) => [...on.map(y => ({ on: true, y, k: 0 })), ...off.map(y => ({ on: false, y, k: 0 }))];
+    eq('a comparison needs six on each side', compare(lst([1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6])), null);
+    eq('a steady gap is clear and a noisy one is not', [compare(lst([60, 62, 61, 59, 60, 61], [50, 51, 49, 50, 52, 50])).clear, compare(lst([20, 90, 40, 70, 10, 95], [30, 80, 15, 88, 42, 60])).clear], [true, false]);
+    // weekends differ from weekdays and the habit falls mostly at weekends: that is not the habit's doing
+    const mixed = Array.from({ length: 80 }, (_, i) => { const w = i % 4 === 0; return { on: w ? i % 20 !== 0 : i % 20 === 1, y: (w ? 60 : 0) + i % 7, k: `${w}` }; });
+    eq('like is compared with like', [compare(mixed).clear, compare(mixed.map(x => ({ ...x, k: 0 }))).clear], [false, true]);
+    const D = n => addDays(t, -n), set = (o, n, ids) => { if (ids.length) o[D(n)] = ids; };
+    const reset = hs => { Object.assign(S, { habits: hs, checks: {}, half: {}, counts: {}, sleep: {}, off: {}, none: {}, naps: [], tests: [] }); edits++; };
+    const H = (id, freq = { type: 'daily' }, x = {}) => ({ id, name: id, kind: 'build', color: '#007AFF', start: D(150), archived: null, freq, ...x });
+    reset([H('o')]);
+    for (let i = 1; i <= 60; i++) { const d = D(i), on = i % 3 === 0; if (on) S.checks[d] = ['o']; S.sleep[addDays(d, 1)] = { score: 70, asleep: 420 + (weekendDay(addDays(d, 1)) ? 60 : 0) + (on ? 30 : 0) + i % 2, tags: [] }; }
+    edits++; const lk = goodNight().found.find(x => x.h); eq('sleep is compared on the night after the habit', [lk.h.id, lk.n, Math.abs(lk.d - 30) < 4], ['o', 60, true]);
+    // chance: thirty habits ticked at random should give almost no findings
+    let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const noise = [];
+    for (let k = 0; k < 6; k++) {
+      reset(Array.from({ length: 14 }, (_, i) => H('n' + i)));
+      for (let i = 1; i <= 120; i++) { set(S.checks, i, S.habits.filter(() => rnd() < 0.6).map(h => h.id)); S.sleep[D(i)] = { score: Math.round(50 + rnd() * 45), asleep: Math.round(400 + rnd() * 120), tBed: '22:30', aBed: rnd() < .5 ? '22:35' : '23:20', tags: rnd() < .4 ? ['Caffeine'] : [] }; }
+      edits++; noise.push(findings().length);
+    }
+    eq('random ticks give almost no findings (6 lots of 14 habits)', sum(noise) <= 4, true);
+    // planted patterns are found, the right way round
+    reset([H('run'), H('read'), H('study'), H('water'), { ...H('snack'), kind: 'reduce' }]);
+    for (let i = 120; i >= 1; i--) {
+      const ran = (S.checks[D(i + 1)] || []).includes('run') ? rnd() < .15 : rnd() < .7, late = rnd() < .4;
+      S.sleep[D(i)] = { score: late ? 60 : 85, asleep: late ? 390 : 480, gHours: 480, tBed: '22:30', aBed: late ? '23:30' : '22:30', tags: [] };
+      set(S.checks, i, [ran && 'run', rnd() < (ran ? .95 : .45) && 'read', rnd() < (ran ? .2 : .85) && 'study', rnd() < (late ? .25 : .9) && 'water'].filter(Boolean)); S.counts[D(i)] = { snack: rnd() < (late ? .85 : .2) ? 1 : 0 };
+    }
+    edits++; const ids = findings().map(f => f.id);
+    eq('planted patterns are found', ['pair-read-run-up', 'pair-run-study-down', 'run-run-down', 'late-water-down', 'short-snack-up'].filter(x => !ids.includes(x)), []);
+    eq('each finding says how sure it is', findings().every(f => ['Strong', 'Likely', 'Early'].includes(f.sure)), true);
+    // forgotten days are left out rather than counted as misses of everything
+    reset([H('a'), H('b')]); for (let i = 1; i <= 120; i++) if (i % 2) set(S.checks, i, ['a', 'b']); edits++;
+    eq('days with nothing filled in do not make habits look linked', pairs().found.length, 0);
+    // after a miss, strength, forecast
+    reset([H('a')]); for (let i = 1; i <= 120; i++) if (i % 10 > 2) set(S.checks, i, ['a']); edits++;
+    eq('a habit that comes back after three days', [comebacks()[0].mid, comebacks()[0].first], [3, 1]);
+    reset([H('a', undefined, { start: D(13) }), H('w', { type: 'weekly', n: 1 }, { start: addDays(weekStart(t), -56) })]); for (let i = 1; i <= 13; i++) set(S.checks, i, ['a']); edits++;
+    eq('strength is half way after 13 days, and a miss takes a little off', [strength(S.habits[0]), (delete S.checks[D(1)], strength(S.habits[0])), strength(S.habits[1])], [50, 45, 0]);
+    S.off[D(1)] = 'Ill'; eq('a day off does not weaken it', strength(S.habits[0]), 47);
+    reset([H('m', { type: 'monthly', n: 2 }), H('g')]); const m1 = monthStart(t), gone = dayDiff(m1, t); for (let i = 0; i < gone; i++) S.checks[addDays(m1, i)] = i === 0 ? ['g', 'm'] : ['g']; edits++;
+    const fc = Object.fromEntries(forecasts().map(x => [x.h.id, x])); eq('the forecast carries the rate on to the end of the month', gone < 5 || [fc.g.end === fc.g.target, fc.g.ok, fc.m.target], gone < 5 || [true, true, 2]);
+    // likely to slip today
+    reset([H('a'), H('b')]); for (let i = 1; i <= 120; i++) set(S.checks, i, dow(D(i)) === dow(t) ? ['b'] : ['a', 'b']); edits++;
+    eq('a habit always missed on this weekday is flagged', slips(), { a: `Often missed on ${DOW_LONG[dow(t)]}s` });
+    // two-week test
+    reset([H('a')]); for (let i = 0; i < 40; i++) S.sleep[D(i)] = { score: 70, asleep: (i <= 13 ? 480 : 420) + i % 5, tags: [] }; S.tests = [{ id: 'x', name: 'x', start: D(14) }]; edits++;
+    const ts = testStats(S.tests[0]); eq('a finished test compares the two weeks before', [ts.over, ts.asleep.c.clear, Math.round((ts.asleep.now - ts.asleep.was) / 10)], [true, true, 6]);
+    // catch up
+    reset([H('a')]); for (let i = 1; i <= 14; i++) if (i !== 2 && i !== 5) set(S.checks, i, ['a']); S.sleep[D(5)] = { score: 1 };
+    eq('days with nothing filled in are offered', blankDays(), [D(5), D(2)]); S.none[D(5)] = 1; S.off[D(2)] = 'Away'; eq('until they are looked at or marked as off', blankDays(), []);
+    reset([]); S.off = {};
     const daily = { ...o, id: 'dd', name: 'Daily', start: addDays(t, -60) }, hard = { ...daily, id: 'hh', name: 'Hard' }, fresh1 = { ...daily, id: 'nn', start: addDays(t, -5) };
     S.habits = [daily, hard, fresh1]; for (let i = 0; i <= 60; i++) S.checks[addDays(t, -i)] = i % 4 === 0 ? ['dd', 'hh'] : ['dd'];
     eq('check-in: easy goes up, hard goes down, new is left alone', checkIns().list.map(x => [x.h.id, x.up]), [['dd', true], ['hh', false]]);
@@ -90,9 +135,9 @@ const path = require('path');
     S.habits = [daily, hard]; const ru = roundup(addDays(wk, -7)); eq('round-up picks the best and the one that slipped', [ru.best.h.id, ru.slip.h.id], ['dd', 'hh']);
     S.habits = [daily]; S.checks = {}; for (let i = 1; i < 84; i++) { const d = addDays(t, -i); if (dow(d) !== 4) S.checks[d] = ['dd']; }
     eq('the hardest weekday is found', [hardDay(daily, addDays(t, -1)), weekdayStats().days[4].p, weekdayStats().days[0].p], [4, 0, 1]);
-    loadSample(); V.tab = 'today'; const pairs = [];
-    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }
-    eq('the day strip and the card under it show the same share', pairs.map(p => p[0]), pairs.map(p => p[1]));
+    loadSample(); V.tab = 'today'; const same = [];
+    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); same.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }
+    eq('the day strip and the card under it show the same share', same.map(p => p[0]), same.map(p => p[1]));
     V.day = today(); V.strip = null; render(); const end = $('#strip').scrollLeft;
     eq('the day strip stays put when another day is opened', [end > 0, ...[1, 2, 3, 4, 5].map(n => { V.day = addDays(today(), -n); render(); return $('#strip').scrollLeft - end; })], [true, 0, 0, 0, 0, 0]);
     // every picture theme has colours, a scene and a picture for each step, in light and dark
