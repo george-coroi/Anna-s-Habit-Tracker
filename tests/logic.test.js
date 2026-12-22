@@ -322,13 +322,13 @@ const path = require('path');
       S = fresh(); edits++; eq('with no habits it starts with adding one', atHour(9, asks)[0], 'first');
       S = adopt({ ...fresh(), habits: [P('"><img src=x>')].map(h => ({ ...h, id: 'x' })) }); edits++; HELLO.on = false; hello(); HELLO.i = 0; eq('a name is never read as code on it', [!!$('#hello').textContent, $$('#hello img').length], [true, 0]);
       {
-        const own = Object.keys(PICTURES).filter(k => VIEWS.count(k)), seen = () => $('#hello .vista')?.dataset.key, open = pal => { helloClose(); S.settings.palette = pal; applyLook(); hello(); return seen(); };
-        eq('six themes have scenes of their own here', own, ['moth', 'vanda', 'slipper', 'blackorchid', 'glasshouse', 'beeorchid']);
+        const own = [...PALETTES, ...SCENES].map(([k]) => k).filter(k => VIEWS.count(k)), seen = () => $('#hello .vista')?.dataset.key, open = pal => { helloClose(); S.settings.palette = pal; applyLook(); hello(); return seen(); };
+        eq('the themes with scenes of their own here', own.join(' '), 'sunset mint sakura sprout meadow hills mist bluebell clearing dawn fireflies lake moth vanda slipper dancing blackorchid glasshouse beeorchid');
         eq('each of those scenes draws, light and dark', own.filter(k => [true, false].some(d => Array.from({ length: VIEWS.count(k) }, (_, i) => VIEWS.draw(k, d, i)).some(x => /NaN|undefined|null/.test(x)))), []);
         const three = [open('blackorchid'), open('blackorchid'), open('blackorchid')]; eq('black orchids swap scene each time it opens', [three[0] === three[1], three[0] === three[2]], [false, true]);
         const el = $('#hello .vista svg'); $('[data-hello="else"]').click(); eq('Something else leaves the scene alone', $('#hello .vista svg') === el, true);
         S.settings.theme = 'dark'; applyLook(); render(); const night = seen(); S.settings.theme = 'light'; applyLook(); render(); eq('the scene follows light and dark', [/true/.test(night), /false/.test(seen())], [true, true]);
-        eq('other themes keep the usual page', [open('meadow') ?? null, document.documentElement.hasAttribute('data-vista')], [null, false]);
+        eq('other themes keep the usual page', [open('peach') ?? null, document.documentElement.hasAttribute('data-vista')], [null, false]);
       }
       helloClose(); eq('closing it gives the page back', [HELLO.on, $('#app').inert, document.documentElement.classList.contains('greeting')], [false, false, false]);
       S = adopt(JSON.parse(keep)); edits++; }
