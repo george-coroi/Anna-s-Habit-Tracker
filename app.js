@@ -4,13 +4,13 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, off: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
   const f = fresh();
   f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
-  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, settings: { ...f.settings, ...(s.settings || {}) } };
+  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, settings: { ...f.settings, ...(s.settings || {}) } };
 }
 /* habits to cut back on used to be a count a day, where nothing logged meant none. They are now did it (1) or didn't (0),
    so fill in the days gone by to keep the record as it was */
@@ -129,6 +129,9 @@ function scheduled(h, s) {
   if (f.type === 'interval') { const d = dayDiff(h.start, s); return d >= 0 && d % f.every === 0; }
   return false;
 }
+/* S.off holds the days off, by date, with the reason. Nothing is due on one, but anything done still counts. */
+const isOff = s => !!S.off[s];
+const offIn = (a, b) => Object.keys(S.off).filter(d => d >= a && d <= b).length;
 function period(h, s) {
   if (h.freq.type === 'weekly') { const a = weekStart(s); return [a, addDays(a, 6)]; }
   return [monthStart(s), monthEnd(s)];
@@ -212,13 +215,13 @@ function streak(h) {
     let n = 0;
     for (let d = upTo(h), i = 0; i < 1500 && d >= h.start; i++, d = addDays(d, -1)) {
       if (!scheduled(h, d)) continue;
-      if (isDone(h, d)) n++; else if (d !== t && !isHalf(h, d)) break;   // partly done keeps a streak going without adding to it
+      if (isDone(h, d)) n++; else if (d !== t && !isHalf(h, d) && !isOff(d)) break;   // a day off or partly done keeps a streak going without adding to it
     }
     return n;
   }
   let n = 0, [a, b] = period(h, upTo(h));
   for (let i = 0; i < 300 && b >= h.start; i++) {
-    if (countIn(h, a, b) >= h.freq.n) n++; else if (i > 0) break;
+    if (countIn(h, a, b) >= h.freq.n) n++; else if (i > 0 && !offIn(a, b)) break;
     [a, b] = period(h, addDays(a, -1));
   }
   return n;
@@ -231,7 +234,7 @@ function streakText(h) {
   return u ? `${n}-${u} streak` : `${n} in a row`;
 }
 function nextDue(h, s) {
-  for (let i = 1; i <= 62; i++) { const d = addDays(s, i); if (active(h, d) && scheduled(h, d)) return d; }
+  for (let i = 1; i <= 62; i++) { const d = addDays(s, i); if (active(h, d) && scheduled(h, d) && !isOff(d)) return d; }
   return null;
 }
 /* how a habit stands on one day: what group it falls in on the Today view */
@@ -250,10 +253,11 @@ function score(h, a, b) {
   if (to < from) return null;
   if (!isFlex(h)) {
     let due = 0, done = 0;
-    for (let d = from; d <= to; d = addDays(d, 1)) if (scheduled(h, d)) { due++; done += amount(h, d); }
+    for (let d = from; d <= to; d = addDays(d, 1)) if (scheduled(h, d) && (!isOff(d) || amount(h, d))) { due++; done += amount(h, d); }
     return due ? { num: done, den: due, pct: done / due, done } : null;
   }
-  const days = dayDiff(from, to) + 1;
+  const days = dayDiff(from, to) + 1 - offIn(from, to);
+  if (days < 1) return null;
   const done = countIn(h, from, to);
   const target = h.freq.type === 'weekly' ? h.freq.n * days / 7 : h.freq.n * days / dim(a);
   return { num: Math.min(done, target), den: target, pct: Math.min(1, done / Math.max(target, 0.0001)), done };
@@ -353,17 +357,19 @@ function roll(el, to) {
   el.rolling = setTimeout(() => { el.textContent = to; }, 700);
 }
 function render() {
-  const fn = { today: renderToday, month: renderMonth, sleep: renderSleep, settings: renderSettings }[V.tab];
+  const fn = { today: renderToday, month: renderMonth, sleep: renderSleep, insights: renderInsights, settings: renderSettings }[V.tab];
   const next = document.createElement('div');
   next.className = 'view'; next.dataset.tab = V.tab;
   next.innerHTML = fn();
-  const cur = app.firstElementChild;
+  const cur = app.firstElementChild, strip = $('#strip'), left = strip?.scrollLeft;
   if (cur && cur.dataset.tab === V.tab) morph(cur, next); else app.replaceChildren(next);
   $$('.tab').forEach((b, i) => {
     const on = b.dataset.tab === V.tab;
     b.setAttribute('aria-current', on ? 'page' : 'false');
     if (on) $('#tabbar').style.setProperty('--i', i);
   });
+  // a day with more or fewer cards redraws the whole view: keep the strip where it was
+  if (strip && !strip.isConnected && $('#strip')) $('#strip').scrollLeft = left;
   afterRender();
 }
 function go(tab) {
@@ -389,6 +395,7 @@ const isDark = () => document.documentElement.dataset.theme === 'dark';
 const markSvg = (pct, pic = picture()) => `<svg viewBox="0 0 84 84" aria-hidden="true">${pic.mark(pct, isDark())}</svg>`;
 /* the share of the habits due on a day that were done, or null when nothing was due */
 function dayShare(d) {
+  if (isOff(d)) return null;
   let due = 0, done = 0;
   for (const h of builds()) {
     if (!active(h, d)) continue;
@@ -408,8 +415,9 @@ function dayStrip() {
   for (let p = Math.max(4, stripPage(V.day)); p >= 0; p--) {
     out += `<div class="wk">${Array.from({ length: 7 }, (_, i) => {
       const d = addDays(today(), i - 6 - 7 * p), x = stripShare(d), n = x == null ? 0 : Math.round(x * 100);
-      if (picture()) return `<button type="button" class="pic" data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}"><span>${DOW[dow(d)]}</span>${markSvg(x || 0)}<b>${Number(d.slice(8))}</b></button>`;
-      return `<button type="button" data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}"><span>${DOW[dow(d)]}</span><i style="--p:${n}" class="${x != null && x * 100 >= S.settings.goodDay ? 'good' : ''}"><b>${Number(d.slice(8))}</b></i></button>`;
+      const off = isOff(d) ? ', day off' : '', dim = off ? ' data-off' : '';
+      if (picture()) return `<button type="button" class="pic"${dim} data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}${off}"><span>${DOW[dow(d)]}</span>${markSvg(x || 0)}<b>${Number(d.slice(8))}</b></button>`;
+      return `<button type="button"${dim} data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}${off}"><span>${DOW[dow(d)]}</span><i style="--p:${n}" class="${x != null && x * 100 >= S.settings.goodDay ? 'good' : ''}"><b>${Number(d.slice(8))}</b></i></button>`;
     }).join('')}</div>`;
   }
   return `<div class="strip" id="strip">${out}</div>`;
@@ -432,24 +440,26 @@ function renderToday() {
   for (const h of list) groups[standing(h, s).group].push(h);
   const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
   const pct = due ? done / due : 1;
-  const extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
+  const off = S.off[s], extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
   const goal = S.settings.goodDay, good = due > 0 && pct * 100 >= goal;
-  const msg = !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${left} left if you want` : `${Math.ceil(due * goal / 100 - done - 1e-9)} more for a good day`;
+  const msg = off ? `${off}. Nothing counts as missed` : !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${left} left if you want` : `${Math.ceil(due * goal / 100 - done - 1e-9)} more for a good day`;
   const summary = `
     <section class="glass card summary">
       ${picture() ? `<div class="mark">${markSvg(pct)}</div>` : ringSvg(pct, `${Math.round(pct * 100)}%`, good ? 'good' : '')}
-      <div><div class="big" data-roll>${due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${picture() && due && done !== due ? `<span data-roll>${Math.round(pct * 100)}%</span>. ` : ''}${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
+      <div><div class="big" data-roll>${off ? 'Day off' : due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${picture() && due && done !== due && !off ? `<span data-roll>${Math.round(pct * 100)}%</span>. ` : ''}${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
     </section>`;
   const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted" data-roll>${right}</span></div>${body}</section>`;
   const rows = (arr, rest, grouped) => arr.map(h => habitRow(h, s, rest, grouped)).join('');
   /* with grouping on, Due is split under its topics, in the order they come up, with untagged habits last */
   const byTopic = [...new Set(groups.due.map(h => h.topic || ''))].sort((p, q) => !p - !q);
   const grouped = S.settings.group === 'on' && groups.due.some(h => h.topic);
-  const dueSec = due ? card('Due', done === due ? 'All done' : `${left} left`, grouped
+  const dueSec = due ? card(off ? 'Only if you want to' : 'Due', done === due ? 'All done' : off ? `${halves(done)} done` : `${left} left`, grouped
     ? byTopic.map(x => `<h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}`).join('') : rows(groups.due)) : '';
   const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => reduceRow(h, s)).join('')) : '';
   const fold = (key, title, arr, rest) => arr.length ? `<section class="glass card flush">${foldRow(key, title, arr.length)}${V.open[key] ? rows(arr, rest) : ''}</section>` : '';
-  return head + dayStrip() + summary + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true);
+  const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
+  const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
+  return head + dayStrip() + summary + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + offRow;
 }
 const foldRow = (key, title, n) => `<button type="button" class="set-row fold" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}"><h2>${title}</h2><span class="muted">${n}</span><span class="chev">${ICON.right}</span></button>`;
 function reduceRow(h, s) {
@@ -514,7 +524,7 @@ function cellState(h, d, t) {
   if (done) return 'done';
   if (isHalf(h, d)) return 'half';
   if (isFlex(h)) return d > t ? 'future open' : 'open';
-  if (!scheduled(h, d)) return d > t ? 'future off' : 'off';
+  if (!scheduled(h, d) || isOff(d)) return d > t ? 'future off' : 'off';
   if (d > t) return 'future due';
   return d === t ? 'due' : 'miss';
 }
@@ -866,6 +876,7 @@ function renderSettings() {
     <section class="glass card flush"><h2 class="ch">Habits</h2>
       <div class="set-row"><span class="l">A good day<small>the share of due habits that is enough</small></span><select class="input mini" data-set="goodDay" aria-label="A good day">${[50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === st.goodDay ? 'selected' : ''}>${v}%</option>`).join('')}</select></div>
       <div class="set-row"><span class="l">Group by topic<small>puts the habits in Due under their topics</small></span>${seg('group', [['off', 'Off'], ['on', 'On']], st.group)}</div>
+      ${S.habits.length > 1 ? `<button class="set-row" data-act="order"><span class="l">Order<small>which habits come first</small></span><span class="chev">${ICON.right}</span></button>` : ''}
       ${foldRow('sbuild', 'Building', builds().length)}${V.open.sbuild ? builds().map(hrow).join('') + addRow('build', 'Add a habit to build') : ''}
       ${foldRow('scut', 'Cutting back', reduces().length)}${V.open.scut ? reduces().map(hrow).join('') + addRow('reduce', 'Add a habit to cut back on') : ''}</section>
     <section class="glass card flush"><h2 class="ch">Sleep</h2>
@@ -1194,6 +1205,59 @@ function sleepSheet(d) {
     });
   });
 }
+/* ---- days off: one day, or up to a last day ---- */
+function offSheet(d) {
+  const now = S.off[d]; let why = now || 'Ill', last = d;
+  if (now) while (S.off[addDays(last, 1)] === now) last = addDays(last, 1);
+  const was = last;
+  openSheet(`<form id="oform"><header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">Day off</h3><button class="btn primary" type="submit">Save</button></header>
+    <div class="sheet-body"><p class="night-of">${esc(fmtLong(d))}</p>
+      <div class="field"><span class="fl">Reason</span><div class="seg kind">${['Ill', 'Away', 'Resting'].map(v => `<label><input type="radio" name="why" value="${v}" ${why === v ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div></div>
+      <label class="field"><span class="fl">Last day off</span><input type="date" name="last" value="${last}" min="${d}" max="${addDays(d, 60)}" required></label>
+      <p class="hint">Nothing counts as missed on these days and streaks carry on. Anything you tick still counts.</p>
+      ${now ? `<button type="button" class="btn block" data-clear>${was > d ? 'End the days off from here' : 'Not a day off'}</button>` : ''}</div></form>`, root => {
+    const f = $('#oform', root), clear = () => { for (let x = d; x <= was; x = addDays(x, 1)) delete S.off[x]; };
+    const end = msg => { save(); closeSheet(); render(); toast(msg); };
+    f.addEventListener('click', ev => { if (ev.target.closest('[data-close]')) closeSheet(); if (ev.target.closest('[data-clear]')) { clear(); end('Back to normal'); } });
+    f.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const to = f.last.value; if (!to || to < d || to > addDays(d, 60)) return;
+      if (now) clear();
+      for (let x = d; x <= to; x = addDays(x, 1)) S.off[x] = f.why.value;
+      end(to > d ? `${dayDiff(d, to) + 1} days off` : 'Day off saved');
+    });
+  });
+}
+/* ---- the order habits are listed in: drag the handle, or use the arrows ---- */
+function orderSheet() {
+  const t = today(), part = (title, l) => l.length ? `<div class="group"><div class="gt">${title}</div><div class="olist">${l.map(h => `<div class="orow" data-id="${h.id}"><span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>${gdot(hc(h))}<span class="tx">${esc(h.name)}</span>${[[-1, 'up', 'm6 14.5 6-6 6 6'], [1, 'down', 'm6 9.5 6 6 6-6']].map(([n, w, p]) => `<button type="button" data-n="${n}" aria-label="Move ${esc(h.name)} ${w}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></button>`).join('')}</div>`).join('')}</div></div>` : '';
+  const on = l => l.filter(h => !lastDay(h) || lastDay(h) >= t);
+  openSheet(`<header class="sheet-head"><span></span><h3 id="sheet-title">Order</h3><button type="button" class="btn primary" data-close>Done</button></header>
+    <div class="sheet-body">${part('Building', on(builds()))}${part('Cutting back', on(reduces()))}</div>`, root => {
+    const keep = () => { const ids = $$('.orow', root).map(r => r.dataset.id), at = h => { const i = ids.indexOf(h.id); return i < 0 ? 1e6 : i; }; S.habits = [...S.habits].sort((p, q) => at(p) - at(q)); save(); render(); };
+    const ends = () => $$('.olist', root).forEach(l => [...l.children].forEach((r, i, a) => { r.querySelector('[data-n="-1"]').disabled = !i; r.querySelector('[data-n="1"]').disabled = i === a.length - 1; }));
+    ends();
+    root.querySelector('[data-close]').onclick = closeSheet;
+    root.querySelector('.sheet-body').onclick = ev => {
+      const b = ev.target.closest('[data-n]'); if (!b) return;
+      const r = b.closest('.orow'), up = b.dataset.n < 0, to = up ? r.previousElementSibling : r.nextElementSibling; if (!to) return;
+      up ? to.before(r) : to.after(r); ends(); keep(); buzz(8);
+      (b.disabled ? r.querySelector('button:not(:disabled)') : b)?.focus({ preventScroll: true });
+    };
+    $$('.grip', root).forEach(g => g.onpointerdown = ev => {
+      if (ev.button) return;
+      ev.preventDefault(); g.setPointerCapture(ev.pointerId);
+      const r = g.closest('.orow'), l = r.parentElement; let y0 = ev.clientY; r.classList.add('drag');
+      g.onpointermove = e => {
+        let dy = e.clientY - y0; const h = r.offsetHeight, p = r.previousElementSibling, n = r.nextElementSibling;
+        if (dy < -h / 2 && p) { l.insertBefore(p, r.nextSibling); y0 -= p.offsetHeight; dy = e.clientY - y0; buzz(4); }
+        else if (dy > h / 2 && n) { l.insertBefore(n, r); y0 += n.offsetHeight; dy = e.clientY - y0; buzz(4); }
+        r.style.transform = `translateY(${dy}px)`;
+      };
+      g.onpointerup = g.onpointercancel = () => { g.onpointermove = g.onpointerup = g.onpointercancel = null; r.classList.remove('drag'); r.style.transform = ''; ends(); keep(); };
+    });
+  });
+}
 function hourOptions(sel) {
   let o = '';
   for (let m = 240; m <= 720; m += 15) o += `<option value="${m}" ${m === sel ? 'selected' : ''}>${dur(m, true)}</option>`;
@@ -1287,6 +1351,9 @@ app.addEventListener('click', e => {
   if (act === 'view') { V[b.dataset.k] = b.dataset.v; if (b.dataset.k !== 'chart') window.scrollTo(0, 0); render(); return; }
   if (act === 'pick-day') { V.day = b.dataset.d; render(); return; }
   if (act === 'goals') return goalsSheet();
+  if (act === 'dayoff') return offSheet(b.dataset.d);
+  if (act === 'order') return orderSheet();
+  if (act === 'round-up') return go('insights');
   if (act === 'month') { const d = parse(V.month); d.setMonth(d.getMonth() + +b.dataset.n); V.month = monthStart(ymd(d)); render(); return; }
   if (act === 'week') { const n = addDays(V.week, 7 * +b.dataset.n); if (n <= today()) { V.week = n; render(); } return; }
   if (act === 'goto-week') { V.week = b.dataset.week; V.sleep_ = 'week'; window.scrollTo(0, 0); render(); return; }
@@ -1317,7 +1384,7 @@ app.addEventListener('change', e => {
   if (k) { S.settings[k] = ['margin', 'marginHours', 'goodDay'].includes(k) ? +e.target.value : e.target.value; save(); applyLook(); render(); return; }
   if (e.target.id === 'import-file') importData(e.target.files[0]);
 });
-window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'settings'].includes(t) && t !== V.tab) go(t); });
+window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'insights', 'settings'].includes(t) && t !== V.tab) go(t); });
 /* a new day while the app sits open */
 let lastSeen = today();
 document.addEventListener('visibilitychange', () => {
@@ -1385,7 +1452,7 @@ function loadSample() {
         continue;
       }
       let p = 0;
-      if (!isFlex(h)) p = scheduled(h, d) ? 0.78 : 0.03;
+      if (!isFlex(h)) p = scheduled(h, d) ? (h.name === 'Drink 2 litres of water' ? 0.98 : dow(d) === 5 ? 0.45 : 0.8) : 0.03;
       else p = h.freq.type === 'weekly' ? 0.45 : 0.08;
       if (rnd() < p) (checks[d] || (checks[d] = [])).push(h.id);
     }
@@ -1400,7 +1467,7 @@ function loadSample() {
     const bOff = good ? 6 : Math.round((rnd() - 0.45) * 50), wOff = good ? -4 : Math.round((rnd() - 0.5) * 36);
     const aBed = tstr(tmin(tBed) + bOff), aWake = tstr(tmin(tWake) + wOff);
     const inBed = (tmin(aWake) - tmin(aBed) + 1440) % 1440;
-    const asleep = good ? (wk ? 545 : 482) : Math.round(inBed * (0.9 + rnd() * 0.1));
+    const asleep = good ? (wk ? 545 : 482) : Math.round(inBed * (0.88 + rnd() * 0.05)) + (checks[addDays(d, -1)]?.includes(habits[3].id) ? 24 : 0) - (counts[addDays(d, -1)]?.[habits[7].id] ? 20 : 0);   // sleeps longer after a run, less after scrolling
     const score = clamp(Math.round(52 + (asleep - 380) / 4 - Math.max(0, bOff) / 4 + rnd() * 14), 35, 98);
     sleep[d] = { score, tBed, tWake, aBed, aWake, asleep, gHours: wk ? 540 : 480, tags: good ? ['Exercise'] : ['Late revision', 'Phone in bed', 'Caffeine', 'Stress'].filter((x, k) => rnd() < (score < 72 ? 0.5 : 0.12) - k * 0.05), note: '' };
   }
@@ -1478,6 +1545,6 @@ function afterRender() {
 
 /* ================= start ================= */
 applyLook();
-{ const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'settings'].includes(t)) V.tab = t; }
+{ const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'insights', 'settings'].includes(t)) V.tab = t; }
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

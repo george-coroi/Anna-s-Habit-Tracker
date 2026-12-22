@@ -407,7 +407,7 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 /* ---------- tab bar: floating glass, the chosen tab a brighter capsule ---------- */
 .tabbar {
   position: fixed; z-index: 20; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-  width: min(400px, calc(100% - 28px)); display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: 29px;
+  width: min(400px, calc(100% - 28px)); display: grid; grid-template-columns: repeat(5, 1fr); padding: 5px; border-radius: 29px;
   --fx: blur(22px) saturate(140%); --tint: var(--bar); --tint-2: var(--bar);   /* denser: cards scroll under this one */
 }
 .tab {
@@ -418,11 +418,25 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 .tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tab:active { transform: scale(0.92); }
 .tab[aria-current="page"] { color: var(--accent-text); font-weight: 600; }
+:root[data-theme="dark"] .tab[aria-current="page"] { color: color-mix(in srgb, var(--accent-text) 80%, #fff); }
 .tab-thumb {
-  position: absolute; z-index: 0; top: 5px; left: 5px; height: 48px; width: calc((100% - 10px) / 4); border-radius: 24px;
+  position: absolute; z-index: 0; top: 5px; left: 5px; height: 48px; width: calc((100% - 10px) / 5); border-radius: 24px;
   background: var(--thumb); box-shadow: var(--thumb-shadow); transform: translateX(calc(var(--i, 0) * 100%));
   transition: transform 0.5s var(--spring);
 }
+
+/* ---------- Insights, days off, order ---------- */
+.foot { margin: 0; padding: 2px 14px 13px; } .set-row + .foot { padding-top: 8px; }
+.chart.pad { padding: 0 14px 6px; } .foot + .set-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--sep); }
+.tip { margin: 6px 14px 14px; padding: 10px 12px; border-radius: 14px; background: var(--fill); font-size: calc(13.5px * var(--type)); line-height: calc(18.5px * var(--type)); }
+.tip p { margin: 2px 0 0; }
+.wk [data-off] svg { opacity: 0.4; } .wk [data-off] i { background: none; border: 2px dashed var(--text-2); }
+.orow { display: flex; align-items: center; gap: 9px; min-height: 46px; background: transparent; border-radius: 12px; }
+.orow .tx { flex: 1; min-width: 0; font-weight: 600; font-size: calc(14.5px * var(--type)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orow .grip { display: grid; place-items: center; width: 36px; height: 44px; margin-left: -4px; cursor: grab; touch-action: none; color: var(--text-2); }
+.orow button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); } .orow button:disabled { opacity: 0.25; }
+.orow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.orow.drag { position: relative; z-index: 2; background: var(--field); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); }
 
 /* ---------- Today ---------- */
 .summary { display: flex; align-items: center; gap: 14px; }

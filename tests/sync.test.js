@@ -34,9 +34,10 @@ const fake = () => {
   await two.signIn(); eq('an empty second device gets the account copy', await two.names(), ['A']);
   await two.add('B'); await two.settle(); await one.settle();
   eq('a change on one device reaches the other', await one.names(), ['A', 'B']);
-  down = true; await one.add('C'); await one.settle(); down = false; await two.add('D'); await two.settle();
+  down = true; await one.add('C'); await one.evaluate(() => { S.off['2026-01-01'] = 'Ill'; S.habits.reverse(); save(); }); await two.evaluate(() => { S.off['2026-01-02'] = 'Away'; }); await one.settle(); down = false; await two.add('D'); await two.settle();
   eq('no signal: kept on the device, not in the account', [await one.names(), inCloud()], [['A', 'B', 'C'], ['A', 'B', 'D']]);
   await one.settle(); eq('back online: changes on both sides are both kept', [await one.names(), inCloud()], [['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D']]);
+  eq('days off from both sides are kept, and the order set last', await one.evaluate(() => [S.off, S.habits.map(h => h.name).join('')]), [{ '2026-01-02': 'Away', '2026-01-01': 'Ill' }, 'CBAD']);
   const three = await device(); await three.add('E'); await three.signIn();
   eq('signing in with data on both sides combines them', [await three.names(), inCloud()], [['A', 'B', 'C', 'D', 'E'], ['A', 'B', 'C', 'D', 'E']]);
   const four = await device(); await four.add('X'); four.answer = false; await four.signIn();

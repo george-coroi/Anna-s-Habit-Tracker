@@ -16,6 +16,7 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 | **Today** | Habits to build, ticked off each day, and habits to cut back on, with two buttons: Didn't and Did it. The week along the top shows how each day went: swipe it and tap a day to fill it in. Tap a habit's name for its last four weeks, streak and totals. |
 | **Month** | **Summary**: all goals together, then habits, cutting back and sleep on their own. **Table**: a row for each habit and each sleep goal, a mark for every day. |
 | **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. Three views: **Last night**, **Week** and **Trends**. The Log button also takes naps and a plan for tonight. |
+| **Insights** | What the ticks and nights say side by side: a weekly round-up, habits and sleep together, weekdays and weekends, and a goal check-in. |
 | **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
 
 ### Habits to build
@@ -42,9 +43,15 @@ These are things you want to do less, such as scrolling late at night or snackin
 - whether it is **reducing**, **increasing** or **holding steady**, comparing the last four weeks with the four before
 - the days without it since the last time
 
+### Days off
+
+At the bottom of Today, mark a day, or up to 60 days in a row, as ill, away or resting. Nothing counts as missed on a day off and streaks carry on. Weekly and monthly targets shrink to fit. Anything you still tick counts.
+
 ### Topics
 
 Any habit can have a topic, such as Exercise, Mental or one you type in. Settings > Group by topic puts the habits in Due under their topics.
+
+Settings > Order sets which habits come first: drag the handle, or use the arrows.
 
 ### Sleep
 
@@ -66,8 +73,15 @@ Each night can be tagged with what affected it, such as Late revision, Caffeine 
 
 Settings has two separate limits for what counts. A bedtime or wake time is on time within 15 minutes of the plan or goal (or 5, 10 or 30). Hours asleep count when they are no more than 15 minutes under the goal (or anything from none to 1 h 30 min).
 
+### Insights
+
+- **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. Today links to it on Sundays.
+- **Habits and sleep**: the nights after you did something against the nights after you didn't, over 90 days. Weekend nights are compared with weekend nights. A habit is listed only with at least six nights on each side and a gap bigger than chance would usually make. It shows what happened together, not what caused it.
+- **Weekdays and weekends**: the share of habits done on each day of the week, and how much your sleep times shift at the weekend.
+- **Goal check-in**: after four weeks, points out goals hit nearly every time, which could be harder, and goals mostly missed, which could be easier.
+
 <p align="center">
-  <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, the month summary, and last night's sleep" width="100%">
+  <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, Insights with the weekly round-up, and last night's sleep" width="100%">
 </p>
 <p align="center">
   <img src="docs/screen-cut.jpg" alt="Cutting back: weekly totals with a Reducing badge, and the last four weeks" width="32%">
@@ -87,7 +101,7 @@ To try it with made-up data first: Settings > Load sample data.
 
 ## The look
 
-The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and thirteen picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a flower gains its petals (Wildflower meadow, also in Lavender and in Peach and coral), the moon waxes from new to full (Moon phases), ridges stack up in front of the moon (Moonlit hills), a pine grows a layer at a time (Pines in mist), blue eggs fill a nest (Bluebell wood), a toadstool grows up (Misty clearing), the sun rises behind a peak (Mountain sunrise), a bright star goes once round the sky (Star trails), fireflies gather and light up a toadstool (Fireflies and toadstools), or the evening sky changes colour over the water (Fireflies by the lake). Every tick changes the picture, however many habits there are, and only a finished day looks finished. All text was measured on every screen in all thirty-six looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
+The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and thirteen picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a flower gains its petals (Wildflower meadow, also in Lavender and in Peach and coral), the moon waxes from new to full (Moon phases), ridges stack up in front of the moon (Moonlit hills), a pine grows a layer at a time (Pines in mist), blue eggs fill a nest (Bluebell wood), a toadstool grows up (Misty clearing), the sun rises behind a peak (Mountain sunrise), a rose star goes once round the sky (Star trails), a toadstool grows up in the dark as fireflies gather (Fireflies and toadstools), or the evening sky changes colour over the water (Fireflies by the lake). Every tick changes the picture, however many habits there are, and only a finished day looks finished. All text was measured on every screen in all thirty-six looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
 
 Small things follow Apple's own apps: text grows a little with the iPhone's text size setting, every button can be tapped across 44 points (days in the month table are narrower, to fit), numbers roll when they change, and ticks give a small tap you can feel where Safari allows it.
 
@@ -119,7 +133,8 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | --- | --- |
 | `index.html` | the page |
 | `styles.css` | the Liquid Glass look: colours, glass, type and layout |
-| `app.js` | everything else: habits, sleep, the month table, analytics and storage |
+| `app.js` | everything else: habits, sleep, the month table and storage |
+| `insights.js` | the Insights tab and the sums behind it |
 | `themes.js` | the picture themes: their scenes and progress pictures |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |
 | `sw.js` | the offline cache |

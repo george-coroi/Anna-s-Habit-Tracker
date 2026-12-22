@@ -61,9 +61,40 @@ const path = require('path');
     eq('partly done keeps a streak going without adding to it', streak(p), 3);
     toggle(p, addDays(t, -1)); eq('a tap makes a partly done day done', [isDone(p, addDays(t, -1)), isHalf(p, addDays(t, -1)), S.half], [true, false, {}]);
     S.checks = {}; setAmount(w, t, 0.5); eq('half counts towards a weekly target', [standing(w, t).got, halves(1.5), halves(0.5), halves(2)], [0.5, '1½', '½', '2']);
+    // days off: nothing missed, streaks kept, anything done still counts
+    const o = { ...p, id: 'o', start: addDays(t, -9) }, f = { ...o, id: 'f', start: addDays(t, -40), freq: { type: 'weekly', n: 2 } };
+    S.habits = [o, f]; S.checks = {}; S.half = {}; S.off = {};
+    for (let i = 0; i < 10; i++) if (i !== 3 && i !== 4) S.checks[addDays(t, -i)] = ['o'];
+    eq('two missed days break a streak', [streak(o), score(o, o.start, t).den], [3, 10]);
+    S.off = { [addDays(t, -3)]: 'Ill', [addDays(t, -4)]: 'Ill' };
+    eq('two days off do not', [streak(o), score(o, o.start, t).den, score(o, o.start, t).pct], [8, 8, 1]);
+    eq('a day off is not a missed day', [cellState(o, addDays(t, -3), t), dayShare(addDays(t, -3))], ['off', null]);
+    S.checks[addDays(t, -3)] = ['o']; eq('something done on a day off counts', [streak(o), score(o, o.start, t).den], [9, 9]);
+    const wk = weekStart(t); S.checks = {}; S.off = {};
+    for (const n of [-21, -20, -7, -6]) S.checks[addDays(wk, n)] = ['f'];
+    eq('a missed week ends a weekly streak', streak(f), 1);
+    S.off = { [addDays(wk, -10)]: 'Away' }; eq('a week with a day off in it does not', streak(f), 2);
+    S.off = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(i => [addDays(wk, i - 14), 'Away'])); eq('a whole week off has nothing to score', score(f, addDays(wk, -14), addDays(wk, -8)), null);
+    eq('an old save gets the days off', adopt({ v: 1, yn: 1 }).off, {});
+    // insights
+    eq('a gap needs six on each side', gap([1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]), null);
+    eq('a steady gap is clear and a noisy one is not', [gap([60, 62, 61, 59, 60, 61], [50, 51, 49, 50, 52, 50]).clear, gap([20, 90, 40, 70, 10, 95], [30, 80, 15, 88, 42, 60]).clear], [true, false]);
+    S.off = {}; S.checks = {}; S.counts = {}; S.sleep = {}; S.habits = [{ ...o, start: addDays(t, -60) }];
+    for (let i = 1; i <= 40; i++) { const d = addDays(t, -i), on = i % 3 === 0; if (on) S.checks[d] = ['o']; S.sleep[addDays(d, 1)] = { score: 70, asleep: 420 + (weekendNight(addDays(d, 1)) ? 60 : 0) + (on ? 30 : 0) + i % 2 }; }
+    const lk = sleepLinks()[0]; eq('sleep is compared on the night after the habit', [lk.on, lk.off, lk.asleep.clear, Math.abs(lk.asleep.d - 30) < 4], [13, 27, true, true]);
+    S.sleep = {}; S.checks = {};
+    const daily = { ...o, id: 'dd', name: 'Daily', start: addDays(t, -60) }, hard = { ...daily, id: 'hh', name: 'Hard' }, fresh1 = { ...daily, id: 'nn', start: addDays(t, -5) };
+    S.habits = [daily, hard, fresh1]; for (let i = 0; i <= 60; i++) S.checks[addDays(t, -i)] = i % 4 === 0 ? ['dd', 'hh'] : ['dd'];
+    eq('check-in: easy goes up, hard goes down, new is left alone', checkIns().list.map(x => [x.h.id, x.up]), [['dd', true], ['hh', false]]);
+    eq('check-in suggests what was managed', /Try 2 times a week/.test(checkIns().list[1].tip), true);
+    S.habits = [daily, hard]; const ru = roundup(addDays(wk, -7)); eq('round-up picks the best and the one that slipped', [ru.best.h.id, ru.slip.h.id], ['dd', 'hh']);
+    S.habits = [daily]; S.checks = {}; for (let i = 1; i < 84; i++) { const d = addDays(t, -i); if (dow(d) !== 4) S.checks[d] = ['dd']; }
+    eq('the hardest weekday is found', [hardDay(daily, addDays(t, -1)), weekdayStats().days[4].p, weekdayStats().days[0].p], [4, 0, 1]);
     loadSample(); V.tab = 'today'; const pairs = [];
     for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); pairs.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }
     eq('the day strip and the card under it show the same share', pairs.map(p => p[0]), pairs.map(p => p[1]));
+    V.day = today(); V.strip = null; render(); const end = $('#strip').scrollLeft;
+    eq('the day strip stays put when another day is opened', [end > 0, ...[1, 2, 3, 4, 5].map(n => { V.day = addDays(today(), -n); render(); return $('#strip').scrollLeft - end; })], [true, 0, 0, 0, 0, 0]);
     // every picture theme has colours, a scene and a picture for each step, in light and dark
     eq('picture themes draw at every step', SCENES.filter(([k]) => [false, true].some(d => /NaN|undefined/.test(PICTURES[k].scene(d) + [0, .1, .25, .5, .75, .9, 1].map(p => PICTURES[k].mark(p, d)).join('')))), []);
     eq('every tick changes the picture, with up to 30 habits', SCENES.filter(([k]) => [5, 8, 12, 20, 30].some(n => new Set(Array.from({ length: n + 1 }, (_, i) => PICTURES[k].mark(i / n, true))).size <= n)), []);

@@ -27,13 +27,13 @@ if (window.FIREBASE_CONFIG) window.Cloud = (() => {
   /* both sides changed: keep everything from both. Where they disagree on one thing, `b` wins.
      ponytail: something deleted on one device while the other was changed offline comes back; add tombstones if that bites */
   function merge(a, b) {
-    const byId = (x, y) => [...new Map([...x, ...y].map(i => [i.id, i])).values()];
+    const byId = (x, y) => [...y, ...x.filter(i => !y.some(j => j.id === i.id))];   // in the order `b` has them
     const checks = { ...a.checks }, half = {}, counts = { ...a.counts };
     for (const d in b.checks) checks[d] = [...new Set([...(checks[d] || []), ...b.checks[d]])];
     // done beats partly done
     for (const d of new Set([...Object.keys(a.half || {}), ...Object.keys(b.half || {})])) { const l = [...new Set([...(a.half?.[d] || []), ...(b.half?.[d] || [])])].filter(x => !checks[d]?.includes(x)); if (l.length) half[d] = l; }
     for (const d in b.counts) counts[d] = { ...counts[d], ...b.counts[d] };
-    return adopt({ ...a, ...b, habits: byId(a.habits, b.habits), naps: byId(a.naps, b.naps), checks, half, counts, sleep: { ...a.sleep, ...b.sleep }, plans: { ...a.plans, ...b.plans } });
+    return adopt({ ...a, ...b, habits: byId(a.habits, b.habits), naps: byId(a.naps, b.naps), checks, half, counts, sleep: { ...a.sleep, ...b.sleep }, plans: { ...a.plans, ...b.plans }, off: { ...a.off, ...b.off } });
   }
   function take(s) { S = s; store(); applyLook(); render(); }
 
