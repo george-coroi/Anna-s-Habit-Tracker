@@ -32,8 +32,10 @@ function focusStat(x, a) {
   }[x.t]();
   const heading = over || days.length < 4 ? null : Math.round(done / days.length * dim(a));
   const state = x.t === 'cut' ? (done <= n ? 2 : done <= n * 1.3 + 1 ? 1 : 0) : done >= n ? 2 : done >= n * 0.7 ? 1 : 0;
-  return { name, done, n, colour, end: heading, over, state, fig: x.t === 'cut' ? `${done}, limit ${n}` : `${halves(done)} of ${n}` };
+  return { name, done, n, colour, end: heading, over, state, fig: x.t === 'cut' ? `${done}, limit ${n}` : h ? `${much(h, done)} of ${much(h, n)}` : `${halves(done)} of ${n}` };
 }
+/* a focus's target in words: 20 days, or 40h for a habit with a weekly total */
+const aimOf = x => { const h = x.t === 'habit' && S.habits.find(y => y.id === x.h); return h && h.freq.total ? much(h, x.n) : `${x.n} ${unitOf(x)}`; };
 const MET = ['Not yet', 'Nearly', 'Met'];
 const unitOf = x => ({ habit: 'times', cut: 'days at most', topic: 'days', bed: 'nights', hours: 'nights', kind: 'days' })[x.t] || '';
 /* the flag on a habit in Today: its own focus, or its topic's */
@@ -46,7 +48,7 @@ const stateDot = k => k == null ? '' : `<i class="met m${k}" aria-hidden="true">
 /* the month's focuses in Month, Summary, with the way in to the review */
 function focusRows(a) {
   const t = today(), l = focusList(a).map(x => ({ x, s: focusStat(x, a) })).filter(y => y.s), now = a === monthStart(t), over = monthEnd(a) <= t, chev = `<span class="chev">${ICON.right}</span>`;
-  const rows = l.map(({ x, s }) => `<div class="set-row">${over && !s.own ? stateDot(s.state) : FLAG}<span class="l grow">${esc(s.name)}${x.t === 'own' ? '' : `<small>${over ? MET[s.state] : x.t === 'cut' ? `${x.n} days at most` : `goal ${x.n} ${unitOf(x)}`}</small>`}</span><b class="val">${esc(s.fig)}</b></div>`).join('');
+  const rows = l.map(({ x, s }) => `<div class="set-row">${over && !s.own ? stateDot(s.state) : FLAG}<span class="l grow">${esc(s.name)}${x.t === 'own' ? '' : `<small>${over ? MET[s.state] : x.t === 'cut' ? `${x.n} days at most` : `goal ${aimOf(x)}`}</small>`}</span><b class="val">${esc(s.fig)}</b></div>`).join('');
   const choose = now ? `<button type="button" class="set-row" data-act="focuses" data-m="${monthKey(a)}"><span class="l">${l.length ? 'Change the focuses' : `Choose focuses for ${monthName(a)}`}<small>${l.length ? 'up to three' : 'up to three things that matter most this month'}</small></span>${chev}</button>` : '';
   const review = over && a >= monthStart(firstDay()) ? `<button type="button" class="set-row" data-act="review" data-m="${monthKey(a)}"><span class="l">Review of ${monthName(a)}<small>four short steps</small></span>${chev}</button>` : '';
   return rows || choose || review ? `<section class="glass card flush">${cardTop(`${monthName(a)}’s focuses`)}${rows}${choose}${review}</section>` : '';
@@ -95,13 +97,18 @@ const dayNames = l => { const n = [...l].sort((a, b) => a - b).map(i => DOW[i]);
 function ideasFor(a) {
   const t = today(), b = monthEnd(a) < t ? monthEnd(a) : t, days = monthDays(a).filter(d => d <= b && !isOff(d) && !(touched()[d] && HARD.includes(typeOf(touched()[d].x)))), m = nextMonth(a), busy = strain(m, monthEnd(m)), out = [], seen = new Set(focusList(m).map(focusKey));
   const back = [], inM = `in ${monthName(a)}`; for (let d = b, i = 0; i < 56; i++, d = addDays(d, -1)) if (d < t && !isOff(d) && !(touched()[d] && HARD.includes(typeOf(touched()[d].x)))) back.push(d);
-  const rate = weekdayStats().days.map(x => x.n >= 3 ? x.p : 0), habit = (h, title, why, freq) => out.push({ id: `${h.id}-${JSON.stringify(freq)}`, title, why, h, freq });
+  const rate = weekdayStats().days.map(x => x.n >= 3 ? x.p : 0), habit = (h, title, why, freq) => { if (h.freq.time) freq = { ...freq, time: h.freq.time }; out.push({ id: `${h.id}-${JSON.stringify(freq)}`, title, why, h, freq }); };
   if (days.length >= 10) for (const h of builds()) {
     if (!active(h, t) || h.start > a || h.was?.some(w => w.to >= addDays(a, 7))) continue;   // changed lately: give it a month first
     const f = h.freq, n = h.name;
     if (f.type === 'weekly') {
       const wk = []; for (let [p, r] = period(h, a); r <= b; [p, r] = period(h, addDays(r, 1))) if (p >= a && !offIn(p, r)) wk.push(countIn(h, p, r)); if (wk.length < 3) continue;
-      const hit = wk.filter(x => x >= f.n).length, times = k => k === 1 ? 'once a week' : `${k} times a week`;
+      const hit = wk.filter(x => x >= f.n - 1e-6).length, times = k => k === 1 ? 'once a week' : `${k} times a week`;
+      if (f.total) {   // a weekly total moves by the hour
+        const to = hit === wk.length && !busy.n ? f.total + 60 : hit <= 1 ? Math.max(60, Math.round(avg(wk) * f.total / 7 / 60) * 60) : 0;
+        if (to && to !== f.total && (to > f.total) === (hit === wk.length)) habit(h, `${n} ${dur(to)} a week`, `${dur(f.total)} was met in ${hit} of ${wk.length} weeks`, { type: 'weekly', n: 7, total: to });
+        continue;
+      }
       if (hit === wk.length && f.n < 6 && !busy.n) habit(h, `${n} ${times(f.n + 1)}`, `hit in all ${wk.length} full weeks`, { type: 'weekly', n: f.n + 1 });
       else if (f.n > 1 && hit <= 1) { const k = clamp(Math.round(avg(wk)), 1, f.n - 1); habit(h, `${n} ${times(k)}`, `${times(f.n)} was hit in ${hit} of ${wk.length} weeks`, { type: 'weekly', n: k }); }
       continue;
@@ -140,7 +147,7 @@ const focusKey = x => [x.t, x.h, x.topic, x.t === 'bed' ? x.at : '', x.k, x.name
 function reviewDue() {
   const t = today(), a = t === monthEnd(t) ? monthStart(t) : Number(t.slice(8)) <= 10 ? lastMonth(monthStart(t)) : null;
   if (!a || S.focus[monthKey(a)]?.seen) return null;
-  return monthDays(a).filter(d => S.checks[d] || S.sleep[d] || S.none[d]).length >= 10 ? a : null;
+  return monthDays(a).filter(d => filledIn(d) || S.sleep[d]).length >= 10 ? a : null;
 }
 const reviewRow = () => { const a = reviewDue(); return a ? `<section class="glass card flush"><button type="button" class="set-row" data-act="review" data-m="${monthKey(a)}">${FLAG}<span class="l grow">${monthName(a)} review<small>four short steps, then ${monthName(nextMonth(a))}’s focuses</small></span><span class="chev">${ICON.right}</span></button></section>` : ''; };
 const FELT = [['easy', 'Easy'], ['right', 'About right'], ['much', 'Too much']], DO = [['keep', 'Keep it'], ['harder', 'Harder'], ['easier', 'Easier'], ['stop', 'Leave it']];
@@ -154,7 +161,7 @@ function reviewSheet(key) {
   const check = () => had.map(x => { const s = focusStat(x, a), f = felt[x.id], w = todo[x.id]; return `<div class="group"><div class="focus-top">${s.own ? '' : stateDot(s.state)}<b>${esc(s.name)}</b><span>${s.own ? '' : `${esc(s.fig)}, ${MET[s.state].toLowerCase()}`}</span></div>
       ${s.own ? `<div class="seg kind">${[2, 1, 0].map(v => `<button type="button" data-met="${x.id}" data-v="${v}" aria-pressed="${s.state === v}">${MET[v]}</button>`).join('')}</div>` : ''}
       <span class="fl">How did it feel?</span><div class="seg kind">${FELT.map(([v, l]) => `<button type="button" data-felt="${x.id}" data-v="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>
-      ${f ? `<span class="fl">For ${monthName(m)}</span><div class="seg kind">${DO.filter(([v]) => !s.own || v === 'keep' || v === 'stop').map(([v, l]) => `<button type="button" data-todo="${x.id}" data-v="${v}" aria-pressed="${w === v}">${l}</button>`).join('')}</div>${w && w !== 'stop' && !s.own ? `<p class="hint">${shift(x, w, m)} ${unitOf(x)}</p>` : ''}` : ''}</div>`; }).join('');
+      ${f ? `<span class="fl">For ${monthName(m)}</span><div class="seg kind">${DO.filter(([v]) => !s.own || v === 'keep' || v === 'stop').map(([v, l]) => `<button type="button" data-todo="${x.id}" data-v="${v}" aria-pressed="${w === v}">${l}</button>`).join('')}</div>${w && w !== 'stop' && !s.own ? `<p class="hint">${aimOf({ ...x, n: shift(x, w, m) })}</p>` : ''}` : ''}</div>`; }).join('');
   const think = () => `${ideas.busy.n ? `<p class="hint" style="margin:0 4px 12px">${esc(ideas.busy.name)} ${ideas.busy.n > 20 ? 'affects most of' : `affects ${plural(ideas.busy.n, 'day')} of`} ${monthName(m)}, so nothing here gets harder.</p>` : ''}${ideas.list.length ? `<div class="group list">${ideas.list.map((x, i) => `<div class="set-row"><span class="l grow">${esc(x.title)}<small>${esc(x.why)}</small></span><button type="button" class="btn sm" data-idea="${i}" aria-pressed="${!!added[x.id]}">${added[x.id] ? 'Added' : 'Add'}</button></div>`).join('')}</div>` : `<p class="hint">${ideas.few ? 'Too much of the month was affected by something else to suggest changes.' : 'Nothing to change. Your goals look about right.'}</p>`}<p class="hint">Adding one to a habit changes its days from today. The days before keep their old goal.</p>`;
   const STEPS = had.length ? [[`${monthName(a)}’s focuses`, check], ['Looking back', () => well() + better()], ['Ideas', think], [`Focuses for ${monthName(m)}`, pick]] : [['What went well', () => well()], ['What could be better', () => better()], ['Ideas', think], [`Focuses for ${monthName(m)}`, pick]];
   function pick() { return focusEditor(list, m); }
@@ -190,7 +197,7 @@ function reviewSheet(key) {
 /* the chosen focuses with their targets, then what else there is to choose from. Shared by the review and Month */
 function focusEditor(list, m) {
   const has = x => list.some(y => focusKey(y) === focusKey(x)), g = S.settings, all = focusChoices(m).filter(x => !has(x)), show = V.open.fmore ? all : all.slice(0, 8), name = x => x.t === 'bed' ? `Asleep by ${x.at}` : x.t === 'hours' ? `${dur(g.goalHours)} asleep` : x.t === 'cut' ? `Less ${S.habits.find(h => h.id === x.h).name}` : x.h ? S.habits.find(h => h.id === x.h).name : x.topic ? `${x.topic} (topic)` : x.k || x.name;
-  return `${list.length ? `<div class="group list">${list.map((x, i) => `<div class="set-row focus-row"><span class="l grow">${esc(name(x))}<small>${x.t === 'own' ? 'you say whether it was met' : `${x.n} ${unitOf(x)}`}</small></span>${x.t === 'own' ? '' : `<span class="stepper"><button type="button" data-n="${i}" data-by="-1" aria-label="Fewer">−</button><button type="button" data-n="${i}" data-by="1" aria-label="More">+</button></span>`}<button type="button" class="ibtn x" data-drop="${i}" aria-label="Take off ${esc(name(x))}">${ICON.cross}</button></div>`).join('')}</div>` : `<p class="hint" style="margin:0 4px 12px">Up to three things that matter most in ${monthName(m)}. One is enough.</p>`}
+  return `${list.length ? `<div class="group list">${list.map((x, i) => `<div class="set-row focus-row"><span class="l grow">${esc(name(x))}<small>${x.t === 'own' ? 'you say whether it was met' : aimOf(x)}</small></span>${x.t === 'own' ? '' : `<span class="stepper"><button type="button" data-n="${i}" data-by="-1" aria-label="Fewer">−</button><button type="button" data-n="${i}" data-by="1" aria-label="More">+</button></span>`}<button type="button" class="ibtn x" data-drop="${i}" aria-label="Take off ${esc(name(x))}">${ICON.cross}</button></div>`).join('')}</div>` : `<p class="hint" style="margin:0 4px 12px">Up to three things that matter most in ${monthName(m)}. One is enough.</p>`}
     ${list.length < 3 ? `<div class="pickset"><span class="fl">Choose from</span><div class="tags pick">${show.map(x => `<button type="button" data-pickf="${esc(focusKey(x))}">${esc(name(x))}</button>`).join('')}${all.length > show.length ? '<button type="button" class="more" data-moref>More</button>' : ''}</div><div class="tag-add"><input type="text" data-own maxlength="40" placeholder="Something else, in your own words" aria-label="Something else, in your own words" enterkeyhint="done"><button type="button" class="btn" data-addown>Add</button></div></div>` : '<p class="hint">That is three. Fewer focuses are easier to keep.</p>'}`;
 }
 const focusChoices = m => [...builds().filter(h => active(h, today())).map(h => ({ t: 'habit', h: h.id, n: goalFor(h, m) })), { t: 'bed', at: S.settings.goalBed, n: Math.round(dim(m) / 2) }, { t: 'hours', n: Math.round(dim(m) / 2) }, ...allTopics().filter(t => builds().some(h => h.topic === t && active(h, today()))).map(t => ({ t: 'topic', topic: t, n: 8 })), ...reduces().filter(h => active(h, today())).map(h => ({ t: 'cut', h: h.id, n: 8 })), ...['Rest day', 'Friends', 'Time alone', 'Outdoors', 'Creative'].map(k => ({ t: 'kind', k, n: 4 }))];

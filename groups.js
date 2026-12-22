@@ -4,7 +4,7 @@ const MANY = 21;   // there are always a lot of these to compare, so each one ha
 const enoughOf = (l, n = 6) => Math.min(l.filter(x => x.on).length, l.filter(x => !x.on).length) >= n;
 const points = x => `${Math.abs(Math.round(x * 100))} points`;
 /* weeks before the app was in use, or left blank, would read as weeks with nothing done */
-const inUse = (a, b, share = 0.5) => { let n = 0, all = 0; for (let d = a; d <= b; d = addDays(d, 1)) { all++; n += !!(S.checks[d] || S.half[d] || S.none[d] || isOff(d)); } return n / all >= share; };
+const inUse = (a, b, share = 0.5) => { let n = 0, all = 0; for (let d = a; d <= b; d = addDays(d, 1)) { all++; n += !!(filledIn(d) || isOff(d)); } return n / all >= share; };
 
 /* ================= topics ================= */
 const TOPIC_COLOURS = [0, 5, 1, 7, 3, 6, 4, 2];
@@ -88,12 +88,12 @@ const topicWeeks = () => once('topicWeeks', () => {
   const ws = weekStart(today()), l = topics().filter(x => x.hs.some(h => h.freq.type !== 'monthly')), all = builds().filter(h => h.freq.type !== 'monthly' && active(h, today()));
   if (l.length < 2) return { topics: l.length, weeks: 0 };
   const weeks = Array.from({ length: 26 }, (_, i) => addDays(ws, -7 * (i + 1))).map(a => ({ a, b: addDays(a, 6) }));
-  const rank = x => weeks.map(w => ({ w, r: topicTotal(all.filter(h => !x.hs.includes(h)), w.a, w.b), of: topicTotal(x.hs, w.a, w.b), n: sum(x.hs.map(h => countIn(h, w.a, w.b))) })).filter(y => y.r?.den >= 3 && y.r.p > 0 && y.of).sort((p, r) => r.r.p - p.r.p);
+  const rank = x => weeks.map(w => ({ w, r: topicTotal(all.filter(h => !x.hs.includes(h)), w.a, w.b), of: topicTotal(x.hs, w.a, w.b), n: sum(x.hs.map(h => timesIn(h, w.a, w.b))) })).filter(y => y.r?.den >= 3 && y.r.p > 0 && y.of).sort((p, r) => r.r.p - p.r.p);
   const rows = l.map(x => ({ x, w: rank(x) })), n = Math.min(...rows.map(r => r.w.length));
   if (n < 9) return { topics: l.length, weeks: n };
   const top = clamp(Math.round(n / 3), 4, 6), many = Math.max(7, l.length);
   return { topics: l.length, weeks: n, top,
-    mix: rows.map(({ x, w }) => { const c = compare(w.map((y, i) => ({ on: i < top, y: y.n, k: 0 })), { many, min: 4, least: 0.5 }); return { t: x.t, c, last: sum(x.hs.map(h => countIn(h, addDays(ws, -7), addDays(ws, -1)))) }; }).filter(y => y.c).sort((p, r) => r.c.on - p.c.on),
+    mix: rows.map(({ x, w }) => { const c = compare(w.map((y, i) => ({ on: i < top, y: y.n, k: 0 })), { many, min: 4, least: 0.5 }); return { t: x.t, c, last: sum(x.hs.map(h => timesIn(h, addDays(ws, -7), addDays(ws, -1)))) }; }).filter(y => y.c).sort((p, r) => r.c.on - p.c.on),
     slip: rows.map(({ x, w }) => ({ t: x.t, c: compare(w.map((y, i) => ({ on: i >= w.length - top, y: y.of.p, k: 0 })), { many, min: 4, share: true }) })).filter(y => y.c).sort((p, r) => p.c.d - r.c.d) };
 });
 
@@ -245,9 +245,9 @@ const dayKinds = () => once('dayKinds', () => {
 /* ---- one set of days against another: habits, hours, score and bedtime ---- */
 function sides(days, test, min = 7) {
   const put = (f, o) => compare(days.map(d => ({ on: test(d), y: f(d), k: 0 })).filter(x => x.y != null), { many: 4, min, ...o }), e = d => S.sleep[d];
-  return { habits: put(d => d < today() && (S.checks[d] || S.half[d] || S.none[d]) ? dayShare(d) : null, { share: true, least: 0.08 }), asleep: put(d => e(d)?.asleep, { least: 5 }), score: put(d => e(d)?.score, { least: 2 }), bed: put(d => e(d)?.aBed ? nightMin(e(d).aBed) : null, { least: 5 }) };
+  return { habits: put(d => d < today() && filledIn(d) ? dayShare(d) : null, { share: true, least: 0.08 }), asleep: put(d => e(d)?.asleep, { least: 5 }), score: put(d => e(d)?.score, { least: 2 }), bed: put(d => e(d)?.aBed ? nightMin(e(d).aBed) : null, { least: 5 }) };
 }
-const firstDay = () => [...Object.keys(S.sleep), ...Object.keys(S.checks)].reduce((a, b) => a < b ? a : b, today());
+const firstDay = () => [...Object.keys(S.sleep), ...Object.keys(S.checks), ...Object.keys(S.mins)].reduce((a, b) => a < b ? a : b, today());
 const pastDays = n => { const t = today(), from = firstDay(), a = from > addDays(t, -n) ? from : addDays(t, -n), l = []; for (let d = a; d <= t; d = addDays(d, 1)) l.push(d); return l; };
 const termStats = () => once('term', () => {
   if (!S.dates.some(x => ['holiday', 'term'].includes(typeOf(x)))) return null;
@@ -268,7 +268,7 @@ const seasons = () => once('seasons', () => {
 function longestRun(h) {
   const t = today(), end = upTo(h); let n = 0, best = 0, at = null;
   if (!isFlex(h)) { for (let d = h.start; d <= end; d = addDays(d, 1)) { if (!scheduled(h, d)) continue; if (isDone(h, d)) { if (++n >= best) { best = n; at = d; } } else if (d !== t && !isHalf(h, d) && !isOff(d)) n = 0; } return { n: best, at }; }
-  for (let [a, b] = period(h, h.start); a <= end; [a, b] = period(h, addDays(b, 1))) { if (countIn(h, a, b) >= freqAt(h, b).n) { if (++n >= best) { best = n; at = b < t ? b : t; } } else if (b < t && !offIn(a, b)) n = 0; }
+  for (let [a, b] = period(h, h.start); a <= end; [a, b] = period(h, addDays(b, 1))) { const got = countIn(h, a, b); if (got >= freqAt(h, b).n - 1e-6) { if (++n >= best) { best = n; at = b < t ? b : t; } } else if (b < t && !offIn(a, b) && !(got && timeOf(h.freq))) n = 0; }
   return { n: best, at };
 }
 const bests = () => once('bests', () => {

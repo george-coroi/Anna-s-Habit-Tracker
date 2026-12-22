@@ -209,7 +209,7 @@ const bestWeeks = () => once('best', () => {
   const rank = but => weeks.map(w => ({ w, p: total(w, but) })).filter(x => x.p != null).sort((x, y) => y.p - x.p);
   const n = rank().length; if (n < 9) return { weeks: n };
   const top = clamp(Math.round(n / 3), 4, 6);
-  const what = hs.map(h => ({ h, title: esc(h.name), of: w => w.n.get(h), say: x => `${Number(x.toFixed(1))} a week`, least: 0.5 })).concat([
+  const what = hs.map(h => ({ h, title: esc(h.name), of: w => w.n.get(h), say: x => `${h.freq.total ? much(h, x) : Number(x.toFixed(1))} a week`, least: 0.5 })).concat([
     { title: 'Bedtime', of: w => w.r.nights >= 4 ? w.r.bed : null, say: x => fromNight(x), least: 10 }, { title: 'Hours asleep', of: w => w.r.nights >= 4 ? w.r.asleep : null, say: x => dur(x), least: 10 },
     { title: 'Cutting back', of: w => { const l = reduces().map(h => didIn(h, w.a, addDays(w.a, 6))), m = sum(l.map(x => x.n)); return m ? sum(l.map(x => x.did)) / m : null; }, say: x => `did it ${pct(x)} of days`, least: 0.1 }]);
   const found = what.map(x => ({ ...x, c: compare(rank(x.h).map(({ w }, i) => ({ on: i < top, y: x.of(w), k: 0 })).filter(y => y.y != null), { many: what.length, min: 4, least: x.least }) })).filter(x => x.c?.clear);
@@ -228,7 +228,7 @@ function strength(h, to = today()) {
   }
   for (let [a, b] = period(h, from); a <= to; [a, b] = period(h, addDays(b, 1))) {
     const s = score(h, a, b); if (!s) continue;
-    const v = b < to ? s.pct : Math.min(1, countIn(h, a, to) / f.n);
+    const v = b < to ? s.pct : Math.min(1, countIn(h, a, to) / f.n + 1e-6);
     if (b >= to && v < 1) break;   // this week or month is still going
     x = x * keep + v * (1 - keep);
   }
@@ -247,7 +247,7 @@ const forecasts = () => once('forecast', () => {
       target = Math.max(1, Math.round(h.freq.type === 'weekly' ? h.freq.n * days / 7 : h.freq.n * days / dim(t)));
       done = countIn(h, from, t); gone = dayDiff(from, t) + 1 - offIn(from, t); left = days - gone;
       if (gone < 5) return null;
-      const end = Math.min(done + left, Math.round(done + done / gone * left));
+      const end = h.freq.total ? done + done / gone * left : Math.min(done + left, Math.round(done + done / gone * left));
       return { h, done, target, end, ok: end >= target, met: done >= target };
     }
     for (let d = from; d <= to; d = addDays(d, 1)) { if (!scheduled(h, d) || (isOff(d) && !amount(h, d))) continue; const v = amount(h, d); if (d < t || v) { gone++; done += v; } else left++; }
@@ -261,7 +261,7 @@ const forecasts = () => once('forecast', () => {
    day, because it only looks at the days before ---- */
 let slipFor = '', slipSet = {};
 function slips() {
-  const t = today(), y = addDays(t, -1), key = JSON.stringify([t, S.sleep[t], S.checks[y], S.habits.map(h => h.id + h.start + h.end + h.archived + JSON.stringify(h.freq)), S.settings.margin, Object.keys(S.checks).length, S.off[t]]);
+  const t = today(), y = addDays(t, -1), key = JSON.stringify([t, S.sleep[t], S.checks[y], S.mins[y], S.habits.map(h => h.id + h.start + h.end + h.archived + JSON.stringify(h.freq)), S.settings.margin, Object.keys(S.checks).length, S.off[t]]);
   if (key === slipFor) return slipSet;
   slipFor = key; slipSet = {}; if (isOff(t)) return slipSet;
   const g = grid(), out = [], e = S.sleep[t], add = (h, p, why) => { if (p <= 0.5 && active(h, t) && standing(h, t).group === 'due') out.push({ h, p, why }); };
@@ -302,7 +302,7 @@ function blankDays() {
   const t = today(), out = [];
   for (let i = 14; i > 0; i--) {
     const d = addDays(t, -i);
-    if (S.checks[d] || S.half[d] || S.counts[d] || S.none[d] || isOff(d)) continue;
+    if (filledIn(d) || S.counts[d] || isOff(d)) continue;
     if (S.habits.some(h => active(h, d) && (isReduce(h) || isFlex(h) || scheduled(h, d)))) out.push(d);
   }
   return out;

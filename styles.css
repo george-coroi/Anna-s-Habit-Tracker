@@ -862,3 +862,20 @@ details.group > summary { list-style: none; cursor: pointer; } details.group > s
 @media (max-width: 375px) { .trow { grid-template-columns: 62px minmax(0, 1fr) 42px; } .string { grid-template-columns: 72px minmax(0, 1fr); } .look > div { grid-template-columns: minmax(0, 1fr) repeat(var(--n), minmax(0, 56px)); } .tagt > * { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 60px)); } }
 .grid2 > * { min-width: 0; } .grid2 input, .grid2 select { min-width: 0; width: 100%; }
 [data-theme="dark"] .group .seg input:checked + span, [data-theme="dark"] .group .seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.08); }
+
+/* ---- timed habits: a ring that fills in place of the tick, and the sheet that adds time ---- */
+button.timed { width: 100%; border: 0; background: none; color: inherit; text-align: left; }
+.timed .hinfo { display: flex; flex-direction: column; justify-content: center; }
+.hrow.timed .end { text-align: right; font-size: calc(14px * var(--type)); line-height: calc(18px * var(--type)); color: var(--text); font-family: var(--font-round); }
+.timed .end b, .timed .end small { display: block; white-space: nowrap; } .timed .end small { font-size: calc(12px * var(--type)); line-height: calc(15px * var(--type)); color: var(--text-2); }
+.tring { flex-shrink: 0; display: block; width: 32px; height: 32px; margin: 0 -2px; } .tring.big { width: 72px; height: 72px; margin: 0; }
+.tring svg { display: block; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tring .t { stroke: color-mix(in srgb, var(--c) 28%, var(--fill-2)); stroke-width: 4.5; } .tring .v { stroke: var(--c); stroke-width: 4.5; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray 0.4s var(--ease); }
+.tring .a { stroke: var(--text); stroke-width: 2; } .tring .k { stroke: var(--tick); stroke-width: 3; } .tring.full .t { fill: var(--c); stroke: var(--c); }
+.tnow { display: flex; align-items: center; gap: 16px; padding: 4px 6px 16px; } .tnow p, .tnow b, .tnow small { display: block; margin: 0; } .tnow p { font-weight: 600; } .tnow b { font: 700 calc(30px * var(--type))/1.15 var(--font-display); letter-spacing: -0.02em; } .tnow small { color: var(--text-2); font-size: calc(13px * var(--type)); }
+.tplus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .tplus .btn { padding-left: 0; padding-right: 0; background: var(--field); }
+.timing .tags.pick:not([hidden]) + .tag-add { margin-top: 10px; }
+.cell.half.time { background: color-mix(in srgb, var(--c) var(--p), transparent); box-shadow: none; }
+.unused { opacity: 0.45; } #more-btn .gdot { margin-right: 8px; }
+.chart text.sm { font-size: 11px; letter-spacing: -0.02em; }
+.group select.input { background: linear-gradient(45deg, transparent 50%, var(--text-2) 50%) calc(100% - 20px) 50% / 5px 5px no-repeat, linear-gradient(135deg, var(--text-2) 50%, transparent 50%) calc(100% - 15px) 50% / 5px 5px no-repeat, var(--field); }

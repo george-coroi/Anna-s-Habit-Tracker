@@ -199,7 +199,7 @@ const typeName = x => x.type === 'bank' ? 'Bank holiday' : x.type === 'clock' ? 
 function around(l) {
   const t = today(), first = firstDay(), days = { before: [], during: [], after: [] }, usual = pastDays(400).filter(d => !isTouched(d) && !inHoliday(d));
   for (const x of l) for (let d = addDays(x.start, -leadOf(x)); d <= addDays(x.end, afterOf(x)) && d <= t; d = addDays(d, 1)) if (d >= first) days[d < x.start ? 'before' : d > x.end ? 'after' : 'during'].push(d);
-  const of = l => { const n = l.map(d => S.sleep[d]).filter(Boolean), h = l.filter(d => d < t && (S.checks[d] || S.half[d] || S.none[d])).map(dayShare).filter(y => y != null); return { n: Math.max(n.length, h.length), habits: h.length ? avg(h) : null, asleep: avg(n.map(e => e.asleep)), bed: avg(n.filter(e => e.aBed).map(e => nightMin(e.aBed))) }; };
+  const of = l => { const n = l.map(d => S.sleep[d]).filter(Boolean), h = l.filter(d => d < t && filledIn(d)).map(dayShare).filter(y => y != null); return { n: Math.max(n.length, h.length), habits: h.length ? avg(h) : null, asleep: avg(n.map(e => e.asleep)), bed: avg(n.filter(e => e.aBed).map(e => nightMin(e.aBed))) }; };
   return { usual: of(usual), before: of(days.before), during: of(days.during), after: of(days.after) };
 }
 /* the biggest change from usual, in words */

@@ -100,7 +100,7 @@ function nextStep(r) {
   if (r.sleep.nights >= 3 && r.sleep.bedOff > S.settings.margin) return `Bedtime was ${dur(r.sleep.bedOff, true)} late on average. Start getting ready that much earlier.`;
   return 'Nothing slipped, so keep the same plan.';
 }
-const doneOf = x => isFlex(x.h) ? (x.now.done > x.h.freq.n ? `${plural(x.now.done, 'time')}, goal ${x.h.freq.n}` : `${halves(x.now.done)} of ${x.h.freq.n}`) : `${halves(x.now.num)} of ${x.now.den}`;
+const doneOf = x => x.h.freq.total ? `${much(x.h, x.now.done)} of ${dur(x.h.freq.total)}` : isFlex(x.h) ? (x.now.done > x.h.freq.n ? `${plural(x.now.done, 'time')}, goal ${x.h.freq.n}` : `${halves(x.now.done)} of ${x.h.freq.n}`) : `${halves(x.now.num)} of ${x.now.den}`;
 function roundCard() {
   const r = roundup(roundWeek()), s = r.sleep, title = cardTop('Weekly round-up', `${esc(fmtDay(r.a).slice(4))} to ${esc(fmtDay(r.b).slice(4))}`);
   if (r.now == null && !s.nights) return `<section class="glass card">${title}<p class="small muted" style="margin:0">Nothing was logged in that week. The next round-up is on Sunday.</p></section>`;
@@ -231,13 +231,14 @@ function catchSheet(list = blankDays(), i = 0) {
     const draw = () => { $('.sheet-body', root).innerHTML = body(); render(); };
     root.querySelector('[data-close]').onclick = closeSheet;
     root.querySelector('[data-next]').onclick = () => {
-      if (!S.checks[d] && !S.half[d] && !S.counts[d]) { S.none[d] = 1; save(); }   // looked at, and nothing was done
+      if (!S.checks[d] && !S.half[d] && !S.mins[d] && !S.counts[d]) { S.none[d] = 1; save(); }   // looked at, and nothing was done
       render(); if (last) { closeSheet(); toast('All caught up'); } else catchSheet(list, i + 1);
     };
     $('.sheet-body', root).onclick = ev => {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.do) return { off: offSheet, sleep: sleepSheet, kind: focusSheet }[b.dataset.do](d);
       const id = b.dataset.id || b.closest('.hrow')?.querySelector('[data-id]').dataset.id, h = S.habits.find(x => x.id === id); if (!h) return;
+      if (b.dataset.act === 'time') return timeSheet(id, d, () => catchSheet(list, i));
       if (isReduce(h)) { if (b.dataset.act !== 'did') return; const v = b.dataset.v === '1'; setDid(h, d, did(h, d) === v ? null : v); } else toggle(h, d);
       buzz(8); draw(); $(`[data-id="${id}"]${b.dataset.v ? `[data-v="${b.dataset.v}"]` : ''}`, root)?.focus({ preventScroll: true });
     };
@@ -253,7 +254,7 @@ function renderInsights() {
   const part = (list, key) => { const all = list.map(f => f()), wait = all.filter(x => x.wait); return all.map(x => x.html || '').join('') + (wait.length ? `<section class="glass card flush">${foldRow(key, 'Still looking', wait.length)}${V.open[key] || wait.length === all.length ? wait.map(x => `<div class="set-row"><span class="l">${x.title}<small>${x.wait}</small></span></div>`).join('') : ''}</section>` : ''); };
   /* a heading that folds, so a view opens with one group rather than twenty cards */
   const group = (title, key, body, first) => { const k = first ? `shut_${key}` : `show_${key}`, on = first ? !V.open[k] : !!V.open[k]; return `<section class="glass card flush part-card"><button type="button" class="set-row fold" data-act="open" data-k="${k}" aria-expanded="${on}"><h2>${title}</h2><span class="chev">${ICON.right}</span></button></section>${on ? body() : ''}`; };
-  if (V.ins_ === 'habits') return top + part(HABIT_CARDS, 'wait');
+  if (V.ins_ === 'habits') { const time = timePart(part); return top + (time ? group('Time spent', 'time', () => time, true) + group('Every habit', 'every', () => part(HABIT_CARDS, 'wait'), true) : part(HABIT_CARDS, 'wait')); }
   if (V.ins_ === 'sleep') return top + group('Your nights', 'nights', () => part(SLEEP_CARDS, 'wait'), true) + group('The next day', 'after', () => part(AFTER_CARDS, 'waitn')) + group('Hashtags', 'tags', () => part(TAG_CARDS, 'waitg') + cycleCard() + drinkCard());
   if (V.ins_ === 'topics') return top + group('How they are going', 'going', () => part(TOPIC_CARDS, 'waitt'), true) + group('What goes with what', 'with', () => part(MIX_CARDS, 'waitm'));
   const picked = kindGrid().top.length > 0;

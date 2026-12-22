@@ -61,9 +61,15 @@ Choose up to three focuses for a month: a habit, a topic, a bedtime, a kind of d
 
 Settings > Dates takes exam periods, exams, deadlines, holidays, travel, terms, work, birthdays, visits, illness or anything else. Each can have times, a note, a repeat every year, and days off. For each one you say how long it affects you before and after. Those days are only compared with each other, goals are not judged by them, and the review suggests nothing harder in a month that has them. Bank holidays for England and Wales and the clock changes are already in, and can be switched off.
 
+### Timed habits
+
+Under How often, choose **Time** instead of a tick for something like revision. The goal is either a time for each day it is due or a total for the week. On Today a ring fills as you go, with the time beside it. Tap the row to add 15, 30, 45 or 60 minutes, or set the exact hours and minutes, and say what it was if you like.
+
+Part of the goal counts as that share of the day, so 1h of 2h is half. Going over is shown but still counts as 100%. Any time at all keeps a streak going, and only meeting the goal adds to it. Changing a goal starts from today, so the days before keep the one they had.
+
 ### Topics
 
-Any habit can have a topic, such as Exercise, Mental or one you type in. Settings > Group by topic puts the habits in Due under their topics.
+Any habit can have a topic, such as Exercise, Mental or one you type in. A new habit takes the colour that topic usually has, unless you pick one yourself. Settings > Group by topic puts the habits in Due under their topics.
 
 Settings > Order sets which habits come first: drag the handle, or use the arrows.
 
@@ -101,7 +107,7 @@ Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**. Longer v
 
 **Days** starts with your kinds of day: what each looks like, the topics that suit it, what gets missed first, and what has been left out. **Looking back** has what comes up most, what sits behind it, and why each topic is missed. **Weeks and records** sets weekdays against weekends, and shows how Monday sets the week, how many habits a day is too many, turning points, personal bests and the time of year. **Dates** compares term time with holidays, and the run-up to a big date with other days.
 
-**Habits** has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, and what your best weeks share.
+**Habits** starts with any timed habits: each day against the goal, hours each week, time for each subject, and sleep after a full day of it. Below that it has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, and what your best weeks share.
 
 **Topics** does the same for the topics on your habits: least and most done, when each gets done by weekday or kind of day, six months of each, which rise and fall, which go together or crowd each other out, the days each suits, what a short night costs, which help you sleep, how they go with cutting back, the mix in your best weeks and the first to slip in hard ones. Tap a topic to see the habits inside it.
 
@@ -177,6 +183,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `charts.js` | the infographics |
 | `review.js` | focuses and the month review |
 | `picture.js` | the month picture |
+| `time.js` | timed habits: adding time, and their insights |
 | `themes.js` | the picture themes: their scenes and progress pictures |
 | `cloud.js`, `firebase-config.js`, `firestore.rules` | Google sign-in and sync, and the rules that keep each person's data private |
 | `sw.js` | the offline cache |
