@@ -61,7 +61,7 @@ function monthRuns(a) {
   const { O, P, f, line, wedge, M, box } = CH, t = today(), days = monthDays(a), g = 240 / (days.length - 1), hs = builds().filter(h => h.start <= monthEnd(a) && (!lastDay(h) || lastDay(h) >= a));
   if (!hs.length) return chartCard('Streaks', empty('No habits ran in this month.'));
   const row = h => {
-    const c = hc(h), st = days.map(d => d > t || !active(h, d) ? null : isDone(h, d) ? 1 : isHalf(h, d) ? 0.5 : isOff(d) && (isFlex(h) || scheduled(h, d)) ? 2 : isFlex(h) || !scheduled(h, d) || d === t ? 3 : 0), x = i => 6 + i * g;
+    const c = hc(h), st = days.map(d => d > t || !running(h, d) ? null : isDone(h, d) ? 1 : isHalf(h, d) ? 0.5 : skipped(h, d) && (isFlex(h) || scheduled(h, d)) ? 2 : isFlex(h) || !scheduled(h, d) || d === t ? 3 : 0), x = i => 6 + i * g;
     let from = null, to = null, s = ''; const end = () => { if (from != null && to > from) s += line(x(from), 9, x(to), 9, c, 2.5); from = to = null; };
     st.forEach((v, i) => { if (v === 0 || v == null) end(); else if (v !== 3) { from ??= i; to = i; } }); end();
     const run = !isFlex(h) ? Math.max(0, ...st.reduce((l, v) => { if (v === 1) l[l.length - 1]++; else if (v === 0) l.push(0); return l; }, [0])) : 0;

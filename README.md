@@ -29,7 +29,9 @@ Not every habit is daily. Each one can be:
 - a number of times a month, on any days
 - every few days, counted from a start date
 
-A missed day only counts against a habit that was due that day. Weekly and monthly habits are judged on the total. A habit can also have an end date, after which it stops being due but keeps its history.
+A missed day only counts against a habit that was due that day. Weekly and monthly habits are judged on the total. A habit can also have an end date, after which it stops being due but keeps its history. The start date can be any day, and one still to come waits under **Starting later** on Today.
+
+**Pause** gives one habit a break, until a date or for a number of days, and it comes back by itself. Open a habit to find it. Nothing is due while it is paused, the streak is kept, and the paused days are left out of every score.
 
 Tap the tick when a habit is done, or press and hold it if you did part of it. Partly done counts as half, and keeps a streak going without adding to it. The same works in the month table.
 

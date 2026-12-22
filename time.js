@@ -95,7 +95,7 @@ function timeSheet(id, d, back) {
 }
 
 /* ================= Insights, Habits: one timed habit at a time ================= */
-const timedHabits = () => builds().filter(h => active(h, today()) && timeOf(h.freq));
+const timedHabits = () => builds().filter(h => running(h, today()) && timeOf(h.freq));
 function timeBars(cols, c, label) {
   const { T, R, dash, svg, fit } = CH, H = 150, base = 126, top = 22, cw = 320 / cols.length, w = Math.min(28, cw - 14), most = Math.max(1, ...cols.map(x => Math.max(x.m, x.g || 0))), y = m => base - m / most * (base - top);
   return svg(H, cols.map((x, i) => { const at = i * cw + cw / 2; return (x.m ? R(at - w / 2, y(x.m), w, Math.max(3, base - y(x.m)), 5, c, x.g && x.m < x.g ? 'opacity=".5"' : '') : '') + (x.g ? dash(at - cw / 2 + 2, y(x.g), at + cw / 2 - 2, y(x.g)) : '') + (x.m ? T(at, Math.min(y(x.m), x.g && Math.abs(y(x.g) - y(x.m) + 6) < 9 ? y(x.g) : 999) - 6, fit(dur(x.m), cw + 4), cols.length > 6 ? 'b sm' : 'b', 'middle') : '') + T(at, 144, x.n, 'm', 'middle'); }).join(''), `${label}: ${cols.map(x => `${x.n} ${dur(x.m)}`).join(', ')}`);
@@ -123,7 +123,7 @@ const TIME_CARDS = [
     return card(title, 'tsubj', 'The last four weeks, most time first, with when each was last done.', `<div class="bars pad">${l.map(([s, m]) => bar(esc(s), m, `last done ${ago(s)}`, hc(h))).join('')}${rest ? bar('Nothing chosen', rest, '', 'var(--text-3)') : ''}</div>${l.length > 1 && l.at(-1)[1] < l[0][1] ? foot(`${esc(l.at(-1)[0])} had the least time.`) : ''}`);
   },
   h => {
-    const g = grid(), title = `${esc(h.name)} and sleep`, me = buildRows().find(r => r.h === h), days = g.days.map((d, i) => ({ d, i, e: S.sleep[addDays(d, 1)] })).filter(x => x.d >= h.start && x.e?.asleep != null && timedOn(h, x.d) && g.seen(x.i, me)).map(x => ({ ...x, m: minsOn(h, x.d), a: amount(h, x.d) }));
+    const g = grid(), title = `${esc(h.name)} and sleep`, me = buildRows().find(r => r.h === h), days = g.days.map((d, i) => ({ d, i, e: S.sleep[addDays(d, 1)] })).filter(x => active(h, x.d) && x.e?.asleep != null && timedOn(h, x.d) && g.seen(x.i, me)).map(x => ({ ...x, m: minsOn(h, x.d), a: amount(h, x.d) }));
     const c = compare(days.map(x => ({ on: x.a >= 1, y: x.e.asleep, k: g.k[x.i] })), { many: 2, least: 5 });
     if (!c) return { title, wait: 'Needs 6 nights after a full day of it and 6 without' };
     const rows = [[h.freq.total ? `${dur(timeOf(h.freq))} or more` : 'Goal met', x => x.a >= 1], ['Less than that', x => x.m && x.a < 1], ['None', x => !x.m]].map(([n, f]) => { const l = days.filter(f), beds = l.filter(x => x.e.aBed); return { n, k: l.length, asleep: avg(l.map(x => x.e.asleep)), bed: beds.length ? avg(beds.map(x => nightMin(x.e.aBed))) : null }; });

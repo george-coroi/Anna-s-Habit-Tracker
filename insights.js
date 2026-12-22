@@ -146,7 +146,7 @@ function checkIns() {
     if (f.type === 'weekly' || f.type === 'monthly') {
       const wk = f.type === 'weekly', word = wk ? 'week' : 'month', spans = [];
       let [p, q] = period(h, t);
-      for (let i = 0; i < (wk ? 4 : 2); i++) { [p, q] = period(h, addDays(p, -1)); if (p >= h.start && !offIn(p, q)) spans.push(countIn(h, p, q)); }
+      for (let i = 0; i < (wk ? 4 : 2); i++) { [p, q] = period(h, addDays(p, -1)); if (p >= h.start && !offIn(p, q, h)) spans.push(countIn(h, p, q)); }
       if (spans.length < (wk ? 3 : 2)) continue;
       seen++;
       const hit = spans.filter(n => n >= f.n).length, times = n => wk && n >= 7 ? 'every day' : `${n === 1 ? 'once' : `${n} times`} a ${word}`, why = `Hit in ${hit} of the last ${spans.length} ${word}s.`;

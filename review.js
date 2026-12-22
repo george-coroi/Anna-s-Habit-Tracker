@@ -12,7 +12,7 @@ const setMonth = (a, v) => { S.focus[monthKey(a)] = { ...S.focus[monthKey(a)], .
 
 /* how many times a habit is asked for in a month, without its days off */
 function askedFor(h, a) {
-  const b = monthEnd(a), n = dim(a) - offIn(a, b);
+  const b = monthEnd(a), n = monthDays(a).filter(d => active(h, d) && !isOff(d)).length;
   if (isFlex(h)) return Math.max(1, Math.round(freqAt(h, b).n * (h.freq.type === 'weekly' ? n / 7 : 1)));
   let k = 0; for (const d of monthDays(a)) if (active(h, d) && scheduled(h, d) && !isOff(d)) k++;
   return k;
@@ -102,7 +102,7 @@ function ideasFor(a) {
     if (!active(h, t) || h.start > a || h.was?.some(w => w.to >= addDays(a, 7))) continue;   // changed lately: give it a month first
     const f = h.freq, n = h.name;
     if (f.type === 'weekly') {
-      const wk = []; for (let [p, r] = period(h, a); r <= b; [p, r] = period(h, addDays(r, 1))) if (p >= a && !offIn(p, r)) wk.push(countIn(h, p, r)); if (wk.length < 3) continue;
+      const wk = []; for (let [p, r] = period(h, a); r <= b; [p, r] = period(h, addDays(r, 1))) if (p >= a && !offIn(p, r, h)) wk.push(countIn(h, p, r)); if (wk.length < 3) continue;
       const hit = wk.filter(x => x >= f.n - 1e-6).length, times = k => k === 1 ? 'once a week' : `${k} times a week`;
       if (f.total) {   // a weekly total moves by the hour
         const to = hit === wk.length && !busy.n ? f.total + 60 : hit <= 1 ? Math.max(60, Math.round(avg(wk) * f.total / 7 / 60) * 60) : 0;
@@ -200,7 +200,9 @@ function focusEditor(list, m) {
   return `${list.length ? `<div class="group list">${list.map((x, i) => `<div class="set-row focus-row"><span class="l grow">${esc(name(x))}<small>${x.t === 'own' ? 'you say whether it was met' : aimOf(x)}</small></span>${x.t === 'own' ? '' : `<span class="stepper"><button type="button" data-n="${i}" data-by="-1" aria-label="Fewer">−</button><button type="button" data-n="${i}" data-by="1" aria-label="More">+</button></span>`}<button type="button" class="ibtn x" data-drop="${i}" aria-label="Take off ${esc(name(x))}">${ICON.cross}</button></div>`).join('')}</div>` : `<p class="hint" style="margin:0 4px 12px">Up to three things that matter most in ${monthName(m)}. One is enough.</p>`}
     ${list.length < 3 ? `<div class="pickset"><span class="fl">Choose from</span><div class="tags pick">${show.map(x => `<button type="button" data-pickf="${esc(focusKey(x))}">${esc(name(x))}</button>`).join('')}${all.length > show.length ? '<button type="button" class="more" data-moref>More</button>' : ''}</div><div class="tag-add"><input type="text" data-own maxlength="40" placeholder="Something else, in your own words" aria-label="Something else, in your own words" enterkeyhint="done"><button type="button" class="btn" data-addown>Add</button></div></div>` : '<p class="hint">That is three. Fewer focuses are easier to keep.</p>'}`;
 }
-const focusChoices = m => [...builds().filter(h => active(h, today())).map(h => ({ t: 'habit', h: h.id, n: goalFor(h, m) })), { t: 'bed', at: S.settings.goalBed, n: Math.round(dim(m) / 2) }, { t: 'hours', n: Math.round(dim(m) / 2) }, ...allTopics().filter(t => builds().some(h => h.topic === t && active(h, today()))).map(t => ({ t: 'topic', topic: t, n: 8 })), ...reduces().filter(h => active(h, today())).map(h => ({ t: 'cut', h: h.id, n: 8 })), ...['Rest day', 'Friends', 'Time alone', 'Outdoors', 'Creative'].map(k => ({ t: 'kind', k, n: 4 }))];
+/* habits that run at some point in a month, so one that is paused or yet to start can still be chosen for later */
+const onIn = (h, m) => monthDays(m).some(d => active(h, d));
+const focusChoices = m => [...builds().filter(h => onIn(h, m)).map(h => ({ t: 'habit', h: h.id, n: goalFor(h, m) })), { t: 'bed', at: S.settings.goalBed, n: Math.round(dim(m) / 2) }, { t: 'hours', n: Math.round(dim(m) / 2) }, ...allTopics().filter(t => builds().some(h => h.topic === t && onIn(h, m))).map(t => ({ t: 'topic', topic: t, n: 8 })), ...reduces().filter(h => onIn(h, m)).map(h => ({ t: 'cut', h: h.id, n: 8 })), ...['Rest day', 'Friends', 'Time alone', 'Outdoors', 'Creative'].map(k => ({ t: 'kind', k, n: 4 }))];
 /* a tap in the editor; gives back true when it was one */
 function focusTap(b, list, m) {
   const s = b.dataset;

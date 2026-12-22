@@ -267,8 +267,8 @@ const seasons = () => once('seasons', () => {
 /* ---- records, with when they were set ---- */
 function longestRun(h) {
   const t = today(), end = upTo(h); let n = 0, best = 0, at = null;
-  if (!isFlex(h)) { for (let d = h.start; d <= end; d = addDays(d, 1)) { if (!scheduled(h, d)) continue; if (isDone(h, d)) { if (++n >= best) { best = n; at = d; } } else if (d !== t && !isHalf(h, d) && !isOff(d)) n = 0; } return { n: best, at }; }
-  for (let [a, b] = period(h, h.start); a <= end; [a, b] = period(h, addDays(b, 1))) { const got = countIn(h, a, b); if (got >= freqAt(h, b).n - 1e-6) { if (++n >= best) { best = n; at = b < t ? b : t; } } else if (b < t && !offIn(a, b) && !(got && timeOf(h.freq))) n = 0; }
+  if (!isFlex(h)) { for (let d = h.start; d <= end; d = addDays(d, 1)) { if (!scheduled(h, d)) continue; if (isDone(h, d)) { if (++n >= best) { best = n; at = d; } } else if (d !== t && !isHalf(h, d) && !skipped(h, d)) n = 0; } return { n: best, at }; }
+  for (let [a, b] = period(h, h.start); a <= end; [a, b] = period(h, addDays(b, 1))) { const got = countIn(h, a, b); if (got >= freqAt(h, b).n - 1e-6) { if (++n >= best) { best = n; at = b < t ? b : t; } } else if (b < t && !offIn(a, b, h) && !(got && timeOf(h.freq))) n = 0; }
   return { n: best, at };
 }
 const bests = () => once('bests', () => {
