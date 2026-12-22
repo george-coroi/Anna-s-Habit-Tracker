@@ -19,6 +19,10 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 | **Insights** | What the ticks and nights say side by side: the newest pattern, a weekly round-up, a monthly forecast, and what goes with better habits and longer sleep. |
 | **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
 
+### Welcome page
+
+Opening the app shows good morning, afternoon or evening over the theme in use, how the day stands, and one thing to do. It can be a habit still due, logging last night, the kind of day, how today went, planning tonight, or something small that is not on any list, such as stepping outside for five minutes. Do it there, tap **Something else**, or go to Today. It comes back after two hours away. Settings > Welcome page switches it off.
+
 ### Habits to build
 
 Not every habit is daily. Each one can be:
@@ -72,6 +76,10 @@ Part of the goal counts as that share of the day, so 1h of 2h is half. Going ove
 ### Topics
 
 Any habit can have a topic, such as Exercise, Mental or one you type in. A new habit takes the colour that topic usually has, unless you pick one yourself. Settings > Group by topic puts the habits in Due under their topics.
+
+### Parts of the day
+
+Off to begin with. Settings > Parts of the day gives each habit a morning, an afternoon, an evening or any time, and Today puts them under those headings, starting with the part it is now. The welcome page then keeps evening habits for the evening. It takes the place of Group by topic, as Due is split one way or the other.
 
 Settings > Order sets which habits come first: drag the handle, or use the arrows.
 
@@ -144,12 +152,16 @@ To try it with made-up data first: Settings > Load sample data.
 
 ## The look
 
-The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and thirteen picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a flower gains its petals (Wildflower meadow, also in Lavender and in Peach and coral), the moon waxes from new to full (Moon phases), ridges stack up in front of the moon (Moonlit hills), a pine grows a layer at a time (Pines in mist), blue eggs fill a nest (Bluebell wood), a toadstool grows up (Misty clearing), the sun rises behind a peak (Mountain sunrise), a rose star goes once round the sky (Star trails), a toadstool grows up in the dark as fireflies gather (Fireflies and toadstools), or the evening sky changes colour over the water (Fireflies by the lake). Every tick changes the picture, however many habits there are, and only a finished day looks finished. All text was measured on every screen in all thirty-six looks and meets the 4.5 to 1 contrast guideline (3 to 1 for large text).
+The ground is the vivid grainy gradient from [Orbit](https://github.com/george-coroi/study-log)'s Swiss look: lime, fuchsia and plum, with a fine film grain. Panels are clear glass that keeps the colour behind it, with a thin edge that catches the light. The tab bar floats above the bottom edge. Type is [Nunito](https://fonts.google.com/specimen/Nunito), kept in the app so it works offline. There are five colour themes (Night, Sunset, Mint, Ember and Sakura) and twenty picture themes, each in light and dark, and each with its own chart colours. A picture theme has a scene behind the glass, and a small picture takes the place of the progress rings: a seed grows into a flower (Sprout), a flower gains its petals (Wildflower meadow, also in Lavender and in Peach and coral), the moon waxes from new to full (Moon phases), ridges stack up in front of the moon (Moonlit hills), a pine grows a layer at a time (Pines in mist), blue eggs fill a nest (Bluebell wood), a toadstool grows up (Misty clearing), the sun rises behind a peak (Mountain sunrise), a rose star goes once round the sky (Star trails), a toadstool grows up in the dark as fireflies gather (Fireflies and toadstools), or the evening sky changes colour over the water (Fireflies by the lake). Seven are orchids: a flower opens a petal at a time (Moth orchids), one turns from pale to deep blue (Blue orchids), a pouch fills with gold (Lady’s slipper), a stem fills with little dancers (Dancing lady), a bud opens under the moon (Black orchids by moonlight), a potted one grows and flowers (Orchid glasshouse), or a spike opens from the bottom up (Bee orchids on the downs). Every tick changes the picture, however many habits there are, and only a finished day looks finished. All text was measured on every screen in the first thirty-six looks, and the orchid colours were worked out against their own backgrounds. Both meet the 4.5 to 1 contrast guideline (3 to 1 for large text).
 
 Small things follow Apple's own apps: text grows a little with the iPhone's text size setting, every button can be tapped across 44 points (days in the month table are narrower, to fit), numbers roll when they change, and ticks give a small tap you can feel where Safari allows it.
 
 <p align="center">
   <img src="docs/themes.jpg" alt="Twelve iPhone screens in different picture themes: Sprout, Moonlit hills, Wildflower meadow, Moon phases, Star trails, Lavender meadow, Peach and coral meadow, Mountain sunrise, Misty clearing, Bluebell wood, Fireflies by the lake, and Fireflies and toadstools" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/orchids.jpg" alt="The seven orchid themes: the welcome page in light, and Today in dark" width="100%">
 </p>
 
 ## Speed
@@ -184,6 +196,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `days.js` | kinds of day, looking back and dates |
 | `charts.js` | the infographics |
 | `review.js` | focuses and the month review |
+| `hello.js` | the welcome page and its suggestions |
 | `picture.js` | the month picture |
 | `time.js` | timed habits: adding time, and their insights |
 | `themes.js` | the picture themes: their scenes and progress pictures |
@@ -191,5 +204,5 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `sw.js` | the offline cache |
 | `manifest.webmanifest`, `icons/` | the Home Screen icon and app name |
 | `tests/` | checks the maths and the sync: `node tests/logic.test.js`, `node tests/sync.test.js` (need Playwright) |
-| `fonts/` | Nunito and its licence (SIL Open Font License) |
+| `fonts/` | Nunito, the few letters of Yeseva One that the greeting needs (`hello.woff2`), and their licences (SIL Open Font License) |
 | `docs/` | the pictures on this page |

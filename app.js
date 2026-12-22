@@ -4,7 +4,7 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, mins: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], dates: [], days: {}, focus: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480, bank: 'on' } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, mins: {}, sleep: {}, naps: [], plans: {}, off: {}, none: {}, tests: [], dates: [], days: {}, focus: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', parts: 'off', hello: 'on', goalBed: '22:30', goalWake: '07:00', goalHours: 480, bank: 'on' } });
 /* ---- a saved copy can come from a file or the account, so nothing in it is taken on trust: what is not the kind of value
    it should be is left out. Without this a tampered backup could put its own code on the page, or a date the app loops on ---- */
 const is = {
@@ -38,14 +38,14 @@ function checked(s) {
   const st = is.obj(s.settings), goal = (v, none) => is.time(v) || none, set = { ...st };
   for (const [k, f] of Object.entries({
     theme: v => is.one(v, ['system', 'light', 'dark']), palette: v => ['night', 'sunset', 'mint', 'ember', 'sakura'].includes(v) || Object.hasOwn(PICTURES, v) ? v : 'night',
-    margin: v => is.int(v, 0, 240, 15), marginHours: v => is.int(v, 0, 240, 15), goodDay: v => is.int(v, 10, 100, 80), group: v => is.one(v, ['off', 'on']), bank: v => is.one(v, ['on', 'off']),
+    margin: v => is.int(v, 0, 240, 15), marginHours: v => is.int(v, 0, 240, 15), goodDay: v => is.int(v, 10, 100, 80), group: v => is.one(v, ['off', 'on']), parts: v => is.one(v, ['off', 'on']), hello: v => is.one(v, ['on', 'off']), bank: v => is.one(v, ['on', 'off']),
     goalBed: v => goal(v, '22:30'), goalWake: v => goal(v, '07:00'), goalHours: v => is.int(v, 30, 1200, 480),
   })) if (k in st) set[k] = f(st[k]);
   const night = e => { e = is.obj(e); return { ...e, score: is.num(e.score, 0, 100), asleep: is.num(e.asleep, 0, 1440), gHours: is.num(e.gHours, 0, 1440), tBed: is.time(e.tBed), tWake: is.time(e.tWake), aBed: is.time(e.aBed), aWake: is.time(e.aWake), tags: is.words(e.tags), note: is.text(e.note) }; };
   const out = { ...s, settings: set,
-    habits: items(s.habits, h => { const name = is.text(h.name, 120).trim(); return name && { ...h, name, color: is.colour(h.color), kind: h.kind === 'reduce' ? 'reduce' : 'build', topic: is.text(h.topic, 60) || null, freq: h.kind === 'reduce' ? { type: 'daily' } : checkedFreq(h.freq), start: is.day(h.start) || t, end: is.day(h.end), archived: is.day(h.archived),
+    habits: items(s.habits, h => { const name = is.text(h.name, 120).trim(); return name && { ...h, name, color: is.colour(h.color), kind: h.kind === 'reduce' ? 'reduce' : 'build', topic: is.text(h.topic, 60) || null, part: is.one(h.part, ['am', 'pm', 'eve'], null), freq: h.kind === 'reduce' ? { type: 'daily' } : checkedFreq(h.freq), start: is.day(h.start) || t, end: is.day(h.end), archived: is.day(h.archived),
       was: Array.isArray(h.was) && h.was.length ? h.was.filter(w => is.day(w?.to)).map(w => ({ to: w.to, freq: checkedFreq(w.freq) })).sort((a, b) => a.to < b.to ? -1 : 1) : undefined,
-      pauses: items(h.pauses, p => is.day(p.from) && is.day(p.to) && p.from <= p.to && p) }; }).map(h => { for (const k of ['was', 'pauses']) if (!h[k]?.length) delete h[k]; return h; }),
+      pauses: items(h.pauses, p => is.day(p.from) && is.day(p.to) && p.from <= p.to && p) }; }).map(h => { for (const k of ['was', 'pauses']) if (!h[k]?.length) delete h[k]; if (!h.part) delete h.part; return h; }),
     checks: byDay(s.checks, ids), half: byDay(s.half, ids), counts: byDay(s.counts, v => { const o = {}; for (const [k, n] of Object.entries(is.obj(v))) if (is.id(k) && Number.isFinite(n)) o[k] = n; return Object.keys(o).length ? o : null; }),
     mins: byDay(s.mins, v => { const o = {}; for (const [k, l] of Object.entries(is.obj(v))) if (is.id(k)) { const x = items(l, e => { const m = is.int(e.m, 0, 1440); return m && trim({ ...e, m, s: is.text(e.s, 60).trim() || null }); }); if (x.length) o[k] = x; } return Object.keys(o).length ? o : null; }),
     sleep: byDay(s.sleep, night), plans: byDay(s.plans, p => { p = is.obj(p); return { ...p, tBed: is.time(p.tBed), tWake: is.time(p.tWake), gHours: is.num(p.gHours, 0, 1440) }; }),
@@ -340,6 +340,10 @@ function reduceTrend(h) {
   }
   return { weeks, recent, before, verdict, pct, enough };
 }
+/* ---- parts of the day: a habit can belong to one. Only used while Settings > Parts of the day is on ---- */
+const PARTS = { am: 'Morning', pm: 'Afternoon', eve: 'Evening' };
+const partNow = (h = new Date().getHours()) => h < 4 ? 'eve' : h < 12 ? 'am' : h < 18 ? 'pm' : 'eve';
+const partOrder = d => { const all = Object.keys(PARTS), i = all.indexOf(partNow()); return d === today() ? [all[i], '', ...all.slice(i + 1), ...all.slice(0, i)] : [...all, '']; };
 /* ---- topics: one per habit, picked from these or typed in; anything typed is remembered because a habit uses it ---- */
 const TOPICS = ['Exercise', 'Mental', 'Health', 'Study', 'Home', 'Food', 'Social'];
 const allTopics = () => [...new Set([...TOPICS, ...S.habits.map(h => h.topic).filter(Boolean)])];
@@ -596,7 +600,9 @@ function renderToday() {
   /* with grouping on, Due is split under its topics, in the order they come up, with untagged habits last */
   const byTopic = [...new Set(groups.due.map(h => h.topic || ''))].sort((p, q) => !p - !q);
   const grouped = S.settings.group === 'on' && groups.due.some(h => h.topic);
-  const dueSec = due ? card(off ? 'Only if you want to' : 'Due', done === due ? 'All done' : off ? `${halves(done)} done` : `${left} left`, grouped
+  /* parts of the day, if switched on: today opens at the part it is now, then what is still to come, then what has gone by */
+  const split = S.settings.parts === 'on' && !off && groups.due.some(h => h.part);
+  const dueSec = due && split ? partOrder(s).map(k => { const l = groups.due.filter(h => (h.part || '') === k), n = l.filter(h => !isDone(h, s)).length; return l.length ? card(k ? PARTS[k] : 'Any time', n ? `${n} left` : 'All done', rows(l)) : ''; }).join('') : due ? card(off ? 'Only if you want to' : 'Due', done === due ? 'All done' : off ? `${halves(done)} done` : `${left} left`, grouped
     ? byTopic.map(x => `<h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}`).join('') : rows(groups.due)) : '';
   const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => reduceRow(h, s)).join('')) : '';
   const fold = (key, title, arr, rest) => arr.length ? `<section class="glass card flush">${foldRow(key, title, arr.length)}${V.open[key] ? rows(arr, rest) : ''}</section>` : '';
@@ -1026,7 +1032,8 @@ const PALETTES = [
   ['ember', 'Ember', 'linear-gradient(0deg,#3D1C4F,#D6406A 40%,#F7D37B 75%)'],
   ['sakura', 'Sakura', 'linear-gradient(180deg,#FFD6EA,#FF5FA8 45%,#6E0A3C)'],
 ];
-const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['lavender', 'Lavender meadow'], ['peach', 'Peach and coral meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills'], ['mist', 'Pines in mist'], ['bluebell', 'Bluebell wood'], ['clearing', 'Misty clearing'], ['dawn', 'Mountain sunrise'], ['trails', 'Star trails'], ['fireflies', 'Fireflies and toadstools'], ['lake', 'Fireflies by the lake']];
+const SCENES = [['sprout', 'Sprout'], ['meadow', 'Wildflower meadow'], ['lavender', 'Lavender meadow'], ['peach', 'Peach and coral meadow'], ['phases', 'Moon phases'], ['hills', 'Moonlit hills'], ['mist', 'Pines in mist'], ['bluebell', 'Bluebell wood'], ['clearing', 'Misty clearing'], ['dawn', 'Mountain sunrise'], ['trails', 'Star trails'], ['fireflies', 'Fireflies and toadstools'], ['lake', 'Fireflies by the lake'],
+  ['moth', 'Moth orchids'], ['vanda', 'Blue orchids'], ['slipper', 'Lady’s slipper orchids'], ['dancing', 'Dancing lady orchids'], ['blackorchid', 'Black orchids by moonlight'], ['glasshouse', 'Orchid glasshouse'], ['beeorchid', 'Bee orchids on the downs']];
 function renderSettings() {
   const st = S.settings;
   const seg = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? 'checked' : ''} data-set="${name}"><span>${l}</span></label>`).join('')}</div>`;
@@ -1039,10 +1046,13 @@ function renderSettings() {
       <div class="set-row"><span class="l">Appearance</span>${seg('theme', [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], st.theme)}</div>
       <div class="set-row"><span class="l">Colours<small>${esc(PALETTES.find(p => p[0] === st.palette)?.[1] || 'Plain, with rings')}</small></span><div class="swatch-row">${PALETTES.map(([k, l, g]) => `<button class="pal" style="--g:${g}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}"></button>`).join('')}</div></div>
       <div class="set-row picts"><span class="l">Pictures<small>${esc(SCENES.find(p => p[0] === st.palette)?.[1] || 'A scene that grows with your day')}</small></span><div class="swatch-row">${SCENES.map(([k, l]) => `<button class="pal pict" data-scene="${k}" aria-label="${l}" aria-pressed="${st.palette === k}" data-act="palette" data-v="${k}">${markSvg(1, PICTURES[k])}</button>`).join('')}</div></div>
+      <div class="set-row"><span class="l">Welcome page<small>a greeting and one thing to do when it opens</small></span>${seg('hello', [['off', 'Off'], ['on', 'On']], st.hello)}</div>
     </section>
     <section class="glass card flush"><h2 class="ch">Habits</h2>
       <div class="set-row"><span class="l">A good day<small>the share of due habits that is enough</small></span><select class="input mini" data-set="goodDay" aria-label="A good day">${[50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === st.goodDay ? 'selected' : ''}>${v}%</option>`).join('')}</select></div>
       <div class="set-row"><span class="l">Group by topic<small>puts the habits in Due under their topics</small></span>${seg('group', [['off', 'Off'], ['on', 'On']], st.group)}</div>
+      <div class="set-row"><span class="l">Parts of the day<small>${st.parts === 'on' && builds().length && !builds().some(h => h.part) ? 'now choose a part for each habit below' : 'puts habits under morning, afternoon and evening'}</small></span>${seg('parts', [['off', 'Off'], ['on', 'On']], st.parts)}</div>
+      ${st.parts === 'on' && builds().length ? `<button class="set-row" data-act="parts"><span class="l">Choose the parts<small>${(n => n ? `${n} of ${builds().length} habits have one` : 'morning, afternoon, evening or any time')(builds().filter(h => h.part).length)}</small></span><span class="chev">${ICON.right}</span></button>` : ''}
       ${S.habits.length > 1 ? `<button class="set-row" data-act="order"><span class="l">Order<small>which habits come first</small></span><span class="chev">${ICON.right}</span></button>` : ''}
       ${foldRow('sbuild', 'Building', builds().length)}${V.open.sbuild ? builds().map(hrow).join('') + addRow('build', 'Add a habit to build') : ''}
       ${foldRow('scut', 'Cutting back', reduces().length)}${V.open.scut ? reduces().map(hrow).join('') + addRow('reduce', 'Add a habit to cut back on') : ''}</section>
@@ -1121,6 +1131,7 @@ function habitSheet(id) {
         <div class="field" data-kind="build"><span class="fl">Track it with</span><div class="seg kind">${[['', 'A tick'], ['time', 'Time']].map(([v, l]) => `<label><input type="radio" name="by" value="${v}" ${!!timed === !!v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
         <div class="field" id="goal-box"><span class="fl">Time goal</span><div class="seg kind">${[['day', 'Each day it’s due'], ['week', 'Total for the week']].map(([v, l]) => `<label><input type="radio" name="per" value="${v}" ${(timed || 'day') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
           <div data-per="day" style="margin-top:10px">${hmPick('gd', f.time || 120, 16, 5)}</div><div data-per="week" style="margin-top:10px">${hmPick('gw', f.total || 600, 80, 15)}<p class="hint">Split it however you like, on any days.</p></div></div>
+        ${S.settings.parts === 'on' ? `<div class="field" data-kind="build"><span class="fl">Part of the day</span><div class="seg kind">${[['', 'Any time'], ...Object.entries(PARTS)].map(([v, l]) => `<label><input type="radio" name="part" value="${v}" ${(h?.part || '') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>` : ''}
         <div class="field"><span class="fl">Topic (optional)</span><div class="tags pick" id="topicbox"></div>
           <div class="tag-add"><input type="text" id="newtopic" maxlength="24" placeholder="Add your own" aria-label="Add your own topic" enterkeyhint="done"><button type="button" class="btn" data-act-s="addtopic">Add</button></div></div>
         <button type="button" class="btn block" data-act-s="more" id="more-btn" style="margin-bottom:16px"><i class="gdot" id="cdot" style="--c:${shade(d.color)}"></i>Colour and dates</button>
@@ -1195,6 +1206,7 @@ function habitSheet(id) {
       const start = is.day(form.start.value) || today(), end = form.ends.value ? form.end.value || null : null;
       if (end && end < start) { toast('The end date is before the start date'); return; }
       const data = { name: form.name.value.trim(), color: d.color, kind, topic: d.topic || null, freq: kind === 'reduce' ? { type: 'daily' } : freq, start, end };
+      if (form.part) data.part = (kind === 'build' && form.part.value) || undefined;
       if (!data.name) return;
       if (h && start > h.start && loggedBefore(h, start) && !confirm(`Everything logged for "${h.name}" before ${fmtDay(start)} will be hidden. To stop for a while and keep it, use Pause instead. Change the start date anyway?`)) return;
       const kept = h ? editHabit(h, data) : ''; if (!h) S.habits.push({ id: uid(), archived: null, ...data });
@@ -1523,6 +1535,14 @@ function orderSheet() {
     });
   });
 }
+/* one place to give every habit its part of the day; each tap is saved as it is made */
+function partsSheet() {
+  openSheet(`<header class="sheet-head"><span></span><h3 id="sheet-title">Parts of the day</h3><button type="button" class="btn primary" data-close>Done</button></header>
+    <div class="sheet-body">${builds().map(h => `<div class="field"><span class="fl">${esc(h.name)}</span><div class="seg kind four">${[['', 'Any time'], ...Object.entries(PARTS)].map(([v, l]) => `<label><input type="radio" name="p-${h.id}" value="${v}" data-id="${h.id}" ${(h.part || '') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>`).join('')}</div>`, root => {
+    root.querySelector('[data-close]').onclick = closeSheet;
+    $('.sheet-body', root).onchange = e => { const h = S.habits.find(x => x.id === e.target.dataset.id); if (!h) return; if (e.target.value) h.part = e.target.value; else delete h.part; save(); render(); };
+  });
+}
 function hourOptions(sel) {
   let o = '';
   for (let m = 240; m <= 720; m += 15) o += `<option value="${m}" ${m === sel ? 'selected' : ''}>${dur(m, true)}</option>`;
@@ -1620,6 +1640,7 @@ app.addEventListener('click', e => {
   if (act === 'goals') return goalsSheet();
   if (act === 'dayoff') return offSheet(b.dataset.d);
   if (act === 'order') return orderSheet();
+  if (act === 'parts') return partsSheet();
   if (act === 'round-up') { V.ins_ = 'now'; return go('insights'); }
   if (act === 'finding') return findingSheet(b.dataset.f);
   if (act === 'test') return testSheet(b.dataset.id);
@@ -1661,6 +1682,7 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('change', e => {
   const k = e.target.dataset.set;
+  if (k === 'group' && e.target.value === 'on') S.settings.parts = 'off'; if (k === 'parts' && e.target.value === 'on') S.settings.group = 'off';   // Due is split one way or the other
   if (k) { S.settings[k] = ['margin', 'marginHours', 'goodDay'].includes(k) ? +e.target.value : e.target.value; save(); applyLook(); render(); return; }
   if (e.target.id === 'import-file') importData(e.target.files[0]);
 });
@@ -1671,7 +1693,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   const t = today();
   if (t !== lastSeen) { if (V.day === lastSeen) V.day = t; lastSeen = t; }
-  if (!sheet.open) render();   // the evening question turns up without closing the app
+  if (!sheet.open) { render(); helloBack(); }   // the evening question turns up without closing the app
 });
 
 function exportData() {
@@ -1857,12 +1879,14 @@ function afterRender() {
   const st = $('#strip'), wk = stripPage(V.day);
   if (st && V.strip !== wk) { V.strip = wk; st.scrollLeft = $('[aria-pressed="true"]', st).closest('.wk').offsetLeft; }
   if (!st) V.strip = null;
+  drawHello();
 }
 
 /* ================= start ================= */
 applyLook();
 { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'insights', 'settings'].includes(t)) V.tab = t; }
 render();
+hello();
 /* open in two tabs: show what the other one saved. A form that is open finishes first, and store() joins the two */
 let stale = false;
 const refresh = () => { if (!stale || sheet.open) return; stale = false; S = load(); edits++; applyLook(); render(); };

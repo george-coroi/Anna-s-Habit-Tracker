@@ -288,6 +288,26 @@ const path = require('path');
     eq('picture themes draw at every step', SCENES.filter(([k]) => [false, true].some(d => /NaN|undefined/.test(PICTURES[k].scene(d) + [0, .1, .25, .5, .75, .9, 1].map(p => PICTURES[k].mark(p, d)).join('')))), []);
     eq('every tick changes the picture, with up to 30 habits', SCENES.filter(([k]) => [5, 8, 12, 20, 30].some(n => new Set(Array.from({ length: n + 1 }, (_, i) => PICTURES[k].mark(i / n, true))).size <= n)), []);
     eq('a picture changes as the day goes on', SCENES.filter(([k]) => new Set([0, .25, .5, .75, 1].map(p => PICTURES[k].mark(p, true))).size < 5), []);
+    // parts of the day, and the welcome page
+    { const keep = JSON.stringify(S), P = (id, x = {}) => ({ id, name: id, color: '#007AFF', kind: 'build', topic: null, freq: { type: 'daily' }, start: addDays(today(), -5), end: null, archived: null, ...x }), RealDate = Date;
+      const atHour = (n, f) => { const base = parse(today()), fixed = new RealDate(base.getFullYear(), base.getMonth(), base.getDate(), n, 30).getTime(); window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }; try { return f(); } finally { window.Date = RealDate; } };
+      eq('the part of the day turns at 4, 12 and 18', [0, 3, 4, 11, 12, 17, 18, 23].map(partNow), ['eve', 'eve', 'am', 'am', 'pm', 'pm', 'eve', 'eve']);
+      eq('an older save has parts off and the welcome page on', (x => [x.parts, x.hello])(adopt({ v: 1, yn: 1, settings: {} }).settings), ['off', 'on']);
+      eq('a tampered part or switch is dropped', (x => [x.settings.parts, x.settings.hello, 'part' in x.habits[0], x.habits[1].part])(adopt({ v: 1, yn: 1, settings: { parts: '<b>', hello: 3 }, habits: [P('a', { part: '<b>' }), P('b', { part: 'eve' })] })), ['off', 'on', false, 'eve']);
+      S = adopt({ ...fresh(), habits: [P('morn', { part: 'am' }), P('late', { part: 'eve' }), P('free')] }); edits++; V.day = today();
+      const heads = () => { const d = document.createElement('div'); d.innerHTML = renderToday(); return [...d.querySelectorAll('.card-top h2')].map(x => x.textContent); }, asks = () => { HELLO.did.clear(); return helloAsks().map(a => a.id); };
+      eq('with parts off, Due is one list', atHour(9, heads), ['Due']);
+      S.settings.parts = 'on'; eq('with parts on, it opens at the part it is now', [atHour(9, heads), atHour(20, heads)], [['Morning', 'Any time', 'Evening'], ['Evening', 'Any time', 'Morning']]);
+      eq('an evening habit is not suggested in the morning', [atHour(9, asks).includes('hlate'), atHour(20, asks).includes('hlate')], [false, true]);
+      S.settings.parts = 'off'; eq('unless parts are off', atHour(9, asks).includes('hlate'), true);
+      setAmount(S.habits[0], today(), 1); eq('a done habit is not suggested', atHour(9, asks).includes('hmorn'), false);
+      S.off[today()] = 'Ill'; edits++; eq('nor any habit on a day off', atHour(9, asks).filter(x => x[0] === 'h'), []); delete S.off[today()];
+      S.habits.push(P('cut', { kind: 'reduce' })); edits++; eq('cutting back is asked about in the evening only', [atHour(9, asks), atHour(14, asks), atHour(20, asks)].map(l => l.includes('ccut')), [false, false, true]);
+      eq('there is always something to suggest, once each', [1, 9, 14, 20, 23].map(n => (l => l.length > 4 && new Set(l).size === l.length)(atHour(n, asks))), [true, true, true, true, true]);
+      S = fresh(); edits++; eq('with no habits it starts with adding one', atHour(9, asks)[0], 'first');
+      S = adopt({ ...fresh(), habits: [P('"><img src=x>')].map(h => ({ ...h, id: 'x' })) }); edits++; HELLO.on = false; hello(); HELLO.i = 0; eq('a name is never read as code on it', [!!$('#hello').textContent, $$('#hello img').length], [true, 0]);
+      helloClose(); eq('closing it gives the page back', [HELLO.on, $('#app').inert, document.documentElement.classList.contains('greeting')], [false, false, false]);
+      S = adopt(JSON.parse(keep)); edits++; }
     return out;
   });
   let bad = 0;

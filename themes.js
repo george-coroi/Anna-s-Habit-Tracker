@@ -93,6 +93,40 @@ const comet = (p, d) => { const m = Math.ceil(p * 24 - 1e-6), up = -Math.PI / 2,
   return pane('tr', d, d ? '#1E0F30' : '#4A2358', d ? '#5A2A5E' : '#A05A94', dust(16, 9, '#FFFFFF', .7) + ring('#FFFFFF', 1.2, .25)
     + (p === 1 ? ring('#FFC9DC', 8) + circle(42, 42, 17, '#FFB3D3', 'opacity=".25"') + at(42, 42, 0, 1, star(17, '#FFE9F2'))
       : R(m, i => `<path d="${arc(42, 42, r, up + i / m * p * turn, p / m * turn + .03)}" fill="none" stroke="${along(['#B583FF', '#FF7DB8', '#FFC9DC'], (i + 1) / m)}" stroke-width="${f1(3.5 + 4.5 * (i + 1) / m)}"/>`) + at(x, y, 0, 1, circle(0, 0, 9, '#FFB3D3', 'opacity=".4"') + star(10.5, '#FFFFFF'))), d ? '#FFC6E0' : '#4A2358'); };
+/* orchids. A flower is three sepals, two petals and a lip, about 36 across from its middle at 0,0. show(i) says how far each
+   of the six has opened; what has not is left as a ghost */
+const turned = (a, s, body) => `<g transform="rotate(${f1(a)}) scale(${s})">${body}</g>`;
+const SEPAL = 'M0 1C-12-7-13-27 0-37C13-27 12-7 0 1Z', PETAL = 'M0 2C-10-4-27-11-26-26C-25-38-9-41 1-36C14-41 27-35 24-22C21-9 8-3 0 2Z';
+const EVEN = 'M0 2C-7-3-18-12-18-25C-18-35-8-39 0-37C8-39 18-35 18-25C18-12 7-3 0 2Z';
+const orchid = (c, show = () => 1) => {
+  const draw = [...[0, 128, -128].map(a => k => turned(c.even ? a * 1.1 : a, k, c.even ? path(EVEN, c.s) + line('M0-6V-31M0-7Q-7-17-10-26M0-7Q7-17 10-26', c.v, 1) + c.net : path(SEPAL, c.s) + line('M0-7V-29M-3-9Q-6-19-3-27M3-9Q6-19 3-27', c.v, 1))), ...[76, -76].map(a => k => turned(c.even ? a * .92 : a, k, path(c.even ? EVEN : PETAL, c.p) + line('M0-5Q-2-19-9-30M0-5V-31M0-5Q3-19 11-28', c.v, 1.1) + (c.net || ''))), k => turned(0, k, c.lip)];
+  const order = [1, 2, 0, 3, 4, 5], blank = i => i === 5 ? '' : turned([0, 128, -128, 76, -76][i], 1, path(i < 3 ? SEPAL : PETAL, 'currentColor'));
+  return order.filter(i => show(i) < 1).map(blank).join('').replace(/^(.+)$/s, '<g opacity=".14">$1</g>') + order.map(i => { const k = show(i); return k ? draw[i]((k < 1 ? .25 + .7 * k : 1).toFixed(3)) : ''; }).join(''); };
+const MOTH = d => ({ s: d ? '#F6C6DA' : '#F7C3D8', p: d ? '#FFE6F0' : '#FFFFFF', v: d ? '#DB7CA8' : '#EBA3C2', lip: path('M-2 1C-13-3-16 8-11 14C-6 15-3 11 0 9C3 11 6 15 11 14C16 8 13-3 2 1Z', '#C2256E') + path('M0 6C-8 12-7 21 0 27C7 21 8 12 0 6Z', '#E04C8E') + oval(0, 6, 4, 3.4, '#FFC94A') + circle(0, 0, 3.6, '#FFF3F8') });
+/* the blue deepens as the day goes on, and the net of veins shows with it */
+const VANDA = (d, p) => { const deep = along(d ? ['#C9D2F2', '#A9B4F6', '#8A8CF4', '#7668EC'] : ['#EDF0FA', '#B9C4F2', '#8088E4', '#5648C8'], p), s = along(d ? ['#DDE3F8', '#BEC8FA', '#A3A8F8', '#9188F4'] : ['#F6F8FE', '#CBD4F6', '#9AA2EC', '#6E64D8'], p), o = (.12 + .88 * p).toFixed(3), v = p === 1 ? (d ? '#3A2CA8' : '#33248E') : mix(deep, d ? '#3A2CA8' : '#33248E', .15 + .6 * p);
+  return { even: 1, s, p: deep, v, net: line('M-9-13Q-4-16 0-13T9-13M-15-21Q-7-25 0-21T15-21M-14-29Q-7-32 0-29T14-29', v, 1, `opacity="${o}"`), lip: path('M-3 1C-10 2-10 8-6 9L0 7L6 9C10 8 10 2 3 1Z', d ? '#5A34B8' : '#4A2A9C') + path('M0 4C-7 10-7 19-3 24L0 21L3 24C7 19 7 10 0 4Z', d ? '#6B3FD0' : '#5B34B4') + circle(0, 0, 3.8, p === 1 ? '#FFE07A' : '#FFFFFF') }; };
+const CORAL = d => ({ s: d ? '#FF9F86' : '#F58A6C', p: d ? '#FFB8A0' : '#FFA384', v: d ? '#E06A50' : '#E06848', lip: path('M-5-1C-20 4-24 20-14 26Q-11 33-5 30Q0 36 5 30Q11 33 14 26C24 20 20 4 5-1Z', d ? '#E2456A' : '#CE2F58') + path('M-3 2C-10 9-8 19 0 22C8 19 10 9 3 2Z', '#FFD05A') + line('M0 6V19M-3 8L-4 16M3 8L4 16', '#CE5A2C', 1) + circle(0, 0, 3.4, '#FFF1E4') });
+/* the pouch of a lady's slipper fills to p */
+const POUCH = 'M-13 3C-23 12-20 35 0 39C20 35 23 12 13 3Q0 13-13 3Z';
+const slipper = (p, d) => { const [w, w2, g, y, y2] = d ? ['#C06A84', '#E8A8B4', '#F1F3D8', '#FFD95E', '#FFEDA0'] : ['#8E3350', '#B8607A', '#FBFBEA', '#F2B91E', '#FFDC62'], id = `sl${Math.round(p * 1000)}${d ? 1 : 0}`, side = path('M0-3C-11-12-27-9-38 9C-27 5-13 9 0 5Z', w) + line('M-4-1Q-18-6-31 4', w2, 1.3);
+  return path('M0 3C-23-4-22-29 0-40C22-29 23-4 0 3Z', g) + line('M0-4V-35M-5-5Q-11-18-5-31M5-5Q11-18 5-31M-9-7Q-16-17-11-25M9-7Q16-17 11-25', w, 1.7) + side + `<g transform="scale(-1 1)">${side}</g>`
+    + path(POUCH, d ? '#66705A' : '#E7E6CE') + (p ? clipTo(id, POUCH, box(-24, 40 - 37 * p, 48, 40, y) + (p > .7 ? oval(-7, 25, 4, 9, y2, 'opacity=".8" transform="rotate(14 -7 25)"') : '')) : '') + path(POUCH, 'none', `stroke="${w}" stroke-width="1.6"`) + (p === 1 ? circle(5, 18, 1.2, w) + circle(8, 24, 1.2, w) + circle(3, 27, 1.2, w) : '') + path('M-9 1Q0-6 9 1Q5 9 0 9Q-5 9-9 1Z', w2); };
+/* a dancing lady: a small striped head and arms over a wide gold skirt */
+const lady = d => { const [a, b, r] = d ? ['#FFD648', '#FFE88A', '#A8481C'] : ['#F7B90F', '#FFD84E', '#96380F']; return [-62, 0, 62].map(t => turned(t, .5, path(SEPAL, b) + line('M-6-12H6M-7-20H7M-5-28H5', r, 3.4))).join('') + path('M-3-2C-17-7-29 5-27 16Q-22 25-13 21Q-7 29 0 23Q7 29 13 21Q22 25 27 16C29 5 17-7 3-2Z', a) + path('M0 22V6M-13 20L-5 6M13 20L5 6', 'none', `stroke="${b}" stroke-width="2.2" stroke-linecap="round"`) + path('M-7-1Q0-8 7-1Q5 7 0 6Q-5 7-7-1Z', r) + circle(0, -1, 2.4, b); };
+/* a black orchid opens from a closed bud at 0 */
+const dark = (p, d) => { const [a, b, v] = d ? ['#6A1E48', '#8A2C5C', '#D0709A'] : ['#3E1230', '#5A1C44', '#A04C78'], o = .1 + .9 * p, P = 'M0 3C-9-8-9-28 0-42C9-28 9-8 0 3Z', q = (t, f) => turned(t * o, 1, path(P, f) + line('M0-6V-34', v, 1.2));
+  return q(144, a) + q(-144, a) + q(74, b) + q(-74, b) + q(0, a) + (p ? turned(0, (.3 + .7 * p).toFixed(3), path('M-4 0C-13 5-12 18-6 22Q-3 30 0 32Q3 30 6 22C12 18 13 5 4 0Z', d ? '#E8B84A' : '#D9A02E') + line('M0 5V25M-4 7Q-6 14-3 20M4 7Q6 14 3 20', a, 1.8) + circle(0, 0, 3.6, '#FFF0D8')) : ''); };
+/* a bee orchid: pink sepals, and a lip like a bumblebee */
+const bee = d => { const [s, v, f, g] = d ? ['#F3A6D0', '#6FA860', '#7A4426', '#A8CC78'] : ['#E98BBF', '#5C9544', '#5A2E16', '#8DB85C']; return [0, 112, -112].map(t => turned(t, 1, path(SEPAL, s) + line('M0-5V-30', v, 1.5))).join('') + [46, -46].map(t => turned(t, .42, path(SEPAL, g))).join('') + oval(-10, 8, 6, 8, f) + oval(10, 8, 6, 8, f) + path('M0-3C-14 0-16 21-9 29Q0 35 9 29C16 21 14 0 0-3Z', f) + path('M-7 6Q0 0 7 6Q6 15 0 14Q-6 15-7 6Z', '#D98A3A') + line('M-9 17Q0 24 9 17M-6 25Q0 29 6 25', '#FFD65A', 2.4) + oval(0, -2, 3, 5, g); };
+/* flowers along an arching stem from a to b, bent towards c, starting part of the way up */
+const spray = (a, c, b, n, one, s, st, from = .35) => { const pt = t => [0, 1].map(j => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * c[j] + t * t * b[j]); return line(`M${a}Q${c} ${b}`, st, 3.2) + R(n, i => { const t = from + (1 - from) * i / (n - 1), [x, y] = pt(t), o = i % 2 ? 1 : -1, z = s * (1.06 - .32 * i / n); return at(x + o * 9 * s, y + (i % 2 ? 15 : -7) * s, o * 12, f1(z * 100) / 100, one); }); };
+/* flowers up both sides of an upright stem */
+const spike = (x, y, h, n, one, s, st) => line(`M${x} ${y}Q${x - 5} ${y - h * .5} ${x + 2} ${y - h - 12}`, st, 3.4) + oval(x + 2, y - h - 16, 3.4, 6, st) + R(n, i => { const k = i / (n - 1), o = i % 2 ? 1 : -1; return at(x + o * 19 * s, y - h * (.42 + .56 * k), o * 10, f1(s * (1 - .3 * k) * 100) / 100, one); });
+const strap = (x, y, s, [a, b]) => at(x, y, 0, s, [1, -1].map(m => `<g transform="scale(${m} 1)">` + path('M0 4C14-22 52-34 78-14C58-10 26 4 0 10Z', a) + path('M0 6C18 0 46-2 64 10C44 14 18 16 0 12Z', b) + '</g>').join(''));
+const fan = (x, y, s, [a, b]) => at(x, y, 0, s, [-62, -34, 34, 62, 0].map((t, i) => turned(t, 1, path('M-5 2Q-7-34 0-62Q7-34 5 2Z', i % 2 ? a : b))).join(''));
+const fern = (x, y, s, c) => at(x, y, 0, s, [-52, -20, 18, 50].map(t => turned(t, 1, line('M0 0Q3-34 0-66', c, 2.4) + R(9, i => { const w = 15 - i * 1.4, v = -10 - i * 6; return line(`M1 ${v}L${f1(-w)} ${f1(v - 7)}M1 ${v}L${f1(w)} ${f1(v - 7)}`, c, 3.2); }))).join(''));
+
 return {
   sprout: {
     scene: d => { const [sun, h1, h2, soil, soil2, st, a, b] = d ? ['#F7E6A0', '#1F4420', '#255226', '#2C1D12', '#3B281A', '#5FA544', '#63AE48', '#7CC55C'] : ['#FFE27A', '#BFE5A0', '#94D07E', '#7A4F2E', '#94643D', '#4E9A35', '#5FB043', '#85CB62'];
@@ -149,6 +183,58 @@ return {
     mark: (p, d) => { const [n, k] = parts(p, 5), [a, b, e] = DUSK(d).map(l => along(l, p)), P = [[42, 26], [22, 34], [63, 32], [29, 14], [57, 14]];
       return pane(`lk${Math.round(p * 200)}-`, d, a, b, box(0, 50, 84, 40, a) + box(0, 50, 84, 1.4, '#FFFFFF', 0, 'opacity=".45"') + P.slice(0, k ? n + 1 : n).map(([x, y], i) => lamp(x, y, i < n ? .8 : .24 + .56 * k)).join('')
         + line('M9 84Q10 62 6 47M16 84Q16 68 19 58M75 84Q74 66 78 51', d ? '#0A1C2E' : '#142A48', 2.4) + [[6, 45], [19, 56], [78, 49]].map(([x, y]) => box(x - 2.2, y - 6, 4.4, 10, '#9A6440', 2.2)).join(''), e); }
+  },
+  /* ---- orchids: seven kinds, each with its own flower, place and way of filling up ---- */
+  moth: {
+    scene: d => { const c = MOTH(d), w = d ? '#3A1E34' : '#FFFFFF', st = d ? '#6E8F5A' : '#7C9A5C', lf = d ? ['#2F5A40', '#3F7250'] : ['#5E8F62', '#7BAA78'], one = orchid(c);
+      return glow(300, 60, 150, d ? '#F2A9C6' : '#FFFFFF', d ? .2 : .9) + spray([400, -14], [330, 96], [226, 62], 5, one, .62, st, .16) + oval(195, 846, 300, 120, w, `opacity="${d ? .55 : .6}"`)
+        + spray([70, 850], [10, 500], [178, 556], 6, one, .86, st, .34) + spray([330, 850], [410, 546], [232, 622], 5, one, .8, st, .36) + strap(78, 818, 1.35, lf) + strap(322, 822, 1.3, lf); },
+    mark: (p, d) => { const [n, k] = parts(p, 6); return at(42, 43, 0, .98, orchid(MOTH(d), i => i < n ? 1 : i === n ? k : 0)); }
+  },
+  vanda: {
+    scene: d => { const c = VANDA(d, 1), K = d ? ['#1C2F63', '#17264F', '#111C3D'] : ['#C3D0F0', '#A3B5E2', '#7F95CC'], st = d ? '#5D8A72' : '#6C9A72', rt = d ? '#7E8FA8' : '#A9B4B0', lf = d ? ['#24584E', '#33705F'] : ['#5A9478', '#79AE8E'], one = orchid(c);
+      return glow(300, 40, 140, d ? '#8FA4FF' : '#FFFFFF', d ? .25 : .9) + line('M334-6V22M334 40Q326 74 338 108M344 40Q352 70 346 96M324 40Q312 66 318 92M352 40Q366 62 362 84', rt, 2.2) + path('M306 20H362L354 44H314Z', d ? '#7A5A48' : '#A67E5E') + at(300, 26, -18, .5, one) + at(334, 14, 6, .56, one) + at(368, 28, 20, .5, one)
+        + hill(664, 20, 1, .6, K[0]) + hill(712, 16, 1.4, 2.4, K[1]) + spike(66, 850, 262, 8, one, .74, st) + spike(196, 860, 150, 5, one, .7, st) + spike(326, 850, 290, 8, one, .76, st) + [66, 196, 326].map(x => fan(x, 850, 1.1, lf)).join('') + hill(828, 5, 2, 1, K[2]); },
+    mark: (p, d) => at(42, 43, 0, .98, orchid(VANDA(d, p)))
+  },
+  slipper: {
+    scene: d => { const K = d ? ['#24402F', '#1B3325', '#2C5236', '#14271B'] : ['#C4D8B4', '#A6C294', '#7FA86C', '#5B8A50'], bark = d ? '#2B3A2C' : '#A9B898', st = d ? '#7DAA62' : '#5F8F48', lf = d ? ['#3C7048', '#4F8A58'] : ['#6FA25C', '#8DBB74'], one = slipper(1, d);
+      const plant = (x, y, h, s, lean) => [line(`M${x} ${y}Q${x} ${y - h * .6} ${x + lean} ${y - h}`, st, 3.6) + at(x, y - h * .2, 48, s, leaf(lf[0], lf[1])) + at(x, y - h * .32, -50, s * .95, leaf(lf[1], lf[0])), at(x + lean, y - h, lean * .4, s, one)];
+      return glow(292, 50, 130, d ? '#E6F0A8' : '#FFFBD8', d ? .22 : .95) + circle(292, 50, 26, d ? '#EEF3C4' : '#FFFDEB') + fade('slip', 470, 680, R(6, i => box([18, 84, 150, 236, 300, 352][i], 470, [18, 12, 15, 11, 19, 13][i], 260, bark))) + hill(690, 16, 1, .5, K[0]) + fern(26, 730, 1.1, K[2]) + fern(366, 726, 1.2, K[2]) + fern(196, 716, .8, K[1]) + hill(738, 12, 1.4, 2.2, K[1])
+        + heads([plant(56, 830, 212, 1, -8), plant(134, 838, 112, .84, 10), plant(212, 834, 172, .98, -4), plant(288, 840, 104, .82, 8), plant(338, 832, 226, 1.02, 4)]) + hill(818, 7, 2, 1, K[2]) + grass(836, 48, 12, K[3], 30) + hill(838, 3, 2, 2, K[3]); },
+    mark: (p, d) => at(42, 43, 0, .98, slipper(p, d))
+  },
+  dancing: {
+    scene: d => { const K = d ? ['#4A2C1C', '#38200F', '#28160A'] : ['#F3CE8C', '#E3B062', '#B98238'], st = d ? '#8A9A50' : '#7F8F3E', lf = d ? ['#4E6A34', '#66843F'] : ['#7C9A48', '#98B45C'], one = lady(d);
+      return glow(286, 62, 160, d ? '#FFC45C' : '#FFF6C8', d ? .3 : 1) + circle(286, 62, 30, d ? '#FFD98A' : '#FFFBE2') + hill(676, 18, 1, .3, K[0]) + hill(728, 12, 1.5, 2.2, K[1])
+        + spray([60, 852], [30, 560], [170, 596], 9, one, .62, st, .24) + spray([200, 856], [196, 640], [290, 640], 8, one, .56, st, .24) + spray([350, 852], [400, 590], [262, 566], 9, one, .6, st, .24) + spray([120, 856], [90, 690], [20, 672], 6, one, .52, st, .28) + [60, 200, 340].map(x => fan(x, 852, 1.15, lf)).join('') + hill(832, 5, 2, 1, K[2]); },
+    mark: (p, d) => { const [n, k] = parts(p, 6), st = d ? '#A9BC62' : '#6F7F32', P = [[26, 62, -14], [55, 57, 12], [22, 41, -10], [58, 34, 14], [30, 21, -8], [54, 13, 8]], one = lady(d);
+      return line('M42 82Q38 48 43 8M42 66L30 60M41 60L54 54M40 45L26 39M41 38L56 31M41 24L33 19M42 16L52 11', st, 2.6) + P.map(([x, y, r], i) => i < n ? at(x, y, r, .54, one) : circle(x, y, 3.2, st) + (i === n && k ? at(x, y, r, (.18 + .36 * k).toFixed(3), one) : '')).join(''); }
+  },
+  blackorchid: {
+    scene: d => { const K = d ? ['#2A1030', '#1C0A22', '#120616'] : ['#C9A6BC', '#9E7391', '#6B4160'], st = d ? '#5E7A5A' : '#5E7352', lf = d ? ['#1F4038', '#2C564A'] : ['#4C7364', '#65907C'], m = d ? '#F6E4D2' : '#FFF9F0', one = dark(1, d);
+      return (d ? stars(56, 31, '#FFE9F2', 0, 640, 8) : stars(14, 31, '#FFFFFF', 0, 420, 4)) + glow(290, 54, 140, d ? '#F3B8C8' : '#FFFFFF', d ? .3 : .9) + circle(290, 54, 33, m) + circle(280, 46, 6, '#B98A90', 'opacity=".22"') + circle(300, 64, 8, '#B98A90', 'opacity=".2"') + hill(670, 22, 1, .4, K[0]) + hill(722, 14, 1.4, 2.6, K[1])
+        + spray([40, 856], [-14, 520], [156, 566], 5, one, 1.02, st, .4) + spray([350, 856], [414, 500], [228, 604], 5, one, 1.06, st, .42) + strap(56, 822, 1.35, lf) + strap(336, 824, 1.35, lf) + (d ? flies(7, 41, 20, 370, 540, 700, .7) : '') + hill(832, 5, 2, 1, K[2]); },
+    mark: (p, d) => pane('bo', d, d ? '#1A0A26' : '#4A2040', d ? '#4A1C40' : '#A8648A', circle(42, 38, 32, '#FFD9E4', `opacity="${(.06 + .16 * p).toFixed(3)}"`) + dust(12, 23, '#FFFFFF', .7) + line('M42 46Q40 66 46 84', '#7FA070', 3) + at(42, 42, 0, .8, dark(p, true)) + (p === 1 ? at(66, 20, 0, 1, star(6, '#FFF3D6')) + at(20, 26, 0, 1, star(4, '#FFF3D6')) : ''), d ? '#F0A8C0' : '#5A2448')
+  },
+  glasshouse: {
+    scene: d => { const [ir, sh, sh2, gl] = d ? ['#3E6E6A', '#5A4030', '#432E22', '#14302F'] : ['#FFFFFF', '#C79C74', '#A67C56', '#7FB8A8'], c = CORAL(d), st = d ? '#7FB07A' : '#5F9A62', lf = d ? ['#2F6A54', '#40826A'] : ['#4F9470', '#6BB08A'], one = orchid(c);
+      const pot = (x, y, s, col, l, n) => { const [a, b] = col; return line(`M${x} ${y - 40 * s}Q${x - l * 8} ${y - 104 * s} ${x + l * 20} ${y - 138 * s}`, st, 3) + strap(x, y - 38 * s, .56 * s, lf) + R(n, i => at(x + l * [22, -2, 14, -10][i] * s, y - [140, 116, 90, 74][i] * s, l * [14, -16, 20, -12][i], .62 * s, one)) + path(`M${x - 22 * s} ${y - 40 * s}H${x + 22 * s}L${x + 16 * s} ${y}H${x - 16 * s}Z`, a) + box(x - 25 * s, y - 46 * s, 50 * s, 10 * s, b, 3); };
+      const P = d ? [['#C27A5C', '#D99476'], ['#5C8FA0', '#79AABA'], ['#D9C7A8', '#EADBC0']] : [['#C8683C', '#DB7F52'], ['#4F8798', '#6BA2B2'], ['#F3E8D4', '#FFFFFF']], o = `opacity="${d ? .5 : .85}"`;
+      return glow(300, 50, 140, d ? '#A8E6D4' : '#FFFFFF', d ? .2 : .9) + line('M-10 330Q195 90 400 330M-10 330H400M65 262V740M195 212V740M325 262V740M-10 540H400M195 212V120', ir, 2.6, o) + line('M130 226V740M260 226V740', ir, 1.4, o)
+        + line('M338-6V20', d ? '#8FB8AE' : '#7A9A90', 2) + path('M312 20H364L356 50H320Z', P[2][0]) + at(316, 24, -30, .46, one) + at(340, 14, 4, .5, one) + at(364, 26, 28, .46, one) + at(352, 50, 60, .4, one)
+        + box(-10, 690, 410, 170, gl, 0, 'opacity=".35"') + pot(54, 742, 1, P[0], 1, 4) + pot(150, 742, .82, P[2], -1, 3) + pot(240, 742, 1.06, P[1], 1, 4) + pot(338, 742, .9, P[0], -1, 4) + box(-10, 742, 410, 13, sh) + box(-10, 755, 410, 100, sh2) + R(8, i => box(-6 + i * 52, 762, 46, 90, sh, 2, 'opacity=".45"')); },
+    mark: (p, d) => { const st = d ? '#8FD08A' : '#4E9A4A', lf = d ? ['#4FA07C', '#6CBC96'] : ['#3F8A62', '#5FAA80'], one = orchid(CORAL(d)), h = Math.min(1, p / .4), y = 60 - 48 * h, [n, k] = parts(Math.max(0, (p - .4) / .6), 4), P = [[34, 40, -12], [53, 34, 14], [31, 22, -10], [50, 13, 10]];
+      return strap(42, 61, .36, lf) + (p ? line(`M42 62Q40 ${f1(62 - 26 * h)} 43 ${f1(y)}`, st, 3.2) + (n < 4 ? oval(43, y, 3, 4.4, d ? '#FFB49C' : '#EE7A5C') : '') : '') + P.map(([x, q, r], i) => i < n ? at(x, q, r, .4, one) : i === n && k ? at(x, q, r, (.12 + .28 * k).toFixed(3), one) : '').join('') + path('M27 64H57L53 83H31Z', d ? '#5C8FA0' : '#4F8798') + box(24, 60, 36, 7, d ? '#79AABA' : '#6BA2B2', 3); }
+  },
+  beeorchid: {
+    scene: d => { const K = d ? ['#2A4058', '#24493E', '#2F5C46', '#1C3A2C'] : ['#B9D6C4', '#A9CF92', '#86B86C', '#5F9A4E'], ch = d ? '#50647C' : '#F6F4E8', st = d ? '#7FB56C' : '#5C9544', lf = d ? ['#3A7050', '#4C8860'] : ['#6CA554', '#8ABF6C'], cl = d ? '#2E3E62' : '#FFFFFF', one = bee(d), q = seq(61);
+      const buzzer = (x, y, s, r) => at(x, y, r, s, oval(-4, -9, 8, 5, '#FFFFFF', 'opacity=".8" transform="rotate(24 -4 -9)"') + oval(5, -9, 7, 4.5, '#FFFFFF', 'opacity=".65" transform="rotate(-20 5 -9)"') + oval(0, 0, 11, 7.5, '#F4B936') + line('M-3-6V6M3-6V6', '#3A2414', 3.2) + circle(9.5, -1, 4.4, '#3A2414')), trail = d ? '#8FA6C8' : '#7E9DB4';
+      return cloud(272, 60, .7, cl, 'opacity=".9"') + cloud(356, 30, .5, cl, 'opacity=".7"') + hill(640, 26, .8, .4, K[0]) + path('M250 632Q300 606 352 622L344 652Q298 640 258 660Z', ch, 'opacity=".75"') + hill(684, 18, 1.2, 2.2, K[1]) + hill(736, 10, 1.6, 1, K[2]) + line('M96 612q24-22 44-2t40-10', trail, 1.8, 'stroke-dasharray="1 7"') + buzzer(190, 586, .9, -12) + buzzer(316, 560, .7, 10)
+        + R(18, i => { const x = 8 + i * 22, y = 742 + q() * 40; return line(`M${x} ${f1(y + 30)}V${f1(y)}`, K[3], 2) + (i % 3 ? bloom(8, 6, 1.9, d ? '#E8EEFF' : '#FFFFFF', '#F4C23A', 2.6).replace(/^/, `<g transform="translate(${x} ${f1(y)})">`) + '</g>' : circle(x, y, 4, d ? '#FFD76B' : '#F9C534')); })
+        + [[44, 850, 258, 5, .84], [122, 856, 150, 3, .74], [200, 852, 196, 4, .82], [276, 858, 144, 3, .72], [346, 850, 270, 5, .86]].map(([x, y, h, n, s]) => spike(x, y, h, n, one, s, st) + fan(x, y, .8, lf)).join('') + grass(842, 56, 14, K[3], 34) + hill(842, 3, 2, 2, K[3]); },
+    mark: (p, d) => { const [n, k] = parts(p, 4), st = d ? '#8FD07A' : '#4F8B3A', P = [[31, 62, -12], [54, 49, 12], [32, 34, -10], [51, 18, 8]], one = bee(d);
+      return line('M42 83Q41 44 43 8', st, 3.4) + at(41, 80, 62, .5, leaf(st, d ? '#B4E6A0' : '#74AE50')) + at(41, 80, -62, .5, leaf(d ? '#B4E6A0' : '#74AE50', st)) + (n === 4 ? '' : oval(43, 8, 3, 5, d ? '#F3B6D8' : '#D86FA8')) + P.map(([x, y, r], i) => i < n ? at(x, y, r, .47, one) : oval(x > 42 ? 47 : 38, y + 2, 3, 4.6, d ? '#F3B6D8' : '#D86FA8', `transform="rotate(${x > 42 ? 40 : -40} ${x > 42 ? 47 : 38} ${y + 2})"`) + (i === n && k ? at(x, y, r, (.14 + .33 * k).toFixed(3), one) : '')).join(''); }
   }
 };
 })();
