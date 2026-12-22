@@ -206,7 +206,6 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `review.js` | focuses and the month review |
 | `tally.js` | counted habits |
 | `finish.js` | the end of a finished day |
-| `drafts/orchid-marks.js` | other progress pictures for the orchid themes, to choose from; not loaded by the app |
 | `hello.js` | the welcome page and its suggestions |
 | `picture.js` | the month picture |
 | `time.js` | timed habits: adding time, and their insights |
