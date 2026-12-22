@@ -64,7 +64,7 @@ Each night can be tagged with what affected it, such as Late revision, Caffeine 
 
 **Plan tonight** sets the times for the night to come. They are filled in when you log it the next morning.
 
-A time counts as hit within 15 minutes of the plan or goal (5, 10 or 30 in Settings). Hours count as hit when you are no more than that many minutes under the goal.
+Settings has two separate limits for what counts. A bedtime or wake time is on time within 15 minutes of the plan or goal (or 5, 10 or 30). Hours asleep count when they are no more than 15 minutes under the goal (or anything from none to 1 h 30 min).
 
 <p align="center">
   <img src="docs/screens.jpg" alt="Three iPhone screens: Today with the habits due, the month summary, and last night's sleep" width="100%">

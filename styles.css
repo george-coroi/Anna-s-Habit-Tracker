@@ -501,7 +501,7 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 .mn.hd, .mtable thead tr { height: 42px; }
 .mn.grp, .mtable tr.grp { height: 30px; }
 .mn { overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding-right: 8px; }
-.mn.grp { justify-content: flex-end; padding-bottom: 4px; font: 600 calc(12px * var(--type))/calc(16px * var(--type)) var(--font-ui); color: var(--text-2); }
+.mn.grp { justify-content: flex-end; padding-bottom: 4px; font: 600 calc(12px * var(--type))/calc(16px * var(--type)) var(--font-ui); color: var(--text); }
 .mn .n { display: flex; align-items: center; gap: 7px; font-weight: 500; font-size: calc(12.5px * var(--type)); line-height: calc(15px * var(--type)); min-width: 0; }
 .mn .n .tx { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .mn .n .gdot { width: 8px; height: 8px; }

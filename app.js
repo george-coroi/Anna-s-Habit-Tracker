@@ -4,10 +4,11 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, settings: { theme: 'system', palette: 'night', margin: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, sleep: {}, naps: [], plans: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', goalBed: '22:30', goalWake: '07:00', goalHours: 480 } });
 /* a saved copy from any version, with whatever it lacks filled in */
 function adopt(s) {
   const f = fresh();
+  f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
   return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, naps: s.naps || [], plans: s.plans || {}, settings: { ...f.settings, ...(s.settings || {}) } };
 }
@@ -271,11 +272,12 @@ function calc(e) {
   const bedOff = e.tBed && e.aBed ? nightMin(e.aBed) - nightMin(e.tBed) : null;
   const wakeOff = e.tWake && e.aWake ? wrap(tmin(e.aWake) - tmin(e.tWake)) : null;
   const goal = goalHours(e);
-  const m = S.settings.margin;
+  const { margin: m, marginHours: mh } = S.settings;
   const onBed = bedOff != null && Math.abs(bedOff) <= m, onWake = wakeOff != null && Math.abs(wakeOff) <= m;
-  const onHours = asleep != null && asleep >= goal - m;
+  const onHours = asleep != null && asleep >= goal - mh;
   return { asleep, bedOff, wakeOff, goal, vsGoal: asleep != null ? asleep - goal : null, onBed, onWake, onHours, hits: onBed + onWake + onHours };
 }
+const goalRule = () => { const { margin: m, marginHours: mh } = S.settings; return `A time counts as hit within ${m} min of the plan, or of your usual goal on nights with no plan. Hours count ${mh ? `when no more than ${dur(mh, true)} under the goal` : 'once they reach the goal'}.`; };
 function rangeStats(a, b) {
   const rows = [];
   for (let d = a; d <= b; d = addDays(d, 1)) if (S.sleep[d]) rows.push({ d, e: S.sleep[d], c: calc(S.sleep[d]) });
@@ -569,7 +571,7 @@ function renderMonth() {
     return head + stats
       + (habits.length ? `<section class="glass card">${cardTop('Building')}<div class="bars">${ranked.map(({ h, s }) => bar('button', `type="button" data-act="info" data-id="${h.id}"`, hc(h), esc(h.name), `${Math.round(s.pct * 100)}%`, s.pct * 100)).join('') || '<p class="muted">No days have passed yet.</p>'}</div></section>` : '')
       + (cuts.length ? `<section class="glass card flush">${cardTop('Cutting back')}${cuts.map(h => { const v = trendOf(h); return `<button type="button" class="set-row" data-act="info" data-id="${h.id}"><span class="l">${esc(h.name)}<small>${runText(clearRun(h)) || 'Did it last time'}</small></span><span class="trend ${v[0]}">${v[1]}</span><span class="chev">${ICON.right}</span></button>`; }).join('')}</section>` : '')
-      + (ms.nights ? `<section class="glass card">${cardTop('Sleep goals', '', 'sgoals', `A goal counts as hit when the time is within ${S.settings.margin} min of the plan, or the hours asleep are no more than ${S.settings.margin} min under the goal.`)}<div class="bars">${SLEEP_GOALS.map(([l, k, c]) => bar('div', '', c, l, `${ms[k]} of ${ms.nights}, ${Math.round(ms[k] / ms.nights * 100)}%`, ms[k] / ms.nights * 100)).join('')}</div></section>` : '');
+      + (ms.nights ? `<section class="glass card">${cardTop('Sleep goals', '', 'sgoals', goalRule())}<div class="bars">${SLEEP_GOALS.map(([l, k, c]) => bar('div', '', c, l, `${ms[k]} of ${ms.nights}, ${Math.round(ms[k] / ms.nights * 100)}%`, ms[k] / ms.nights * 100)).join('')}</div></section>` : '');
   }
 
   const th = days.map(d => {
@@ -737,7 +739,6 @@ function weekBlock() {
     const d = x - y; if (Math.abs(d) < 0.5) return '<div class="d">same as the week before</div>';
     const up = d > 0; return `<div class="d ${up === goodUp ? 'up' : 'down'}">${up ? '▲' : '▼'} ${fmt(Math.abs(d))} vs week before</div>`;
   };
-  const m = S.settings.margin;
   return `${nav}
     <section class="glass card">${segs('chart', [['plan', 'Early or late'], ['hours', 'Hours asleep']])}${V.chart === 'plan' ? devChart(a) : durChart(a)}</section>
     <div class="stats">
@@ -751,7 +752,7 @@ function weekBlock() {
       ${li('Wake time vs plan', `a typical miss is ${dur(w.wakeAbs, true)}`, esc(offText(w.wakeOff)), offClass(w.wakeOff))}
       ${li('Sleep vs goal', `whole week, against ${dur(w.goal)} a night`, w.debt == null ? '–' : `${dur(w.debt, true)} ${w.debt < 0 ? 'short' : 'over'}`, w.debt < 0 ? 'late-t' : 'ok-t')}
     </section>
-    <section class="glass card">${cardTop('Goals hit', `${w.hits} of ${w.goals}`, 'wgoals', `Three separate goals a night. A time counts as hit within ${m} min of the plan, or of your usual goal on nights with no plan. Hours count when no more than ${m} min under.${p.nights ? ` The week before: ${p.hits} of ${p.goals}, with bedtime ${p.onBed}, wake ${p.onWake} and hours ${p.onHours} of ${p.nights}.` : ''}`)}
+    <section class="glass card">${cardTop('Goals hit', `${w.hits} of ${w.goals}`, 'wgoals', `Three separate goals a night. ${goalRule()}${p.nights ? ` The week before: ${p.hits} of ${p.goals}, with bedtime ${p.onBed}, wake ${p.onWake} and hours ${p.onHours} of ${p.nights}.` : ''}`)}
       <div class="bars">${SLEEP_GOALS.map(([l, k, c]) => `<div class="hbar" style="--c:${c}"><div class="top"><span>${l}</span><span>${w[k]} of ${w.nights}</span></div><div class="tr"><span style="width:${w[k] / w.nights * 100}%"></span></div></div>`).join('')}</div></section>
     ${napBlock()}`;
 }
@@ -869,7 +870,8 @@ function renderSettings() {
       ${foldRow('scut', 'Cutting back', reduces().length)}${V.open.scut ? reduces().map(hrow).join('') + addRow('reduce', 'Add a habit to cut back on') : ''}</section>
     <section class="glass card flush"><h2 class="ch">Sleep</h2>
       <button class="set-row" data-act="goals"><span class="l">Sleep goals<small>Bed ${esc(st.goalBed)}, wake ${esc(st.goalWake)}, ${dur(st.goalHours, true)} asleep</small></span><span class="chev">${ICON.right}</span></button>
-      <div class="set-row"><span class="l">Counts as on time<small>within this many minutes of the plan</small></span>${seg('margin', [[5, '5'], [10, '10'], [15, '15'], [30, '30']], st.margin)}</div>
+      <div class="set-row"><span class="l">Bedtime and wake time<small>on time within this many minutes</small></span>${seg('margin', [[5, '5'], [10, '10'], [15, '15'], [30, '30']], st.margin)}</div>
+      <div class="set-row"><span class="l">Hours asleep<small>how far under the goal still counts</small></span><select class="input mini" data-set="marginHours" aria-label="Hours asleep: how far under the goal still counts">${[...new Set([0, 5, 10, 15, 20, 30, 45, 60, 90, st.marginHours])].sort((p, q) => p - q).map(v => `<option value="${v}" ${v === st.marginHours ? 'selected' : ''}>${v ? dur(v, true) : 'None'}</option>`).join('')}</select></div>
     </section>
     <section class="glass card flush"><h2 class="ch">Data</h2>
       <button class="set-row" data-act="export"><span class="l">Export a backup<small>a .json file with all habits, logs and nights</small></span></button>
@@ -1312,7 +1314,7 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('change', e => {
   const k = e.target.dataset.set;
-  if (k) { S.settings[k] = k === 'margin' || k === 'goodDay' ? +e.target.value : e.target.value; save(); applyLook(); render(); return; }
+  if (k) { S.settings[k] = ['margin', 'marginHours', 'goodDay'].includes(k) ? +e.target.value : e.target.value; save(); applyLook(); render(); return; }
   if (e.target.id === 'import-file') importData(e.target.files[0]);
 });
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'settings'].includes(t) && t !== V.tab) go(t); });
