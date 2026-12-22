@@ -1,6 +1,7 @@
 'use strict';
 /* The picture themes. Each has a scene drawn behind the glass (390 by 846, anchored to the bottom) and a mark (84 by 84)
    that shows how much of a day is done, p from 0 to 1. d is true in dark mode. Their colours are in styles.css. */
+const DRAW = {};   // the drawing tools below, for scenes.js
 const PICTURES = (() => {
 const R = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const seq = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // the same "random" picture every time
@@ -133,6 +134,31 @@ const fan = (x, y, s, [a, b]) => at(x, y, 0, s, [-62, -34, 34, 62, 0].map((t, i)
 const fern = (x, y, s, c) => at(x, y, 0, s, [-52, -20, 18, 50].map(t => turned(t, 1, line('M0 0Q3-34 0-66', c, 2.4) + R(9, i => { const w = 15 - i * 1.4, v = -10 - i * 6; return line(`M1 ${v}L${f1(-w)} ${f1(v - 7)}M1 ${v}L${f1(w)} ${f1(v - 7)}`, c, 3.2); }))).join(''));
 
 const FLYER = '<ellipse cx="-2" cy="-7" rx="6" ry="4.2" fill="#FFFFFF" opacity=".9" transform="rotate(24 -2 -7)"/><ellipse cx="0" cy="1" rx="9" ry="6.2" fill="#F4B936"/><path d="M-3-4.800V6.800M2.2-5V7" stroke="#3A2414" stroke-width="2.8"/><circle cx="8.6" cy="0" r="3.6" fill="#3A2414"/>';
+/* the ground colours and the flowers at the front of a scene, which the welcome page draws again over its own backgrounds (scenes.js) */
+const GROUND = {
+  vanda: d => d ? ['#1C2F63', '#17264F', '#111C3D'] : ['#C3D0F0', '#A3B5E2', '#7F95CC'],
+  slipper: d => d ? ['#24402F', '#1B3325', '#2C5236', '#14271B'] : ['#C4D8B4', '#A6C294', '#7FA86C', '#5B8A50'],
+  blackorchid: d => d ? ['#2A1030', '#1C0A22', '#120616'] : ['#C9A6BC', '#9E7391', '#6B4160'],
+  beeorchid: d => d ? ['#2A4058', '#24493E', '#2F5C46', '#1C3A2C'] : ['#B9D6C4', '#A9CF92', '#86B86C', '#5F9A4E'],
+};
+const buzzer = (x, y, s, r) => at(x, y, r, s, oval(-4, -9, 8, 5, '#FFFFFF', 'opacity=".8" transform="rotate(24 -4 -9)"') + oval(5, -9, 7, 4.5, '#FFFFFF', 'opacity=".65" transform="rotate(-20 5 -9)"') + oval(0, 0, 11, 7.5, '#F4B936') + line('M-3-6V6M3-6V6', '#3A2414', 3.2) + circle(9.5, -1, 4.4, '#3A2414'));
+const FRONT = {
+  vanda: d => { const st = d ? '#5D8A72' : '#6C9A72', lf = d ? ['#24584E', '#33705F'] : ['#5A9478', '#79AE8E'], one = orchid(VANDA(d, 1));
+    return spike(66, 850, 262, 8, one, .74, st) + spike(196, 860, 150, 5, one, .7, st) + spike(326, 850, 290, 8, one, .76, st) + [66, 196, 326].map(x => fan(x, 850, 1.1, lf)).join('') + hill(828, 5, 2, 1, GROUND.vanda(d)[2]); },
+  slipper: d => { const K = GROUND.slipper(d), st = d ? '#7DAA62' : '#5F8F48', lf = d ? ['#3C7048', '#4F8A58'] : ['#6FA25C', '#8DBB74'], one = slipper(1, d);
+    const plant = (x, y, h, s, lean) => [line(`M${x} ${y}Q${x} ${y - h * .6} ${x + lean} ${y - h}`, st, 3.6) + at(x, y - h * .2, 48, s, leaf(lf[0], lf[1])) + at(x, y - h * .32, -50, s * .95, leaf(lf[1], lf[0])), at(x + lean, y - h, lean * .4, s, one)];
+    return heads([plant(56, 830, 212, 1, -8), plant(134, 838, 112, .84, 10), plant(212, 834, 172, .98, -4), plant(288, 840, 104, .82, 8), plant(338, 832, 226, 1.02, 4)]) + hill(818, 7, 2, 1, K[2]) + grass(836, 48, 12, K[3], 30) + hill(838, 3, 2, 2, K[3]); },
+  blackorchid: d => { const st = d ? '#5E7A5A' : '#5E7352', lf = d ? ['#1F4038', '#2C564A'] : ['#4C7364', '#65907C'], one = dark(1, d);
+    return spray([40, 856], [-14, 520], [156, 566], 5, one, 1.02, st, .4) + spray([350, 856], [414, 500], [228, 604], 5, one, 1.06, st, .42) + strap(56, 822, 1.35, lf) + strap(336, 824, 1.35, lf); },
+  glasshouse: d => { const [sh, sh2] = d ? ['#5A4030', '#432E22'] : ['#C79C74', '#A67C56'], st = d ? '#7FB07A' : '#5F9A62', lf = d ? ['#2F6A54', '#40826A'] : ['#4F9470', '#6BB08A'], one = orchid(CORAL(d));
+    const pot = (x, y, s, col, l, n) => { const [a, b] = col; return line(`M${x} ${y - 40 * s}Q${x - l * 8} ${y - 104 * s} ${x + l * 20} ${y - 138 * s}`, st, 3) + strap(x, y - 38 * s, .56 * s, lf) + R(n, i => at(x + l * [22, -2, 14, -10][i] * s, y - [140, 116, 90, 74][i] * s, l * [14, -16, 20, -12][i], .62 * s, one)) + path(`M${x - 22 * s} ${y - 40 * s}H${x + 22 * s}L${x + 16 * s} ${y}H${x - 16 * s}Z`, a) + box(x - 25 * s, y - 46 * s, 50 * s, 10 * s, b, 3); };
+    const P = d ? [['#C27A5C', '#D99476'], ['#5C8FA0', '#79AABA'], ['#D9C7A8', '#EADBC0']] : [['#C8683C', '#DB7F52'], ['#4F8798', '#6BA2B2'], ['#F3E8D4', '#FFFFFF']];
+    return pot(54, 742, 1, P[0], 1, 4) + pot(150, 742, .82, P[2], -1, 3) + pot(240, 742, 1.06, P[1], 1, 4) + pot(338, 742, .9, P[0], -1, 4) + box(-10, 742, 410, 13, sh) + box(-10, 755, 410, 100, sh2) + R(8, i => box(-6 + i * 52, 762, 46, 90, sh, 2, 'opacity=".45"')); },
+  beeorchid: d => { const K = GROUND.beeorchid(d), st = d ? '#7FB56C' : '#5C9544', lf = d ? ['#3A7050', '#4C8860'] : ['#6CA554', '#8ABF6C'], one = bee(d), q = seq(61);
+    return R(18, i => { const x = 8 + i * 22, y = 742 + q() * 40; return line(`M${x} ${f1(y + 30)}V${f1(y)}`, K[3], 2) + (i % 3 ? bloom(8, 6, 1.9, d ? '#E8EEFF' : '#FFFFFF', '#F4C23A', 2.6).replace(/^/, `<g transform="translate(${x} ${f1(y)})">`) + '</g>' : circle(x, y, 4, d ? '#FFD76B' : '#F9C534')); })
+        + [[44, 850, 258, 5, .84], [122, 856, 150, 3, .74], [200, 852, 196, 4, .82], [276, 858, 144, 3, .72], [346, 850, 270, 5, .86]].map(([x, y, h, n, s]) => spike(x, y, h, n, one, s, st) + fan(x, y, .8, lf)).join('') + grass(842, 56, 14, K[3], 34) + hill(842, 3, 2, 2, K[3]); },
+};
+Object.assign(DRAW, { R, seq, f1, circle, path, line, at, mix, leaf, hill, treeline, stars, cloud, glow, box, oval, fern, fan, flies, tst, buzzer, GROUND, FRONT });
 return {
   sprout: {
     scene: d => { const [sun, h1, h2, soil, soil2, st, a, b] = d ? ['#F7E6A0', '#1F4420', '#255226', '#2C1D12', '#3B281A', '#5FA544', '#63AE48', '#7CC55C'] : ['#FFE27A', '#BFE5A0', '#94D07E', '#7A4F2E', '#94643D', '#4E9A35', '#5FB043', '#85CB62'];
@@ -199,16 +225,15 @@ return {
       return line('M20 82C10 46 26 14 50 16Q72 18 76 48', st, 3) + at(22, 80, 0, .36, strap(0, 0, 1, d ? ['#4F8A62', '#67A87A'] : ['#5E8F62', '#7BAA78'])) + P.map(([x, y, r, s], i) => i < n ? at(x, y, r, end ? f1(s * 122) / 100 : s, one) : at(x, y, r, 1, i === n && k ? oval(0, 0, f1(3.4 + 2.4 * k), f1(4.8 + 3.6 * k), bud[1]) + line(`M0 ${f1(-3 - 3 * k)}V${f1(2 * k)}`, '#FFFFFF', 1.2, 'opacity=".6"') : oval(0, 0, 3.2, 4.6, bud[0]))).join('') + (end ? at(48, 48, 0, 1, star(6, bud[1])) + at(60, 64, 0, 1, star(4, bud[1])) + at(8, 20, 0, 1, star(5, bud[1])) : ''); }
   },
   vanda: {
-    scene: d => { const c = VANDA(d, 1), K = d ? ['#1C2F63', '#17264F', '#111C3D'] : ['#C3D0F0', '#A3B5E2', '#7F95CC'], st = d ? '#5D8A72' : '#6C9A72', rt = d ? '#7E8FA8' : '#A9B4B0', lf = d ? ['#24584E', '#33705F'] : ['#5A9478', '#79AE8E'], one = orchid(c);
+    scene: d => { const K = GROUND.vanda(d), rt = d ? '#7E8FA8' : '#A9B4B0', one = orchid(VANDA(d, 1));
       return glow(300, 40, 140, d ? '#8FA4FF' : '#FFFFFF', d ? .25 : .9) + line('M334-6V22M334 40Q326 74 338 108M344 40Q352 70 346 96M324 40Q312 66 318 92M352 40Q366 62 362 84', rt, 2.2) + path('M306 20H362L354 44H314Z', d ? '#7A5A48' : '#A67E5E') + at(300, 26, -18, .5, one) + at(334, 14, 6, .56, one) + at(368, 28, 20, .5, one)
-        + hill(664, 20, 1, .6, K[0]) + hill(712, 16, 1.4, 2.4, K[1]) + spike(66, 850, 262, 8, one, .74, st) + spike(196, 860, 150, 5, one, .7, st) + spike(326, 850, 290, 8, one, .76, st) + [66, 196, 326].map(x => fan(x, 850, 1.1, lf)).join('') + hill(828, 5, 2, 1, K[2]); },
+        + hill(664, 20, 1, .6, K[0]) + hill(712, 16, 1.4, 2.4, K[1]) + FRONT.vanda(d); },
     mark: (p, d) => at(42, 43, 0, .98, orchid(VANDA(d, p)))
   },
   slipper: {
-    scene: d => { const K = d ? ['#24402F', '#1B3325', '#2C5236', '#14271B'] : ['#C4D8B4', '#A6C294', '#7FA86C', '#5B8A50'], bark = d ? '#2B3A2C' : '#A9B898', st = d ? '#7DAA62' : '#5F8F48', lf = d ? ['#3C7048', '#4F8A58'] : ['#6FA25C', '#8DBB74'], one = slipper(1, d);
-      const plant = (x, y, h, s, lean) => [line(`M${x} ${y}Q${x} ${y - h * .6} ${x + lean} ${y - h}`, st, 3.6) + at(x, y - h * .2, 48, s, leaf(lf[0], lf[1])) + at(x, y - h * .32, -50, s * .95, leaf(lf[1], lf[0])), at(x + lean, y - h, lean * .4, s, one)];
+    scene: d => { const K = GROUND.slipper(d), bark = d ? '#2B3A2C' : '#A9B898';
       return glow(292, 50, 130, d ? '#E6F0A8' : '#FFFBD8', d ? .22 : .95) + circle(292, 50, 26, d ? '#EEF3C4' : '#FFFDEB') + fade('slip', 470, 680, R(6, i => box([18, 84, 150, 236, 300, 352][i], 470, [18, 12, 15, 11, 19, 13][i], 260, bark))) + hill(690, 16, 1, .5, K[0]) + fern(26, 730, 1.1, K[2]) + fern(366, 726, 1.2, K[2]) + fern(196, 716, .8, K[1]) + hill(738, 12, 1.4, 2.2, K[1])
-        + heads([plant(56, 830, 212, 1, -8), plant(134, 838, 112, .84, 10), plant(212, 834, 172, .98, -4), plant(288, 840, 104, .82, 8), plant(338, 832, 226, 1.02, 4)]) + hill(818, 7, 2, 1, K[2]) + grass(836, 48, 12, K[3], 30) + hill(838, 3, 2, 2, K[3]); },
+        + FRONT.slipper(d); },
     mark: (p, d) => { const [n, k] = parts(p, 5), P = [[42, 40, .34], [22, 47, .3], [62, 47, .3], [31, 59, .26], [54, 59, .26]], st = d ? '#8FC070' : '#4E7F3A'; return pane('sw', d, d ? '#16281E' : '#CFE4B4', d ? '#2C5236' : '#F2F4C8', [8, 20, 60, 73].map(x => box(x, 0, 6, 70, d ? '#2F4636' : '#8FA47C')).join('') + circle(42, 20 - 0, 5 + 9 * p, '#FFF3A8', `opacity="${(.25 + .6 * p).toFixed(3)}"`) + path('M-2 66Q42 54 86 66V90H-2Z', d ? '#3A6B42' : '#7FA86C') + P.map(([x, y, s], i) => { const g = i < n ? 1 : i === n ? k : 0; return line(`M${x} 78V${f1(76 - (76 - y) * g)}`, st, 2.2) + (g ? at(x, y + (1 - g) * (74 - y), 0, (s * (.15 + .85 * g)).toFixed(3), slipper(1, d)) : ''); }).join(''), d ? '#B9D89A' : '#4E7F3A'); }
   },
   dancing: {
@@ -219,18 +244,16 @@ return {
       return line('M42 82Q38 48 43 8M42 66L30 60M41 60L54 54M40 45L26 39M41 38L56 31M41 24L33 19M42 16L52 11', st, 2.6) + P.map(([x, y, r], i) => i < n ? at(x, y, r, .54, one) : circle(x, y, 3.2, st) + (i === n && k ? at(x, y, r, (.18 + .36 * k).toFixed(3), one) : '')).join(''); }
   },
   blackorchid: {
-    scene: d => { const K = d ? ['#2A1030', '#1C0A22', '#120616'] : ['#C9A6BC', '#9E7391', '#6B4160'], st = d ? '#5E7A5A' : '#5E7352', lf = d ? ['#1F4038', '#2C564A'] : ['#4C7364', '#65907C'], m = d ? '#F6E4D2' : '#FFF9F0', one = dark(1, d);
+    scene: d => { const K = GROUND.blackorchid(d), m = d ? '#F6E4D2' : '#FFF9F0';
       return (d ? stars(56, 31, '#FFE9F2', 0, 640, 8) : stars(14, 31, '#FFFFFF', 0, 420, 4)) + glow(290, 54, 140, d ? '#F3B8C8' : '#FFFFFF', d ? .3 : .9) + circle(290, 54, 33, m) + circle(280, 46, 6, '#B98A90', 'opacity=".22"') + circle(300, 64, 8, '#B98A90', 'opacity=".2"') + hill(670, 22, 1, .4, K[0]) + hill(722, 14, 1.4, 2.6, K[1])
-        + spray([40, 856], [-14, 520], [156, 566], 5, one, 1.02, st, .4) + spray([350, 856], [414, 500], [228, 604], 5, one, 1.06, st, .42) + strap(56, 822, 1.35, lf) + strap(336, 824, 1.35, lf) + (d ? flies(7, 41, 20, 370, 540, 700, .7) : '') + hill(832, 5, 2, 1, K[2]); },
+        + FRONT.blackorchid(d) + (d ? flies(7, 41, 20, 370, 540, 700, .7) : '') + hill(832, 5, 2, 1, K[2]); },
     mark: (p, d) => pane('bo', d, d ? '#1A0A26' : '#4A2040', d ? '#4A1C40' : '#8A4C74', dust(12, 23, '#FFFFFF', .7) + circle(42, f1(100 - 60 * p), 29, p === 1 ? '#FFF0DC' : '#D9A6BC', `opacity="${(.45 + .55 * p).toFixed(3)}"`) + line(`M42 ${f1(60 - 16 * p)}Q40 70 46 86`, p === 1 ? '#4E6A4A' : '#7FA070', 3) + at(42, f1(56 - 15 * p), 0, (.4 + .4 * p).toFixed(3), night(p)) + (p === 1 ? at(68, 19, 0, 1, star(6, '#FFF3D6')) + at(15, 24, 0, 1, star(5, '#FFF3D6')) + at(69, 62, 0, 1, star(4, '#FFF3D6')) : ''), d ? '#F0A8C0' : '#5A2448')
   },
   glasshouse: {
-    scene: d => { const [ir, sh, sh2, gl] = d ? ['#3E6E6A', '#5A4030', '#432E22', '#14302F'] : ['#FFFFFF', '#C79C74', '#A67C56', '#7FB8A8'], c = CORAL(d), st = d ? '#7FB07A' : '#5F9A62', lf = d ? ['#2F6A54', '#40826A'] : ['#4F9470', '#6BB08A'], one = orchid(c);
-      const pot = (x, y, s, col, l, n) => { const [a, b] = col; return line(`M${x} ${y - 40 * s}Q${x - l * 8} ${y - 104 * s} ${x + l * 20} ${y - 138 * s}`, st, 3) + strap(x, y - 38 * s, .56 * s, lf) + R(n, i => at(x + l * [22, -2, 14, -10][i] * s, y - [140, 116, 90, 74][i] * s, l * [14, -16, 20, -12][i], .62 * s, one)) + path(`M${x - 22 * s} ${y - 40 * s}H${x + 22 * s}L${x + 16 * s} ${y}H${x - 16 * s}Z`, a) + box(x - 25 * s, y - 46 * s, 50 * s, 10 * s, b, 3); };
-      const P = d ? [['#C27A5C', '#D99476'], ['#5C8FA0', '#79AABA'], ['#D9C7A8', '#EADBC0']] : [['#C8683C', '#DB7F52'], ['#4F8798', '#6BA2B2'], ['#F3E8D4', '#FFFFFF']], o = `opacity="${d ? .5 : .85}"`;
+    scene: d => { const [ir, gl] = d ? ['#3E6E6A', '#14302F'] : ['#FFFFFF', '#7FB8A8'], one = orchid(CORAL(d)), o = `opacity="${d ? .5 : .85}"`;
       return glow(300, 50, 140, d ? '#A8E6D4' : '#FFFFFF', d ? .2 : .9) + line('M-10 330Q195 90 400 330M-10 330H400M65 262V740M195 212V740M325 262V740M-10 540H400M195 212V120', ir, 2.6, o) + line('M130 226V740M260 226V740', ir, 1.4, o)
-        + line('M338-6V20', d ? '#8FB8AE' : '#7A9A90', 2) + path('M312 20H364L356 50H320Z', P[2][0]) + at(316, 24, -30, .46, one) + at(340, 14, 4, .5, one) + at(364, 26, 28, .46, one) + at(352, 50, 60, .4, one)
-        + box(-10, 690, 410, 170, gl, 0, 'opacity=".35"') + pot(54, 742, 1, P[0], 1, 4) + pot(150, 742, .82, P[2], -1, 3) + pot(240, 742, 1.06, P[1], 1, 4) + pot(338, 742, .9, P[0], -1, 4) + box(-10, 742, 410, 13, sh) + box(-10, 755, 410, 100, sh2) + R(8, i => box(-6 + i * 52, 762, 46, 90, sh, 2, 'opacity=".45"')); },
+        + line('M338-6V20', d ? '#8FB8AE' : '#7A9A90', 2) + path('M312 20H364L356 50H320Z', d ? '#D9C7A8' : '#F3E8D4') + at(316, 24, -30, .46, one) + at(340, 14, 4, .5, one) + at(364, 26, 28, .46, one) + at(352, 50, 60, .4, one)
+        + box(-10, 690, 410, 170, gl, 0, 'opacity=".35"') + FRONT.glasshouse(d); },
     mark: (p, d) => { const J = 'M28 16H56V22C70 28 76 40 76 52C76 70 64 80 42 80C20 80 8 70 8 52C8 40 14 28 28 22Z', part = (a, b) => Math.max(0, Math.min(1, (p - a) / (b - a))), M = part(0, .3), H = part(.08, .5), B = part(.16, .34), st = d ? '#7FB07A' : '#5F9A62', bud = d ? '#FF9F86' : '#E8684C', one = orchid(CORAL(d)), top = 62 - 30 * H, y = f1(62 - 8 * H);
       /* moss and a shoot, then branches, buds, and the three flowers in turn */
       const flower = (x, y, r, s, a, b) => { const g = part(a, b), u = part(a - .17, a); return g ? at(x, y, r, (.09 + (s - .09) * g).toFixed(3), one) : u ? oval(x, y, f1(1 + 2.4 * u), f1(1.4 + 3.4 * u), bud) : ''; };
@@ -238,11 +261,8 @@ return {
         + flower(27, 43, -14, .26, .5, .68) + flower(57, 42, 14, .26, .66, .84) + flower(42, 33, 0, .35, .8, 1) + path(J, 'none', `stroke="${d ? '#CFEDE2' : '#3F7F72'}" stroke-width="2.2"`) + line('M16 46Q17 36 25 30', '#FFFFFF', 3, 'opacity=".8"') + (p === 1 ? box(26, 7, 32, 11, d ? '#D8A878' : '#B98458', 4) : ''); }
   },
   beeorchid: {
-    scene: d => { const K = d ? ['#2A4058', '#24493E', '#2F5C46', '#1C3A2C'] : ['#B9D6C4', '#A9CF92', '#86B86C', '#5F9A4E'], ch = d ? '#50647C' : '#F6F4E8', st = d ? '#7FB56C' : '#5C9544', lf = d ? ['#3A7050', '#4C8860'] : ['#6CA554', '#8ABF6C'], cl = d ? '#2E3E62' : '#FFFFFF', one = bee(d), q = seq(61);
-      const buzzer = (x, y, s, r) => at(x, y, r, s, oval(-4, -9, 8, 5, '#FFFFFF', 'opacity=".8" transform="rotate(24 -4 -9)"') + oval(5, -9, 7, 4.5, '#FFFFFF', 'opacity=".65" transform="rotate(-20 5 -9)"') + oval(0, 0, 11, 7.5, '#F4B936') + line('M-3-6V6M3-6V6', '#3A2414', 3.2) + circle(9.5, -1, 4.4, '#3A2414')), trail = d ? '#8FA6C8' : '#7E9DB4';
-      return cloud(272, 60, .7, cl, 'opacity=".9"') + cloud(356, 30, .5, cl, 'opacity=".7"') + hill(640, 26, .8, .4, K[0]) + path('M250 632Q300 606 352 622L344 652Q298 640 258 660Z', ch, 'opacity=".75"') + hill(684, 18, 1.2, 2.2, K[1]) + hill(736, 10, 1.6, 1, K[2]) + line('M96 612q24-22 44-2t40-10', trail, 1.8, 'stroke-dasharray="1 7"') + buzzer(190, 586, .9, -12) + buzzer(316, 560, .7, 10)
-        + R(18, i => { const x = 8 + i * 22, y = 742 + q() * 40; return line(`M${x} ${f1(y + 30)}V${f1(y)}`, K[3], 2) + (i % 3 ? bloom(8, 6, 1.9, d ? '#E8EEFF' : '#FFFFFF', '#F4C23A', 2.6).replace(/^/, `<g transform="translate(${x} ${f1(y)})">`) + '</g>' : circle(x, y, 4, d ? '#FFD76B' : '#F9C534')); })
-        + [[44, 850, 258, 5, .84], [122, 856, 150, 3, .74], [200, 852, 196, 4, .82], [276, 858, 144, 3, .72], [346, 850, 270, 5, .86]].map(([x, y, h, n, s]) => spike(x, y, h, n, one, s, st) + fan(x, y, .8, lf)).join('') + grass(842, 56, 14, K[3], 34) + hill(842, 3, 2, 2, K[3]); },
+    scene: d => { const K = GROUND.beeorchid(d), ch = d ? '#50647C' : '#F6F4E8', cl = d ? '#2E3E62' : '#FFFFFF', trail = d ? '#8FA6C8' : '#7E9DB4';
+      return cloud(272, 60, .7, cl, 'opacity=".9"') + cloud(356, 30, .5, cl, 'opacity=".7"') + hill(640, 26, .8, .4, K[0]) + path('M250 632Q300 606 352 622L344 652Q298 640 258 660Z', ch, 'opacity=".75"') + hill(684, 18, 1.2, 2.2, K[1]) + hill(736, 10, 1.6, 1, K[2]) + line('M96 612q24-22 44-2t40-10', trail, 1.8, 'stroke-dasharray="1 7"') + buzzer(190, 586, .9, -12) + buzzer(316, 560, .7, 10) + FRONT.beeorchid(d); },
     mark: (p, d) => { const [n, k] = parts(p, 7), W = [31, 32, 31, 28, 24, 18, 10], [a, b, e] = d ? ['#F0C46A', '#D9A24A', '#6A4A20'] : ['#E3AC48', '#C98A2C', '#6A4418']; return box(6, 74, 72, 5, d ? '#A8795A' : '#8A6242', 2) + W.map((w, i) => { const g = i < n ? 1 : i === n ? k : 0, y = 69 - i * 9; return box(42 - w, y - 4.5, w * 2, 9, a, 4.5, 'opacity=".16"') + (g ? box(42 - w, y - 4.5, f1(Math.max(4, w * 2 * g)), 9, i % 2 ? a : b, Math.min(4.5, Math.max(2, w * g))) : ''); }).join('') + (n > 1 ? path('M34 74V66A8 8 0 0 1 50 66V74Z', e) : '') + (p === 1 ? at(13, 22, 0, .62, FLYER) + at(70, 30, -20, .56, FLYER) + at(66, 9, 0, .46, FLYER) : ''); }
   }
 };

@@ -1,7 +1,7 @@
 'use strict';
 /* The welcome page: good morning, afternoon or evening over the theme in use, with one thing to do. It shows when the app is
    opened, and again after two hours away. Settings > Welcome page switches it off. */
-const HELLO = { on: false, i: 0, day: '', key: '', did: new Set(), left: 0 };
+const HELLO = { on: false, i: 0, day: '', key: '', did: new Set(), left: 0, turn: 0 };
 const AWAY = 2 * 60 * 60 * 1000;
 
 /* small things that are not on any list. [what, why], by part of the day; the first list fits any time */
@@ -74,16 +74,25 @@ function drawHello() {
   const asks = helloAsks(), a = HELLO.ask = asks.length ? asks[HELLO.i % asks.length] : null, share = stripShare(t) || 0;
   const greet = `Good ${{ am: 'morning', pm: 'afternoon', eve: 'evening' }[partNow()]}`, more = asks.length > 1 ? '<button type="button" class="btn plain" data-hello="else">Something else</button>' : '';
   const next = document.createElement('section');
-  next.innerHTML = `<header><p class="day">${esc(fmtLong(t))}</p><h1>${greet}</h1><p class="say">${esc(helloLine())}</p></header>
+  /* some themes have a scene of their own here (scenes.js), drawn once and left alone after that */
+  const pal = S.settings.palette, night = document.documentElement.dataset.theme === 'dark', own = VIEWS.count(pal) > 0, key = own ? `${pal}${night}${HELLO.turn % VIEWS.count(pal)}` : '';
+  document.documentElement.toggleAttribute('data-vista', own);
+  next.innerHTML = `${own ? `<div class="vista" aria-hidden="true"></div>` : ''}<header><p class="day">${esc(fmtLong(t))}</p><h1>${greet}</h1><p class="say">${esc(helloLine())}</p></header>
     <div class="art">${picture() ? markSvg(share) : ringSvg(share, `${Math.round(share * 100)}%`, share * 100 >= S.settings.goodDay ? 'good' : '')}</div>
-    <div>${a ? `<section class="glass card ask" aria-live="polite"><h2>${esc(a.t)}</h2><p>${esc(a.s)}</p><div class="btns">${a.picks ? a.picks.map(([l], i) => `<button type="button" class="btn pick" data-hello="pick" data-i="${i}">${esc(l)}</button>`).join('') : `<button type="button" class="btn primary" data-hello="do">${esc(a.b)}</button>${a.more ? `<button type="button" class="btn pick" data-hello="more">${esc(a.more[0])}</button>` : ''}`}${more}</div></section>` : ''}
+    <div>${a ? `<section class="glass card ask" aria-live="polite"><div class="txt"><h2>${esc(a.t)}</h2><p>${esc(a.s)}</p></div><div class="btns">${a.picks ? a.picks.map(([l], i) => `<button type="button" class="btn pick" data-hello="pick" data-i="${i}">${esc(l)}</button>`).join('') : `<button type="button" class="btn primary" data-hello="do">${esc(a.b)}</button>${a.more ? `<button type="button" class="btn pick" data-hello="more">${esc(a.more[0])}</button>` : ''}`}${more}</div></section>` : ''}
     <button type="button" class="btn glassy block on" data-hello="close">Open Today</button></div>`;
-  if (el.children.length === next.children.length) [...el.children].forEach((n, i) => { const m = next.children[i]; if (!n.isEqualNode(m)) n.innerHTML = m.innerHTML; });
+  if (el.children.length === next.children.length) [...el.children].forEach((n, i) => { const m = next.children[i]; if (!m.matches('.vista') && !n.isEqualNode(m)) n.innerHTML = m.innerHTML; });
   else el.replaceChildren(...next.children);
+  const vista = $('.vista', el); if (vista && vista.dataset.key !== key) { vista.dataset.key = key; vista.innerHTML = VIEWS.draw(pal, night, HELLO.turn); }
+}
+/* a theme with more than one scene shows the next one each time, on this device */
+function nextTurn() {
+  let n = 0; try { n = (+localStorage.getItem('habits-view') || 0) % 1000; localStorage.setItem('habits-view', n + 1); } catch (e) { n = Math.floor(Math.random() * 1000); }   // storage blocked
+  return n;
 }
 function hello() {
   if (S.settings.hello === 'off' || HELLO.on || sheet.open) return;
-  const el = $('#hello'); HELLO.on = true; HELLO.i = 0;
+  const el = $('#hello'); HELLO.on = true; HELLO.i = 0; HELLO.turn = nextTurn();
   V.day = today(); if (V.tab !== 'today') { V.tab = 'today'; history.replaceState(null, '', '#today'); }
   el.replaceChildren(); el.hidden = false; el.classList.remove('leaving'); el.scrollTop = 0;
   document.documentElement.classList.add('greeting'); for (const x of ['#app', '#tabbar']) $(x).inert = true;

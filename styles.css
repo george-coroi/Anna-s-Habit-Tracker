@@ -971,6 +971,26 @@ button.timed { width: 100%; border: 0; background: none; color: inherit; text-al
 .hello .ask .btn { min-height: 46px; border-radius: 23px; font-size: calc(15px * var(--type)); font-weight: 600; }
 .hello .ask .btn.primary { flex: 1; } .hello .ask .btn.pick { background: var(--fill-2); padding: 0 16px; } .hello .ask .btn.plain { padding: 0 10px; }
 .hello .on { min-height: 50px; border-radius: 25px; font-size: calc(15.5px * var(--type)); font-weight: 600; color: var(--text); }
+/* a theme with its own scene here: the scene on top, the words under it, the progress picture beside the thing to do */
+.vista { display: none; }
+@media (max-aspect-ratio: 4/5) and (min-height: 561px) {
+  :root.greeting[data-vista] #scene { opacity: 0; }
+  :root[data-vista] .hello { --side: max(24px, calc(50% - 236px)); max-width: none; padding: 0 var(--side) calc(14px + env(safe-area-inset-bottom, 0px)); }
+  :root[data-vista] .hello .vista { display: block; position: relative; flex: 1 1 113.4vw; min-height: 210px; max-height: 113.4vw; width: 100vw; margin: 0 calc(50% - 50vw); animation-name: vista-in; }
+  .vista svg { display: block; pointer-events: none; } .vista .vista-over { position: absolute; inset: 0; width: 100%; height: 100%; } .vista .vista-under { position: fixed; inset: 0; width: 100vw; height: 100%; }
+  :root[data-vista] .hello > :not(.vista) { position: relative; }
+  :root[data-vista] .hello h1 { font-size: min(calc(50px * var(--type)), 11.4vw); }
+  :root[data-vista] .hello .say { margin-top: 5px; max-width: none; }
+  :root[data-vista] .hello .art { --m: min(124px, 14.5vh); flex: none; align-self: flex-start; margin: auto 0 calc(var(--m) * -1) -6px; padding: 14px 0 0; }
+  :root[data-vista] .hello .art svg { width: var(--m); height: var(--m); }
+  :root[data-vista] .hello .art:has(+ div > .on:first-child) { margin-bottom: 10px; }
+  :root[data-vista] .hello .ask { --m: min(124px, 14.5vh); margin: 0 0 4px; padding: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-vista] .hello .ask::before, :root[data-vista] .hello .ask::after, :root[data-vista] .hello .on::before, :root[data-vista] .hello .on::after { display: none; }
+  .hello .ask .txt { display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--m) + 14px); padding: 14px 0 0 calc(var(--m) + 12px); }
+  .hello .ask .txt p { margin-bottom: 0; } .hello .ask .txt + .btns { margin-top: 14px; }
+  :root[data-vista] .hello .on { min-height: 44px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@keyframes vista-in { from { opacity: 0; } }
 @media (max-height: 560px) { :root.greeting #scene, .hello .art { display: none; } .hello h1 { font-size: 38px; } .hello .ask { margin-top: 18px; } }
 
 /* ---- the pictures in Settings, in groups ---- */
