@@ -221,7 +221,7 @@ const path = require('path');
     S.habits = [daily]; S.checks = {}; for (let i = 1; i < 84; i++) { const d = addDays(t, -i); if (dow(d) !== 4) S.checks[d] = ['dd']; }
     eq('the hardest weekday is found', [hardDay(daily, addDays(t, -1)), weekdayStats().days[4].p, weekdayStats().days[0].p], [4, 0, 1]);
     loadSample(); V.tab = 'today'; const same = [];
-    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); same.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + '%', (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }
+    for (const n of [0, 1, 5, 12]) { V.day = addDays(today(), -n); render(); same.push([$('#strip [aria-pressed="true"] i').style.getPropertyValue('--p') + (addDays(today(), -n) < POINTS_FROM ? '%' : ''), (e => e.now ?? e.textContent)($('.summary .pct [data-roll]'))]); }   // a day with points has no % sign
     eq('the day strip and the card under it show the same share', same.map(p => p[0]), same.map(p => p[1]));
     V.day = today(); V.strip = null; render(); const end = $('#strip').scrollLeft;
     eq('the day strip stays put when another day is opened', [end > 0, ...[1, 2, 3, 4, 5].map(n => { V.day = addDays(today(), -n); render(); return $('#strip').scrollLeft - end; })], [true, 0, 0, 0, 0, 0]);
