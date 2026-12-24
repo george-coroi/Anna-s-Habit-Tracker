@@ -26,7 +26,7 @@ function helloAsks() {
   /* habits due and not done. One set for a later part of the day waits for it */
   const parts = S.settings.parts === 'on', order = Object.keys(PARTS), can = h => !parts || !h.part || order.indexOf(h.part) <= order.indexOf(part);
   const due = isOff(t) || hour < 4 ? [] : builds().filter(h => active(h, t) && standing(h, t).group === 'due'), left = due.filter(h => !isDone(h, t)), done = sum(due.map(h => amount(h, t)));
-  const need = Math.ceil(due.length * S.settings.goodDay / 100 - done - 1e-9), rank = h => (parts && h.part === part ? 4 : 0) + (focusNote(h, t) ? 2 : 0) + (isFlex(h) ? 0 : 1) + Math.min(streak(h), 99) / 100;
+  const need = judge(t, true)?.need ?? 0, rank = h => (parts && h.part === part ? 4 : 0) + (focusNote(h, t) ? 2 : 0) + (isFlex(h) ? 0 : 1) + Math.min(streak(h), 99) / 100;
   const habits = left.filter(can).sort((a, b) => rank(b) - rank(a)).map(h => {
     const n = streak(h), focus = focusNote(h, t), id = 'h' + h.id, why = need === 1 && !isHalf(h, t) && !measuredOn(h, t) ? 'This one makes it a good day.' : slips()[h.id] ? `${slips()[h.id]}, so give it a go now.` : focus ? `${focus}.` : isFlex(h) ? `${streakLen2(h)}.` : n > 1 ? `${streakLen(h, n)} so far.` : h.topic ? `${h.topic}, ${describe(h).toLowerCase()}.` : `${describe(h)}.`;
     if (countedOn(h, t)) return { id, t: h.name, s: `${tallyOn(h, t)} of ${countOf(h, t)}${h.unit ? ` ${h.unit}` : ''} so far.`, b: 'Add 1', go: () => putTally(h, t, tallyOn(h, t) + 1), more: ['Other number', () => tallySheet(h.id, t)] };
@@ -62,7 +62,7 @@ function helloLine() {
   else if (!due.length) out.push('Nothing is due today.');
   else if (done === due.length) out.push(`All ${due.length} done.`);
   else if (!done) out.push(`${due.length} ${due.length === 1 ? 'thing is' : 'things are'} due today.`);
-  else out.push(`${halves(done)} of ${due.length} done${share * 100 >= S.settings.goodDay ? ', a good day already' : ''}.`);
+  else out.push(`${halves(done)} of ${due.length} done${judge(t, true)?.good ? ', a good day already' : ''}.`);
   if (out.length < 2 && n) out.push(`${n.name} ${n.start > t ? 'is ' : ''}${whenText(n)}.`);
   return out.join(' ');
 }
@@ -71,14 +71,14 @@ function helloLine() {
 function drawHello() {
   const el = $('#hello'); if (!HELLO.on) return;
   const t = today(); if (HELLO.day !== t) { HELLO.day = t; HELLO.did.clear(); HELLO.i = 0; }
-  const asks = helloAsks(), a = HELLO.ask = asks.length ? asks[HELLO.i % asks.length] : null, share = stripShare(t) || 0;
+  const asks = helloAsks(), a = HELLO.ask = asks.length ? asks[HELLO.i % asks.length] : null, day = judge(t, true), share = day?.share || 0;
   const greet = `Good ${{ am: 'morning', pm: 'afternoon', eve: 'evening' }[partNow()]}`, more = asks.length > 1 ? '<button type="button" class="btn plain" data-hello="else">Something else</button>' : '';
   const next = document.createElement('section');
   /* some themes have a scene of their own here (scenes.js), drawn once and left alone after that */
   const pal = S.settings.palette, night = document.documentElement.dataset.theme === 'dark', own = VIEWS.count(pal) > 0, key = own ? `${pal}${night}${HELLO.turn % VIEWS.count(pal)}` : '';
   document.documentElement.toggleAttribute('data-vista', own);
   next.innerHTML = `${own ? `<div class="vista" aria-hidden="true"></div>` : ''}<header><p class="day">${esc(fmtLong(t))}</p><h1>${greet}</h1><p class="say">${esc(helloLine())}</p></header>
-    <div class="art">${picture() ? markSvg(share) : ringSvg(share, `${Math.round(share * 100)}%`, share * 100 >= S.settings.goodDay ? 'good' : '')}</div>
+    <div class="art">${picture() ? markSvg(share) : ringSvg(share, `${Math.round(share * 100)}${day?.points == null ? '%' : ''}`, day?.good ? 'good' : '')}</div>
     <div>${a ? `<section class="glass card ask" aria-live="polite"><div class="txt"><h2>${esc(a.t)}</h2><p>${esc(a.s)}</p></div><div class="btns">${a.picks ? a.picks.map(([l], i) => `<button type="button" class="btn pick" data-hello="pick" data-i="${i}">${esc(l)}</button>`).join('') : `<button type="button" class="btn primary" data-hello="do">${esc(a.b)}</button>${a.more ? `<button type="button" class="btn pick" data-hello="more">${esc(a.more[0])}</button>` : ''}`}${more}</div></section>` : ''}
     <button type="button" class="btn glassy block on" data-hello="close">Open Today</button></div>`;
   if (el.children.length === next.children.length) [...el.children].forEach((n, i) => { const m = next.children[i]; if (!m.matches('.vista') && !n.isEqualNode(m)) n.innerHTML = m.innerHTML; });

@@ -38,7 +38,7 @@ function checked(s) {
   const st = is.obj(s.settings), goal = (v, none) => is.time(v) || none, set = { ...st };
   for (const [k, f] of Object.entries({
     theme: v => is.one(v, ['system', 'light', 'dark']), palette: v => ['night', 'sunset', 'mint', 'ember', 'sakura'].includes(v) || Object.hasOwn(PICTURES, v) ? v : 'night',
-    margin: v => is.int(v, 0, 240, 15), marginHours: v => is.int(v, 0, 240, 15), goodDay: v => is.int(v, 10, 100, 80), group: v => is.one(v, ['off', 'on']), parts: v => is.one(v, ['off', 'on']), hello: v => is.one(v, ['on', 'off']), bank: v => is.one(v, ['on', 'off']),
+    margin: v => is.int(v, 0, 240, 15), marginHours: v => is.int(v, 0, 240, 15), goodDay: v => is.int(v, 10, 100, 80), goodWas: v => is.list(v).filter(w => is.day(w?.to) && is.int(w.v, 10, 100)).map(w => ({ to: w.to, v: is.int(w.v, 10, 100) })).sort((a, b) => a.to < b.to ? -1 : 1), group: v => is.one(v, ['off', 'on']), parts: v => is.one(v, ['off', 'on']), hello: v => is.one(v, ['on', 'off']), bank: v => is.one(v, ['on', 'off']),
     goalBed: v => goal(v, '22:30'), goalWake: v => goal(v, '07:00'), goalHours: v => is.int(v, 30, 1200, 480),
   })) if (k in st) set[k] = f(st[k]);
   const night = e => { e = is.obj(e); return { ...e, score: is.num(e.score, 0, 100), asleep: is.num(e.asleep, 0, 1440), gHours: is.num(e.gHours, 0, 1440), tBed: is.time(e.tBed), tWake: is.time(e.tWake), aBed: is.time(e.aBed), aWake: is.time(e.aWake), tags: is.words(e.tags), note: is.text(e.note) }; };
@@ -544,7 +544,8 @@ const picture = () => PICTURES[S.settings.palette];
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const markSvg = (pct, pic = picture()) => `<svg viewBox="0 0 84 84" aria-hidden="true">${pic.mark(pct, isDark())}</svg>`;
 /* the share of the habits due on a day that were done, or null when nothing was due */
-function dayShare(d) {
+const dayShare = d => { const c = dayCount(d); return c && c.done / c.due; };
+function dayCount(d) {
   if (isOff(d)) return null;
   let due = 0, done = 0, more = 0, any = 0;
   for (const h of builds()) {
@@ -553,7 +554,7 @@ function dayShare(d) {
     if (isFlex(h) && n && measuredOn(h, d)) { more += n; any++; }   // no set day, so a little only ever adds to the day
     else if (isFlex(h) ? n : scheduled(h, d)) { due++; done += n; }
   }
-  return due ? (done + more) / (due + more) : any ? more / any : null;
+  return due ? { done: done + more, due: due + more } : any ? { done: more, due: any } : null;
 }
 
 /* ================= Today ================= */
@@ -565,10 +566,10 @@ function dayStrip() {
   let out = '';
   for (let p = Math.max(4, stripPage(V.day)); p >= 0; p--) {
     out += `<div class="wk">${Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(today(), i - 6 - 7 * p), x = stripShare(d), n = x == null ? 0 : Math.round(x * 100);
+      const d = addDays(today(), i - 6 - 7 * p), j = judge(d, true), x = j && j.share, n = x == null ? 0 : Math.round(x * 100), say = x == null ? '' : j.points == null ? `, ${n}% done` : `, ${n} points`;
       const off = isOff(d) ? ', day off' : '', dim = off ? ' data-off' : '';
-      if (picture()) return `<button type="button" class="pic"${dim} data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}${off}"><span>${DOW[dow(d)]}</span>${markSvg(x || 0)}<b>${Number(d.slice(8))}</b></button>`;
-      return `<button type="button"${dim} data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${x == null ? '' : `, ${n}% done`}${off}"><span>${DOW[dow(d)]}</span><i style="--p:${n}" class="${x != null && x * 100 >= S.settings.goodDay ? 'good' : ''}"><b>${Number(d.slice(8))}</b></i></button>`;
+      if (picture()) return `<button type="button" class="pic"${dim} data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${say}${off}"><span>${DOW[dow(d)]}</span>${markSvg(x || 0)}<b>${Number(d.slice(8))}</b></button>`;
+      return `<button type="button"${dim} data-act="pick-day" data-d="${d}" aria-pressed="${d === V.day}" aria-label="${esc(fmtLong(d))}${say}${off}"><span>${DOW[dow(d)]}</span><i style="--p:${n}" class="${j?.good ? 'good' : ''}"><b>${Number(d.slice(8))}</b></i></button>`;
     }).join('')}</div>`;
   }
   return `<div class="strip" id="strip">${out}</div>`;
@@ -591,14 +592,14 @@ function renderToday() {
   for (const h of list) groups[standing(h, s).group].push(h);
   const flagged = groups.due.filter(h => focusNote(h, s)); groups.due = [...flagged, ...groups.due.filter(h => !flagged.includes(h))];   // this month's focuses come first
   const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
-  const pct = due ? done / due : 1;
+  const v = judge(s, true), pct = due ? v.share : 1, pts = !!v && v.points != null;
   const off = S.off[s] || safeDays()[s], extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
-  const goal = S.settings.goodDay, good = due > 0 && pct * 100 >= goal;
-  const msg = off ? `${off}. Nothing counts as missed` : !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already. ${left} left if you want` : `${Math.ceil(due * goal / 100 - done - 1e-9)} more for a good day`;
+  const good = !!v?.good;
+  const msg = off ? `${off}. Nothing counts as missed` : !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already${v.busy ? ', on a busy day' : ''}. ${left} left if you want` : `${v.need} more for a good day`;
   const summary = `
     <section class="glass card summary">
-      ${picture() ? `<div class="mark">${markSvg(pct)}</div>` : ringSvg(pct, `${Math.round(pct * 100)}%`, good ? 'good' : '')}
-      <div><div class="big" data-roll>${off ? 'Day off' : due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${picture() && due && done !== due && !off ? `<span data-roll>${Math.round(pct * 100)}%</span>. ` : ''}${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
+      ${picture() ? `<div class="mark">${markSvg(pct)}</div>` : ringSvg(pct, `${Math.round(pct * 100)}${pts ? '' : '%'}`, good ? 'good' : '')}
+      <div><div class="big" data-roll>${off ? 'Day off' : pts ? plural(v.points, 'point') : due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${picture() && due && done !== due && !off && !pts ? `<span data-roll>${Math.round(pct * 100)}%</span>. ` : ''}${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>
     </section>`;
   const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted" data-roll>${right}</span></div>${body}</section>`;
   const rows = (arr, rest, grouped) => arr.map(h => habitRow(h, s, rest, grouped)).join('');
@@ -613,7 +614,7 @@ function renderToday() {
   const fold = (key, title, arr, rest) => arr.length ? `<section class="glass card flush">${foldRow(key, title, arr.length)}${V.open[key] ? rows(arr, rest) : ''}</section>` : '';
   const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
   const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
-  return head + dayStrip() + summary + dayCard(s) + (s === today() ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + (s === today() ? waitCard() : '') + offRow;
+  return head + dayStrip() + summary + pointsCard(v) + dayCard(s) + (s === today() ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + fold('met', 'Target met', groups.met) + fold('rest', 'Not due today', groups.rest, true) + (s === today() ? waitCard() : '') + offRow;
 }
 /* habits that are paused or have not started yet, so none of them goes missing */
 function waitCard() {
@@ -729,16 +730,14 @@ function renderMonth() {
   const sc = habits.map(h => ({ h, s: score(h, a, b) }));
   const num = sum(sc.map(x => x.s ? x.s.num : 0)), den = sum(sc.map(x => x.s ? x.s.den : 0));
   const buildPct = den ? num / den : null;
-  const daily = days.map(d => d > t ? null : dayShare(d));
-  const goal = S.settings.goodDay, isGood = x => x != null && x * 100 >= goal;
-  const goodDays = daily.filter(isGood).length;
+  const goodDays = past.filter(goodOn).length;
   /* cutting back: the share of answered days without it, and the month so far against the same days last month */
   let inDays = 0, allDays = 0;
   for (const h of cuts) for (const d of past) if (active(h, d) && did(h, d) != null) { allDays++; if (!did(h, d)) inDays++; }
   const cutPct = allDays ? inDays / allDays : null;
   const prevA = monthStart(addDays(a, -1)), span = past.length;
   const cutNow = sum(cuts.map(h => didIn(h, a, past[past.length - 1] || a).did));
-  const cutPrev = span ? sum(cuts.map(h => didIn(h, prevA, addDays(prevA, Math.min(span, dim(prevA)) - 1)).did)) : 0;
+  const cutBoth = cuts.map(h => [didIn(h, a, past[past.length - 1] || a), didIn(h, prevA, addDays(prevA, Math.min(span, dim(prevA)) - 1))]).filter(x => x[1].n), cutBy = span ? sum(cutBoth.map(([p, q]) => p.did - q.did)) : 0;   // one added this month has nothing to be compared with
   /* sleep goals */
   const ms = rangeStats(a, b);
   const sleepPct = ms.nights ? ms.hits / ms.goals : null;
@@ -746,11 +745,11 @@ function renderMonth() {
   const overall = parts.length ? avg(parts) : null;
   const best = habits.map(h => ({ h, n: streak(h) })).sort((p, q) => q.n - p.n)[0];
   const share = (name, x, sub) => x == null ? '' : li(name, sub, `${Math.round(x * 100)}%`);
-  const cutSub = !span || cutNow === cutPrev ? `did it ${plural(cutNow, 'time')}` : `did it ${plural(cutNow, 'time')}, ${Math.abs(cutNow - cutPrev)} ${cutNow < cutPrev ? 'fewer' : 'more'} than last month`;
+  const cutSub = !cutBy ? `did it ${plural(cutNow, 'time')}` : `did it ${plural(cutNow, 'time')}, ${Math.abs(cutBy)} ${cutBy < 0 ? 'fewer' : 'more'} than last month${cutBoth.length < cuts.length ? ' for the same ones' : ''}`;
   const stats = `
     <section class="glass card flush overall">
       <div class="hero">${ringSvg(overall || 0, overall == null ? '–' : `${Math.round(overall * 100)}%`, 'xl')}<div class="big">All goals together</div></div>
-      ${share('Habits done', buildPct, `${plural(goodDays, 'good day')}, ${goal}% or more`)}
+      ${share('Habits done', buildPct, `${plural(goodDays, 'good day')}, ${goalSay(a, b)}`)}
       ${share('Cutting back, avoided', cutPct, cutSub)}
       ${share('Sleep goals hit', sleepPct, `${ms.hits} of ${ms.goals}, ${dur(ms.asleep)} asleep on average`)}
       ${best && best.n ? li('Best streak', esc(best.h.name), streakLen(best.h, best.n)) : ''}
@@ -785,7 +784,7 @@ function renderMonth() {
       }).join('');
       row(gdot(hc(h)), esc(h.name), s ? `<b>${Math.round(s.pct * 100)}%</b> ${timeOf(h.freq) ? dur(minsIn(h, a, b)) : isFlex(h) ? `${halves(s.done)} ${s.done === 1 ? 'time' : 'times'}` : `${halves(s.num)} of ${s.den}`}` : esc(describe(h)), cells);
     }
-    row('', 'Each day', `green from ${goal}%`, daily.map((x, i) => `<td${tdc(days[i])}>${x == null ? '' : `<div class="daybar${isGood(x) ? ' good' : ''}" title="${Math.round(x * 100)}%"><span style="height:${Math.max(8, x * 100)}%"></span></div>`}</td>`).join(''));
+    row('', 'Each day', 'green for a good day', days.map(d => d > t ? null : judge(d)).map((x, i) => `<td${tdc(days[i])}>${!x ? '' : `<div class="daybar${x.good ? ' good' : ''}" title="${Math.round(x.share * 100)}${x.points == null ? '%' : ' points'}"><span style="height:${Math.max(8, x.share * 100)}%"></span></div>`}</td>`).join(''));
   }
   if (cuts.length) {
     group('Cutting back');
@@ -1060,7 +1059,7 @@ function renderSettings() {
       <div class="set-row"><span class="l">Welcome page<small>a greeting and one thing to do when it opens</small></span>${seg('hello', [['off', 'Off'], ['on', 'On']], st.hello)}</div>
     </section>
     <section class="glass card flush"><h2 class="ch">Habits</h2>
-      <div class="set-row"><span class="l">A good day<small>the share of due habits that is enough</small></span><select class="input mini" data-set="goodDay" aria-label="A good day">${[50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === st.goodDay ? 'selected' : ''}>${v}%</option>`).join('')}</select></div>
+      <div class="set-row"><span class="l">A good day<small>points out of 100 that are enough. A change counts from today</small></span><select class="input mini" data-set="goodDay" aria-label="A good day">${[...new Set([50, 55, 60, 65, 70, 75, 80, 90, 100, st.goodDay])].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === st.goodDay ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="set-row"><span class="l">Group by topic<small>puts the habits in Due under their topics</small></span>${seg('group', [['off', 'Off'], ['on', 'On']], st.group)}</div>
       <div class="set-row"><span class="l">Parts of the day<small>${st.parts === 'on' && builds().length && !builds().some(h => h.part) ? 'now choose a part for each habit below' : 'puts habits under morning, afternoon and evening'}</small></span>${seg('parts', [['off', 'Off'], ['on', 'On']], st.parts)}</div>
       ${st.parts === 'on' && builds().length ? `<button class="set-row" data-act="parts"><span class="l">Choose the parts<small>${(n => n ? `${n} of ${builds().length} habits have one` : 'morning, afternoon, evening or any time')(builds().filter(h => h.part).length)}</small></span><span class="chev">${ICON.right}</span></button>` : ''}
@@ -1701,7 +1700,8 @@ app.addEventListener('click', e => {
 app.addEventListener('change', e => {
   const k = e.target.dataset.set;
   if (k === 'group' && e.target.value === 'on') S.settings.parts = 'off'; if (k === 'parts' && e.target.value === 'on') S.settings.group = 'off';   // Due is split one way or the other
-  if (k) { S.settings[k] = ['margin', 'marginHours', 'goodDay'].includes(k) ? +e.target.value : e.target.value; save(); applyLook(); render(); return; }
+  if (k === 'goodDay') setGoal(+e.target.value); else if (k) S.settings[k] = ['margin', 'marginHours'].includes(k) ? +e.target.value : e.target.value;
+  if (k) { save(); applyLook(); render(); return; }
   if (e.target.id === 'import-file') importData(e.target.files[0]);
 });
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['today', 'month', 'sleep', 'insights', 'settings'].includes(t) && t !== V.tab) go(t); });

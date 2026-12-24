@@ -64,11 +64,11 @@ function focusMonths() {
 /* rows of [title, note, figure], the clearest first */
 const monthFacts = a => once(`facts${a}`, () => {
   const t = today(), b = monthEnd(a) < t ? monthEnd(a) : t, pa = lastMonth(a), span = dayDiff(a, b), pb = addDays(pa, Math.min(span, dim(pa) - 1)), was = inUse(pa, pb, 0.4), well = [], better = [], hard = strain(a, b);
-  const by = topics().length ? topics().map(x => ({ name: x.t, now: topicTotal(x.hs, a, b), was: was && topicTotal(x.hs, pa, pb) })) : builds().map(h => ({ name: h.name, now: score(h, a, b), was: was && score(h, pa, pb) })).map(x => ({ ...x, now: x.now && { p: x.now.pct, den: x.now.den }, was: x.was && { p: x.was.pct, den: x.was.den } }));
+  const by = topics().length ? topics().map(x => ({ name: x.t, now: topicTotal(x.hs, a, b), was: was && topicTotal(x.hs, pa, pb) })) : builds().map(h => ({ name: h.name, now: score(h, a, b), was: was && score(h, pa, pb) })).map(x => ({ ...x, now: x.now && { p: x.now.pct, num: x.now.num, den: x.now.den }, was: x.was && { p: x.was.pct, num: x.was.num, den: x.was.den } }));
   const moved = by.filter(x => x.now?.den >= 4 && x.was?.den >= 4).map(x => ({ ...x, d: x.now.p - x.was.p })).sort((x, y) => y.d - x.d);
   for (const x of moved.filter(x => x.d >= 0.08).slice(0, 2)) well.push([x.name, `${pct(x.was.p)} the month before`, `Up ${points(x.d)}`]);
-  const days = monthDays(a).filter(d => d <= b && d < t || d === b), full = days.map(dayShare).filter(x => x != null && x * 100 >= S.settings.goodDay).length;
-  if (full) well.push(['Good days', `${S.settings.goodDay}% or more done`, `${full}`]);
+  const days = monthDays(a).filter(d => d <= b && d < t || d === b), full = days.filter(goodOn).length;
+  if (full) well.push(['Good days', goalSay(a, b), `${full}`]);
   const s = rangeStats(a, b), p = rangeStats(pa, pb), sl = s.asleep != null && p.asleep != null && s.nights >= 10 && p.nights >= 10 ? Math.round(s.asleep - p.asleep) : 0;
   if (sl >= 10) well.push(['Sleep', `${dur(s.asleep)} on average`, `${dur(sl, true)} more`]);
   for (const h of reduces()) { const n = didIn(h, a, b), q = didIn(h, pa, pb); if (n.n >= 10 && q.n >= 10 && q.did - n.did >= 3) well.push([h.name, `${plural(q.did, 'day')} the month before`, `${q.did - n.did} fewer`]); }
@@ -76,7 +76,7 @@ const monthFacts = a => once(`facts${a}`, () => {
   for (const [w, n] of top('well').slice(0, 2)) well.push([w, 'your own words', plural(n, 'day')]);
   for (const [w, n] of top('better').slice(0, 2)) { const x = behindWords().find(y => y.w === w); better.push([w, x ? `mostly ${x.best.say}` : 'your own words', plural(n, 'day')]); }
   for (const x of by.filter(x => x.now?.den >= 4 && x.now.p < 0.6).sort((x, y) => x.now.p - y.now.p).slice(0, 1)) better.push([x.name, 'least done', pct(x.now.p)]);
-  for (const x of moved.filter(x => x.d <= -0.1 && !better.some(y => y[0] === x.name)).reverse().slice(0, 1)) better.push([x.name, `${pct(x.was.p)} the month before`, `Down ${points(x.d)}`]);
+  for (const x of moved.filter(x => x.d <= -0.1 && x.now.num < x.was.num && !better.some(y => y[0] === x.name)).reverse().slice(0, 1)) better.push([x.name, `${pct(x.was.p)} the month before`, `Down ${points(x.d)}`]);
   if (s.nights >= 10 && s.onBed / s.nights < 0.6) better.push(['Bedtime', s.bedOff > 5 ? `${dur(s.bedOff, true)} late on average` : 'hit or miss', `${s.onBed} of ${s.nights}`]);
   if (sl <= -10) better.push(['Sleep', `${dur(s.asleep)} on average`, `${dur(sl, true)} less`]);
   const left = top('missed')[0]; if (left) better.push([left[0], 'missed most, in your words', plural(left[1], 'day')]);

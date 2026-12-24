@@ -331,6 +331,29 @@ const path = require('path');
       }
       helloClose(); eq('closing it gives the page back', [HELLO.on, $('#app').inert, document.documentElement.classList.contains('greeting')], [false, false, false]);
       S = adopt(JSON.parse(keep)); edits++; }
+    { const keep = JSON.stringify(S), t = today(), old = addDays(POINTS_FROM, -1), H = (id, start = addDays(old, -60)) => ({ id, name: id, color: '#000', kind: 'build', freq: { type: 'daily' }, start, end: null, archived: null }), day = (d = t) => { edits++; return judge(d, true); };
+      const set = (n, extra = 0) => { S = fresh(); S.settings.goodDay = 65; S.habits = [...Array.from({ length: n }, (_, i) => H('h' + i)), ...Array.from({ length: extra }, (_, i) => H('x' + i, t))]; };
+      set(7); S.checks[t] = ['h0', 'h1', 'h2', 'h3']; eq('points start as the share done', [day().points, day().good, day().need], [57, false, 1]);
+      S.sleep[t] = { tBed: '22:30', aBed: '22:30', tWake: '07:00', aWake: '07:00', asleep: 300, gHours: 480 }; S.days[t] = { k: ['Study day'], went: 'yes' };
+      eq('sleep goals and the focus add to them', [day().points, day().bonus, day().good], [77, 20, true]);
+      S.days[t].went = 'part'; eq('partly is half', day().bonus, 15); S.days[t].went = 'no'; S.sleep = {}; eq('missing them takes nothing away', day().points, 57);
+      S.habits.push({ ...H('c0'), kind: 'reduce' }, { ...H('c1'), kind: 'reduce' }); S.counts[t] = { c0: 0, c1: 1 }; S.days[t].well = ['Sleep']; eq('so do cutting back and looking back', [day().bonus, day().points], [10, 67]);
+      S.checks[t] = S.habits.map(h => h.id); eq('never past 100', day().points, 100);
+      S.checks = {}; S.counts[t] = { c0: 0, c1: 0 }; S.days[t].went = 'yes'; S.sleep[t] = { tBed: '22:30', aBed: '22:30', tWake: '07:00', aWake: '07:00', asleep: 480, gHours: 480 }; S.settings.goodDay = 50; eq('the bonus alone is never a good day', [day().bonus, day().good], [40, false]);
+      set(7, 4); S.checks[t] = ['h0', 'h1', 'h2', 'h3', 'h4']; eq('on a busy day the usual number is enough', [day().due, day().points, day().good, day().busy], [11, 45, true, true]);
+      S.checks[t].pop(); eq('and one short of it is not', [day().good, day().need], [false, 1]);
+      set(7); S.checks[old] = ['h0', 'h1', 'h2', 'h3']; S.sleep[old] = { tBed: '22:30', aBed: '22:30' }; eq('days before points keep the plain share', [day(old).points ?? null, day(old).good, dayShare(old) === 4 / 7], [null, false, true]);
+      const y = addDays(t, -1); setGoal(50); eq('a new goal counts from today', [goalAt(y), goalAt(t), S.settings.goodWas], [65, 50, [{ to: y, v: 65 }]]);
+      setGoal(55); eq('changed twice in a day, the days before keep theirs', [goalAt(y), goalAt(t), S.settings.goodWas.length], [65, 55, 1]);
+      eq('it is still there after a backup', adopt(JSON.parse(JSON.stringify(S))).settings.goodWas, [{ to: y, v: 65 }]); setGoal(65); eq('and changed back leaves nothing behind', S.settings.goodWas ?? null, null);
+      const w = (a, b, c, d) => { const x = fair({ num: a, den: b }, { num: c, den: d }, 'the week before'); return [x.val, x.say, x.up, x.down]; };
+      eq('a busier week goes by how many', w(39, 58, 30, 40), ['39 of 58', '9 more than the week before, with 18 more planned', true, false]);
+      eq('a lighter week goes by the share', w(19, 24, 30, 40), ['79%', '4 points better, with 16 fewer planned', true, false]);
+      eq('it only says less when both went down', [w(25, 58, 30, 40)[3], w(12, 24, 30, 40)[3], w(30, 58, 30, 40)[3], w(18, 24, 30, 40)[3]], [true, true, false, false]);
+      eq('weeks that asked for the same go by the share', w(28, 40, 30, 40), ['70%', '5 points less than the week before', false, true]);
+      const wk = roundWeek(); S = fresh(); S.habits = [H('a', addDays(wk, -30)), H('b', wk), H('c', wk)]; for (let i = -7; i < 7; i++) S.checks[addDays(wk, i)] = i < 0 ? ['a'] : i < 5 ? ['a', 'b'] : ['a']; edits++;
+      eq('the round-up does not mark down a week with new habits', /5 more than the week before, with 1?\d+ more planned/.test(roundCard()), dow(t) === 6 || roundup(wk).now.den === 21);
+      S = adopt(JSON.parse(keep)); edits++; }
     return out;
   });
   let bad = 0;

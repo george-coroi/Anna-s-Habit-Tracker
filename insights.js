@@ -75,13 +75,14 @@ const roundWeek = () => dow(today()) === 6 ? weekStart(today()) : addDays(weekSt
 function roundup(a) {
   const b = addDays(a, 6), pa = addDays(a, -7), pb = addDays(a, -1);
   const hs = builds().filter(h => h.freq.type !== 'monthly').map(h => ({ h, now: score(h, a, b), was: score(h, pa, pb) })).filter(x => x.now);
-  const total = k => { const v = hs.map(x => x[k]).filter(Boolean), den = sum(v.map(x => x.den)); return den ? sum(v.map(x => x.num)) / den : null; };
+  const total = (a, b) => { const v = builds().filter(h => h.freq.type !== 'monthly').map(h => score(h, a, b)).filter(Boolean), den = sum(v.map(x => x.den)); return den ? { num: sum(v.map(x => x.num)), den } : null; };
   const change = x => x.was ? x.now.pct - x.was.pct : 0;
   const best = hs.filter(x => x.now.pct >= 0.6).sort((p, q) => q.now.pct - p.now.pct || change(q) - change(p) || q.now.den - p.now.den)[0] || null;
   const slip = hs.filter(x => x !== best && x.now.pct < 0.8 && (x.now.pct < 0.5 || change(x) <= -0.2)).sort((p, q) => change(p) - change(q) || p.now.pct - q.now.pct)[0] || null;
   const cuts = reduces().map(h => ({ now: didIn(h, a, b), was: didIn(h, pa, pb) }));
-  return { a, b, now: total('now'), was: total('was'), best, slip, sleep: rangeStats(a, b), before: rangeStats(pa, pb),
-    cut: { n: sum(cuts.map(x => x.now.n)), now: sum(cuts.map(x => x.now.did)), was: sum(cuts.map(x => x.was.did)), wasN: sum(cuts.map(x => x.was.n)) } };
+  const newer = cuts.filter(x => x.now.n && !x.was.n).length;   // cutting back on more things is not doing worse
+  return { a, b, now: total(a, b), was: total(pa, pb), best, slip, sleep: rangeStats(a, b), before: rangeStats(pa, pb),
+    cut: { newer, n: sum(cuts.map(x => x.now.n)), now: sum(cuts.map(x => x.now.did)), was: sum(cuts.map(x => x.was.did)), wasN: sum(cuts.map(x => x.was.n)) } };
 }
 /* the weekday a habit is missed on most in the 8 weeks to b, when one stands out */
 function hardDay(h, b) {
@@ -106,10 +107,10 @@ function roundCard() {
   if (r.now == null && !s.nights) return `<section class="glass card">${title}<p class="small muted" style="margin:0">Nothing was logged in that week. The next round-up is on Sunday.</p></section>`;
   const vs = (x, y, f) => { if (x == null || y == null) return 'no week before to compare'; const t = f(Math.abs(x - y)); return /^0\b/.test(t) ? 'same as the week before' : `${t} ${x > y ? 'more' : 'less'} than the week before`; };
   return `<section class="glass card flush">${title}
-    ${r.now == null ? '' : li('Habits done', vs(r.now * 100, r.was == null ? null : r.was * 100, x => `${Math.round(x)} points`), `${Math.round(r.now * 100)}%`)}
+    ${r.now == null ? '' : (x => li('Habits done', x.say, x.val, x.up ? 'ok-t' : ''))(r.was ? fair(r.now, r.was, 'the week before') : { val: pct(r.now.num / r.now.den), say: 'no week before to compare' })}
     ${r.best ? li('Went well', esc(r.best.h.name), doneOf(r.best), 'ok-t') : ''}
     ${r.slip ? li('Slipped', esc(r.slip.h.name), doneOf(r.slip), 'late-t') : ''}
-    ${r.cut.n ? li('Cutting back', r.cut.wasN ? `did it ${plural(r.cut.was, 'time')} the week before` : 'no week before to compare', `Did it ${plural(r.cut.now, 'time')}`) : ''}
+    ${r.cut.n ? li('Cutting back', r.cut.wasN ? `did it ${plural(r.cut.was, 'time')} the week before${r.cut.newer ? `, with ${r.cut.newer} fewer to cut back on` : ''}` : 'no week before to compare', `Did it ${plural(r.cut.now, 'time')}`) : ''}
     ${s.asleep == null ? '' : li('Average sleep', `${vs(s.asleep, r.before.asleep, x => dur(x, true))}, goals hit ${s.hits} of ${s.goals}`, dur(s.asleep))}
     ${(h => h.n >= 3 ? foot(`${esc(h.name)} affected ${plural(h.n, 'day')} of it.`) : '')(strain(r.a, r.b))}
     <div class="tip"><b>Next week</b><p>${nextStep(r)}</p></div></section>`;

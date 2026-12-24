@@ -43,7 +43,9 @@ A missed day only counts against a habit that was due that day. Weekly and month
 
 Tap the tick when a habit is done, or press and hold it if you did part of it. Partly done counts as half, and keeps a streak going without adding to it. The same works in the month table.
 
-A day does not have to be perfect. It counts as a good day from 80% of the habits due (50 to 100% in Settings).
+A day does not have to be perfect. It gets points out of 100: the share of its habits that were done, plus a bonus. Each sleep goal hit the night before adds 5, the day going to its focus adds 10 (5 for partly), avoiding everything you are cutting back on adds 10 (or a share of it), and looking back on the day adds 5. The bonus only ever adds. Tap **Points** on Today to see where they came from.
+
+It counts as a good day from 80 points (50 to 100 in Settings). A new goal counts from that day on, so days that have gone keep their mark. On a busy day, with more due than usual over the last four weeks, doing enough for a usual day makes it a good one.
 
 ### Habits to cut back on
 
@@ -117,7 +119,7 @@ Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**. Longer v
 
 **Latest** opens with the newest pattern it has found, then:
 
-- **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. Today links to it on Sundays.
+- **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. When a week asked for more than the one before it goes by how many you did, and when it asked for less it goes by the share, so a harder week is not marked down for being harder. Today links to it on Sundays.
 - **On track this month**: this month's focuses first, then where each habit will finish if the rest of the month goes the same way.
 - **Two-week test**: pick one change, and your sleep and habits are set against the two weeks before.
 - **Gone quiet**: a topic with nothing done for much longer than usual.
@@ -205,6 +207,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `charts.js` | the infographics |
 | `review.js` | focuses and the month review |
 | `tally.js` | counted habits |
+| `points.js` | a day's points, what makes a good day, and fair comparisons |
 | `finish.js` | the end of a finished day |
 | `hello.js` | the welcome page and its suggestions |
 | `picture.js` | the month picture |

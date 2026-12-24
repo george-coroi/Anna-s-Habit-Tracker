@@ -17,14 +17,14 @@ const topics = () => once('topics', () => {
     return { t, rows, hs: rows.map(r => r.h), any: due.map(l => l.length ? +l.some(x => x > 0) : null), v: due.map(avg) };
   });
 });
-const topicTotal = (hs, a, b) => { const l = hs.filter(h => h.freq.type !== 'monthly').map(h => score(h, a, b)).filter(Boolean), den = sum(l.map(x => x.den)); return den ? { p: sum(l.map(x => x.num)) / den, den } : null; };
+const topicTotal = (hs, a, b) => { const l = hs.filter(h => h.freq.type !== 'monthly').map(h => score(h, a, b)).filter(Boolean), den = sum(l.map(x => x.den)); const num = sum(l.map(x => x.num)); return den ? { p: num / den, num, den } : null; };
 
 /* ---- the last four weeks, and the four before ---- */
 const topicStats = () => once('topicStats', () => {
   const t = today();
   return topics().map(x => {
     const now = topicTotal(x.hs, addDays(t, -28), addDays(t, -1)), was = inUse(addDays(t, -56), addDays(t, -29)) ? topicTotal(x.hs, addDays(t, -56), addDays(t, -29)) : null;
-    return { ...x, p: now?.den >= 4 ? now.p : null, by: now?.den >= 4 && was?.den >= 4 ? now.p - was.p : null };
+    return { ...x, p: now?.den >= 4 ? now.p : null, by: now?.den >= 4 && was?.den >= 4 ? now.p - was.p : null, more: !!was && now?.num > was.num };
   }).filter(x => x.p != null).sort((a, b) => a.p - b.p);
 });
 
@@ -306,7 +306,7 @@ function quietCard() {
 }
 const NO_TOPICS = 'Needs a topic on two or more habits';
 const TOPIC_CARDS = [
-  () => { const l = topicStats(), title = 'Least and most done'; return l.length > 1 ? card(title, 'tleast', 'Each topic over the last four weeks, least done first, and how that compares with the four weeks before. Tap one to see the habits inside it.', capped('tleasts', l.map(x => `<button type="button" class="set-row" data-act="topic" data-t="${esc(x.t)}">${tdot(x.t)}<span class="l grow">${esc(x.t)}<small>${x.by == null ? plural(x.hs.length, 'habit') : Math.abs(x.by) < 0.03 ? 'about the same' : `${x.by > 0 ? 'up' : 'down'} ${points(x.by)}`}</small></span><span class="meter" style="--c:${topicColour(x.t)}" aria-hidden="true"><i style="width:${pct(x.p)}"></i></span><b class="val num">${pct(x.p)}</b></button>`), 8)) : { title, wait: NO_TOPICS }; },
+  () => { const l = topicStats(), title = 'Least and most done'; return l.length > 1 ? card(title, 'tleast', 'Each topic over the last four weeks, least done first, and how that compares with the four weeks before. Tap one to see the habits inside it.', capped('tleasts', l.map(x => `<button type="button" class="set-row" data-act="topic" data-t="${esc(x.t)}">${tdot(x.t)}<span class="l grow">${esc(x.t)}<small>${x.by == null ? plural(x.hs.length, 'habit') : Math.abs(x.by) < 0.03 ? 'about the same' : x.by < 0 && x.more ? 'did more, with more planned' : `${x.by > 0 ? 'up' : 'down'} ${points(x.by)}`}</small></span><span class="meter" style="--c:${topicColour(x.t)}" aria-hidden="true"><i style="width:${pct(x.p)}"></i></span><b class="val num">${pct(x.p)}</b></button>`), 8)) : { title, wait: NO_TOPICS }; },
   () => heatCard(),
   () => topicTrend(),
   () => { const x = topicWeeks(), title = 'The mix in your best weeks', n = v => Number(v.toFixed(1)); if (!x.top) return { title, wait: x.topics < 2 ? NO_TOPICS : `Needs 9 full weeks, ${x.weeks} so far` };

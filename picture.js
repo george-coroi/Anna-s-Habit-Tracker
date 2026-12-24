@@ -15,14 +15,14 @@ async function monthPicture(a) {
   x.fillStyle = dark ? 'rgba(18,14,34,.72)' : 'rgba(255,255,255,.84)'; x.beginPath(); x.roundRect(50, box.y, W - 100, box.h, 64); x.fill();
   text(fmtMonth(a), 100, box.y + 108, 68, 800);
 
-  const sc = builds().map(h => score(h, a, b)).filter(Boolean), den = sum(sc.map(s => s.den)), shares = days.map(d => d > t ? null : dayShare(d)), good = shares.filter(s => s != null && s * 100 >= S.settings.goodDay).length, sl = rangeStats(a, b);
+  const sc = builds().map(h => score(h, a, b)).filter(Boolean), den = sum(sc.map(s => s.den)), shares = days.map(d => d > t ? null : judge(d)?.share ?? null), good = days.filter(d => d <= t && goodOn(d)).length, sl = rangeStats(a, b);
   [den && ['Habits done', pct(sum(sc.map(s => s.num)) / den)], den && ['Good days', `${good}`], sl.asleep != null && ['Average sleep', dur(sl.asleep)]].filter(Boolean).forEach(([l, n], i) => { text(n, 100 + i * 300, box.y + 206, 56, 800); text(l, 100 + i * 300, box.y + 250, 30, 500, soft); });
   DOW.forEach((d, i) => text(d, left + i * cell + cell / 2, box.y + 330, 28, 700, soft, 'center'));
   const marks = pic ? await Promise.all(shares.map(s => s == null ? null : svg(200, 200, 'viewBox="0 0 84 84" overflow="visible"', pic.mark(s, dark)))) : [];
   days.forEach((d, i) => {
     const n = first + i, cx = left + (n % 7) * cell + cell / 2, cy = box.y + 400 + Math.floor(n / 7) * 158, s = shares[i];
     if (marks[i]) x.drawImage(marks[i], cx - 48, cy - 48, 96, 96);
-    else if (s != null) { x.lineWidth = 11; x.lineCap = 'round'; x.strokeStyle = dark ? 'rgba(255,255,255,.2)' : 'rgba(30,10,30,.14)'; x.beginPath(); x.arc(cx, cy, 40, 0, 7); x.stroke(); if (s) { x.strokeStyle = v(s * 100 >= S.settings.goodDay ? '--good' : '--accent'); x.beginPath(); x.arc(cx, cy, 40, -Math.PI / 2, -Math.PI / 2 + s * 2 * Math.PI); x.stroke(); } }
+    else if (s != null) { x.lineWidth = 11; x.lineCap = 'round'; x.strokeStyle = dark ? 'rgba(255,255,255,.2)' : 'rgba(30,10,30,.14)'; x.beginPath(); x.arc(cx, cy, 40, 0, 7); x.stroke(); if (s) { x.strokeStyle = v(goodOn(d) ? '--good' : '--accent'); x.beginPath(); x.arc(cx, cy, 40, -Math.PI / 2, -Math.PI / 2 + s * 2 * Math.PI); x.stroke(); } }
     else { x.fillStyle = soft; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); }
     text(`${i + 1}`, cx, cy + 78, 28, 700, d > t ? soft : ink, 'center');
   });

@@ -44,8 +44,8 @@ function monthPath(a) {
   const { P, O, T, f, F, mark, kdot, svg } = CH, t = today(), days = monthDays(a), xy = i => { const r = Math.floor(i / 6), c = i % 6; return [r % 2 ? 292 - c * 53 : 27 + c * 53, 30 + r * 54]; };
   let d = ''; days.forEach((_, i) => { const [x, y] = xy(i), e = Math.floor(i / 6) % 2 ? 36 : -36; d += !i ? `M${x} ${y}` : i % 6 ? `L${x} ${y}` : `C${x + e} ${y - 54} ${x + e} ${y} ${x} ${y}`; });
   const h = 30 + Math.floor((days.length - 1) / 6) * 54 + 34, ks = kindsIn(days);
-  const body = P(d, 'none', F, 9) + days.map((day, i) => { const [x, y] = xy(i), s = day > t ? null : dayShare(day), k = kindsOf(day); return (s == null ? O(x, y, 4, 'var(--text-3)') : O(x, y, 18, 'var(--surface)') + mark(x - 16, y - 17, 32, s)) + (k.length ? kdot(x, y + 21, 4.5, k) : T(x, y + 25, i + 1, 'm', 'middle')); }).join('');
-  const good = days.filter(x => x <= t && (dayShare(x) ?? 0) * 100 >= S.settings.goodDay && dayShare(x) != null).length;
+  const body = P(d, 'none', F, 9) + days.map((day, i) => { const [x, y] = xy(i), s = day > t ? null : judge(day)?.share ?? null, k = kindsOf(day); return (s == null ? O(x, y, 4, 'var(--text-3)') : O(x, y, 18, 'var(--surface)') + mark(x - 16, y - 17, 32, s)) + (k.length ? kdot(x, y + 21, 4.5, k) : T(x, y + 25, i + 1, 'm', 'middle')); }).join('');
+  const good = days.filter(x => x <= t && goodOn(x)).length;
   return chartCard('A path through the month', svg(h, body, `${fmtMonth(a)}, a picture for each day. ${plural(good, 'good day')}.`) + (ks.length ? kindKey(ks.slice(0, 6)) : empty('Pick a kind of day on Today and its colour shows under each picture.')));
 }
 /* the month as a calendar of kinds */
@@ -96,14 +96,14 @@ function heatCard() {
 /* a line for each topic over six months, with a flag on the months it was a focus */
 function topicTrend() {
   const { P, O, R, line, smooth, flag, box, A } = CH, title = 'Topics over six months', now = monthStart(today()), ms = []; let m = now; for (let i = 0; i < 6; i++) { ms.unshift(m); m = monthStart(addDays(m, -1)); }
-  const rows = topics().map(x => ({ t: x.t, v: ms.map(a => inUse(a, monthEnd(a) < today() ? monthEnd(a) : today(), 0.3) ? topicTotal(x.hs, a, monthEnd(a)) : null).map(r => r && r.den >= 3 ? r.p : null) })).filter(r => r.v.filter(v => v != null).length >= 2);
+  const rows = topics().map(x => ({ t: x.t, v: ms.map(a => inUse(a, monthEnd(a) < today() ? monthEnd(a) : today(), 0.3) ? topicTotal(x.hs, a, monthEnd(a)) : null).map((r, i) => { const z = monthEnd(ms[i]), t = today(); return r && r.den >= 3 ? { p: r.p, rate: r.num / (dayDiff(ms[i], z < t ? z : t) + 1) } : null; }) })).map(r => { const l = r.v.filter(Boolean); return { ...r, v: r.v.map(x => x && x.p), more: l.length > 1 && l.at(-1).rate > l[0].rate }; }).filter(r => r.v.filter(v => v != null).length >= 2);
   if (!rows.length) return { title, wait: 'Needs two months with topics' };
   const had = (t, a) => (S.focus[a.slice(0, 7)]?.list || []).some(y => y.topic === t || S.habits.find(h => h.id === y.h)?.topic === t); let any = false;
   const body = rows.map(r => {
     const x = i => 14 + i * 32, lo = Math.min(...r.v.filter(v => v != null)), hi = Math.max(...r.v.filter(v => v != null)), a = Math.min(lo, hi - 0.3), y = v => 34 - (v - a) / Math.max(0.3, hi - a) * 22, pts = r.v.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean), last = r.v.at(-1) ?? r.v.filter(v => v != null).at(-1), first = r.v.find(v => v != null), d = last - first, on = ms.map((s, i) => had(r.t, s) && r.v[i] != null ? i : -1).filter(i => i >= 0); if (on.length) any = true;
-    return `<button type="button" class="trow" data-act="topic" data-t="${esc(r.t)}"><span>${esc(r.t)}</span>${box(188, 40, on.map(i => R(x(i) - 13, 1, 26, 38, 6, A, 'opacity=".16"')).join('') + line(4, 38, 184, 38) + P(smooth(pts), 'none', topicColour(r.t), 2.5) + O(...pts.at(-1), 4.5, topicColour(r.t)) + on.map(i => flag(x(i) - 2, y(r.v[i]) - 4 < 15 ? 15 : y(r.v[i]) - 4)).join(''))}<b>${pct(last)}<small>${Math.abs(d) < 0.03 ? 'the same' : `${d > 0 ? 'up' : 'down'} ${points(d).split(' ')[0]}`}</small></b></button>`;
+    return `<button type="button" class="trow" data-act="topic" data-t="${esc(r.t)}"><span>${esc(r.t)}</span>${box(188, 40, on.map(i => R(x(i) - 13, 1, 26, 38, 6, A, 'opacity=".16"')).join('') + line(4, 38, 184, 38) + P(smooth(pts), 'none', topicColour(r.t), 2.5) + O(...pts.at(-1), 4.5, topicColour(r.t)) + on.map(i => flag(x(i) - 2, y(r.v[i]) - 4 < 15 ? 15 : y(r.v[i]) - 4)).join(''))}<b>${pct(last)}<small>${Math.abs(d) < 0.03 ? 'the same' : d < 0 && r.more ? 'doing more' : `${d > 0 ? 'up' : 'down'} ${points(d).split(' ')[0]}`}</small></b></button>`;
   }).join('');
-  return card(title, 'ttrend', 'The share of each topic that was done in each month. The change is from the first month shown, in points.', `<div class="trows">${body}<div class="trow hd"><span></span><span class="ms">${ms.map(s => `<i>${MONTHS[Number(s.slice(5, 7)) - 1].slice(0, 3)}</i>`).join('')}</span><b></b></div></div>${any ? `<p class="small muted foot">${FLAG}A month when it was one of the focuses</p>` : ''}`);
+  return card(title, 'ttrend', 'The share of each topic that was done in each month. The change is from the first month shown, in points. Doing more means a smaller share of a bigger plan.', `<div class="trows">${body}<div class="trow hd"><span></span><span class="ms">${ms.map(s => `<i>${MONTHS[Number(s.slice(5, 7)) - 1].slice(0, 3)}</i>`).join('')}</span><b></b></div></div>${any ? `<p class="small muted foot">${FLAG}A month when it was one of the focuses</p>` : ''}`);
 }
 
 /* ================= On track ================= */
