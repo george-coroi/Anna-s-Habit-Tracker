@@ -56,17 +56,17 @@ function timeSheet(id, d, back) {
       <div class="tnow" role="status"><span id="tring"></span><div><p>${esc(h.name)}</p><b id="tnow"></b><small id="tsay"></small></div></div>
       <div class="group"><div class="gt">What was it? (optional)</div><div class="tags pick" id="tsubs"></div>
         <div class="tag-add"><input type="text" id="newsub" maxlength="30" placeholder="${subs.length ? 'Add another' : 'e.g. a subject'}" aria-label="Add what it was" enterkeyhint="done"><button type="button" class="btn" data-go="sub">Add</button></div></div>
-      <div class="group"><div class="gt">Add time</div><div class="tplus">${[15, 30, 45, 60].map(n => `<button type="button" class="btn" data-plus="${n}">+${dur(n)}</button>`).join('')}</div></div>
-      <div class="group"><div class="gt">Or set the total</div>${hmPick('t', total(), 23, 1)}</div>
+      <div class="group"><div class="gt">Add time</div><div class="tplus">${[15, 30, 45, 60].map(n => `<button type="button" class="btn" data-plus="${n}">+${n} min</button>`).join('')}</div></div>
+      <div class="group"><div class="gt">Or set the total, in minutes</div><input type="number" class="input" id="ttotal" min="0" max="1440" inputmode="numeric" enterkeyhint="done" placeholder="0" aria-label="Total in minutes"></div>
       <div id="tlist"></div>
     </div>`, root => {
-    /* only the parts that change are drawn again, so an open picker is left alone */
+    /* only the parts that change are drawn again, so a control in use is left alone */
     const draw = () => {
       const x = timeFig(h, d), m = total(), by = new Map(); for (const y of list()) by.set(y.s || '', (by.get(y.s || '') || 0) + y.m);
       $('#tring', root).innerHTML = `<span class="tring big${x.p >= 1 ? ' full' : ''}">${timeRing(x.p)}</span>`;
       $('#tnow', root).textContent = dur(m); $('#tsay', root).textContent = x.on == null ? x.say : `${dur(x.m)} of ${dur(x.g)} this week`;
       $('#tsubs', root).innerHTML = subs.map(s => `<button type="button" data-sub="${esc(s)}" aria-pressed="${s === cur}">${esc(s)}</button>`).join(''); $('#tsubs', root).hidden = !subs.length;
-      const H = $('#th', root), M = $('#tm', root); if (+H.value !== Math.floor(m / 60)) { if (![...H.options].some(o => +o.value === Math.floor(m / 60))) H.add(new Option(`${Math.floor(m / 60)} h`, Math.floor(m / 60))); H.value = Math.floor(m / 60); } if (+M.value !== m % 60) M.value = m % 60;
+      $('#ttotal', root).value = m || '';
       $('#tlist', root).innerHTML = by.size ? `<div class="group list">${[...by].map(([s, n]) => `<div class="set-row"><span class="l grow">${esc(s || 'Nothing chosen')}</span><b class="val">${dur(n)}</b><button type="button" class="ibtn x" data-off="${esc(s)}" aria-label="Take off ${dur(n)} of ${esc(s || 'time')}">${ICON.cross}</button></div>`).join('')}</div>` : '';
     };
     const add = n => {
@@ -79,17 +79,25 @@ function timeSheet(id, d, back) {
     /* choosing a subject also names the time just added, if it has none yet */
     const pick = s => { cur = cur === s ? '' : s; const l = list().map(x => ({ ...x })), e = cur && l.find(x => x.id === mine && !x.s); if (e) { e.s = cur; putMins(h, d, l); } };
     const typed = () => { const i = $('#newsub', root), s = i.value.trim(); if (!s) return; const had = subs.find(x => x.toLowerCase() === s.toLowerCase()) || s; if (!subs.includes(had)) subs.unshift(had); i.value = ''; if (cur !== had) pick(had); };
+    /* the total is read once typing ends, as a half-typed figure would take time off. Left empty, nothing changes */
+    const setTotal = () => { const v = $('#ttotal', root).value; if (v === '') return; const n = clamp(Math.round(+v), 0, 1440) - total(); if (n > 0) add(n); else if (n) take(-n); };
     const done = () => { draw(); render(); };
     draw();
     root.onclick = null;
-    $('.sheet-head', root).addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (!b) return; typed(); render(); if (b.dataset.go === 'shut') shut(); else habitInfo(id); });
+    $('.sheet-head', root).addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (!b) return; setTotal(); typed(); render(); if (b.dataset.go === 'shut') shut(); else habitInfo(id); });
     const body = $('.sheet-body', root);
     body.addEventListener('click', ev => {
-      const b = ev.target.closest('button'); if (!b) return; const x = b.dataset;
+      const b = ev.target.closest('button'); if (!b) return; const x = b.dataset; setTotal();
       if (x.plus) { add(+x.plus); buzz(8); } else if (x.sub != null) pick(x.sub); else if (x.go === 'sub') typed(); else if (x.off != null) putMins(h, d, list().filter(y => (y.s || '') !== x.off)); else return;
       done(); if (x.sub != null) $$('[data-sub]', body).find(y => y.dataset.sub === x.sub)?.focus({ preventScroll: true });
     });
-    body.addEventListener('change', ev => { if (ev.target.tagName !== 'SELECT') return; const n = hmRead('t', root) - total(); if (n > 0) add(n); else take(-n); done(); });
+    /* drawing makes the sheet taller and moves its buttons, so when a tap is what ended the typing, let it land first */
+    body.addEventListener('change', ev => {
+      if (ev.target.id !== 'ttotal') return; setTotal();
+      const later = () => setTimeout(() => { if (body.isConnected) done(); }, 60);
+      if (root.matches(':active')) addEventListener('mouseup', later, { once: true }); else later();
+    });
+    $('#ttotal', root).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
     $('#newsub', root).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); typed(); done(); } });
   });
 }

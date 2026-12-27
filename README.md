@@ -75,7 +75,7 @@ Settings > Dates takes exam periods, exams, deadlines, holidays, travel, terms, 
 
 ### Timed habits
 
-Under How often, choose **Time** instead of a tick for something like revision. The goal is either a time for each day it is due or a total for the week. On Today a ring fills as you go, with the time beside it. Tap the row to add 15, 30, 45 or 60 minutes, or set the exact hours and minutes, and say what it was if you like.
+Under How often, choose **Time** instead of a tick for something like revision. The goal is either a time for each day it is due or a total for the week. On Today a ring fills as you go, with the time beside it. Tap the row to add 15, 30, 45 or 60 minutes, or type the total in minutes, and say what it was if you like.
 
 Part of the goal counts as that share of the day, so 1h of 2h is half. Going over is shown but still counts as 100%. Any time at all keeps a streak going, and only meeting the goal adds to it. Changing a goal starts from today, so the days before keep the one they had.
 
