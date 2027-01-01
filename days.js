@@ -9,16 +9,17 @@
 const KINDS = [
   ['Work and study', ['Lecture day', 'Study day', 'Exam or deadline', 'Life admin', 'Errands', 'Shopping', 'Cleaning', 'Cooking']],
   ['People', ['Socialising', 'Friends', 'Family', 'Night out', 'Time alone']],
-  ['For you', ['Exercise', 'Creative', 'Outdoors', 'Rest day']],
+  ['Time for me', ['Time for me', 'Exercise', 'Creative', 'Outdoors', 'Rest day']],
   ['How full, and where', ['Busy', 'Quiet', 'Nothing planned', 'At home', 'Out all day', 'Travel', 'Ill']],
 ];
 const BETTER = ['Ran out of time', 'Too much planned', 'Late start', 'Plans changed', 'Put it off', 'Too tired', 'Low mood', 'Stressed', 'Not enough rest', 'Skipped a meal', 'On my phone', 'Distracted', 'Work took longer', 'No time outside', 'No time for me', 'Did not see anyone', 'Room left messy'];
 const WELL = ['Got started early', 'Stayed focused', 'Good energy', 'Saw people', 'Had proper rest', 'Ate well', 'Got outside', 'Stuck to the plan', 'Calm evening'];
 const DRINK = ['No', 'A little', 'Tipsy', 'Drunk'];
+const PLACE = KINDS[3][1];   // how full a day was and where, asked on its own
 const ALL_KINDS = KINDS.flatMap(x => x[1]);
 /* short names for narrow columns, and the colour each kind likes best */
-const SHORT = { __proto__: null, 'Lecture day': 'Lecture', 'Study day': 'Study', 'Exam or deadline': 'Exam', 'Life admin': 'Admin', Socialising: 'Social', 'Time alone': 'Alone', 'Rest day': 'Rest', 'Nothing planned': 'Free', 'At home': 'Home', 'Out all day': 'Out' };
-const LIKES = { __proto__: null, 'Lecture day': 5, 'Study day': 1, 'Exam or deadline': 0, 'Life admin': 6, Errands: 2, Shopping: 2, Cleaning: 7, Cooking: 1, Socialising: 3, Friends: 4, Family: 2, 'Night out': 7, 'Time alone': 6, Exercise: 0, Creative: 7, Outdoors: 3, 'Rest day': 6, Busy: 0, Quiet: 4, 'Nothing planned': 5, 'At home': 2, 'Out all day': 1, Travel: 4, Ill: 7 };
+const SHORT = { __proto__: null, 'Lecture day': 'Lecture', 'Study day': 'Study', 'Exam or deadline': 'Exam', 'Life admin': 'Admin', Socialising: 'Social', 'Time alone': 'Alone', 'Time for me': 'Me', 'Rest day': 'Rest', 'Nothing planned': 'Free', 'At home': 'Home', 'Out all day': 'Out' };
+const LIKES = { __proto__: null, 'Lecture day': 5, 'Study day': 1, 'Exam or deadline': 0, 'Life admin': 6, Errands: 2, Shopping: 2, Cleaning: 7, Cooking: 1, Socialising: 3, Friends: 4, Family: 2, 'Night out': 7, 'Time alone': 6, 'Time for me': 6, Exercise: 0, Creative: 7, Outdoors: 3, 'Rest day': 6, Busy: 0, Quiet: 4, 'Nothing planned': 5, 'At home': 2, 'Out all day': 1, Travel: 4, Ill: 7 };
 const shortKind = k => SHORT[k] || k;
 
 const dayOf = d => S.days[d] || {};
@@ -55,7 +56,7 @@ function usualKinds(d) {
 }
 
 /* ================= alcohol =================
-   Asked only when it fits: after a night out, or when a day with other people ended in a late bedtime. It is never on a
+   Asked only when a night is logged, and only when it fits: after a night out, or when a day with other people ended in a late bedtime. It is never on a
    picture and never among the leading findings. */
 const OUT = ['Socialising', 'Friends', 'Family'];
 function askDrink(d, bed, plan) {
@@ -69,11 +70,32 @@ const drinkField = v => `<div class="field"><span class="fl">Any alcohol that ev
 /* ================= Today ================= */
 const kindChips = (d, n = 3) => { const m = mainOf(d), k = [...kindsOf(d)].sort((a, b) => (b === m) - (a === m)); return k.slice(0, n).map(x => `<span class="${x === m && k.length > 1 ? 'main' : ''}"><i style="--c:${kindColour(x)}"></i>${esc(x)}</span>`).join('') + (k.length > n ? `<span class="n">+${k.length - n}</span>` : ''); };
 const evening = d => d < today() || new Date().getHours() >= 16;
-/* one card between the summary and Due: the kind of day, and from late afternoon how it went */
+const looked = d => { const x = dayOf(d); return !!(x.better || x.well || x.missed); };
+/* ---- asking how a day went: today from late afternoon, and yesterday until then if it was missed. Not now puts it off for
+   that day, on this device ---- */
+const SKIPPED = 'habits-skip';
+const skipBack = d => { try { localStorage.setItem(SKIPPED, d); } catch (e) { V.skip = d; } };
+const skipWas = () => { try { return localStorage.getItem(SKIPPED) || V.skip; } catch (e) { return V.skip; } };
+function askBack() {
+  const t = today(), y = addDays(t, -1), d = evening(t) ? t : y; if (!S.habits.length || looked(d) || skipWas() === d) return null;
+  return d === t || filledIn(y) || S.days[y] ? d : null;
+}
+/* what is still to be earned by answering */
+const backLeft = d => d < POINTS_FROM ? 0 : (dayOf(d).went ? 0 : BONUS.focus) + (looked(d) ? 0 : BONUS.back);
+const WENT = [['yes', 'Yes'], ['part', 'Partly'], ['no', 'No']];
+function askCard() {
+  const d = askBack(); if (!d) return '';
+  const m = mainOf(d), day = d === today() ? 'today' : 'yesterday', n = backLeft(d), q = m && !dayOf(d).went;
+  return `<section class="glass card asks"><h2>How did ${day} go?</h2><p class="muted">${q ? `You had it down as ${esc(m)}. Did it go to plan?` : 'A few taps, and you can see later what good days share.'}${n ? ` Worth up to ${n} points.` : ''}</p><div class="btns">${q ? WENT.map(([v, l]) => `<button type="button" class="btn" data-act="went" data-d="${d}" data-v="${v}">${l}</button>`).join('') : `<button type="button" class="btn primary" data-act="look-back" data-d="${d}">Look back on ${day}</button>`}<button type="button" class="btn plain" data-act="not-now" data-d="${d}">Not now</button></div></section>`;
+}
+/* one card for the day itself: the night before, what kind of day it is and how it went */
 function dayCard(d) {
   if (d > today()) return '';
-  const x = dayOf(d), k = kindsOf(d), usual = k.length ? [] : usualKinds(d), back = [...(x.better || []), ...(x.missed || []), ...(x.well || [])], chev = `<span class="chev">${ICON.right}</span>`, day = d === today() ? 'today' : DOW_LONG[dow(d)];
-  return `<section class="glass card flush slim"><button type="button" class="set-row" data-act="day-focus" data-d="${d}" aria-label="${esc(k.length ? `Kind of day: ${k.join(', ')}` : `What ${d === today() ? 'is' : 'was'} ${day} like?`)}">${k.length ? `<span class="kinds">${kindChips(d)}</span>` : `<span class="l one">What ${d === today() ? 'is' : 'was'} ${day} like?${usual.length ? `<span class="muted">Usually ${esc(usual[0])}</span>` : ''}</span>`}${chev}</button>${evening(d) || back.length || x.went ? `<button type="button" class="set-row" data-act="look-back" data-d="${d}"><span class="l one">${back.length ? esc(back.join(', ')) : x.went ? `Main focus: ${{ yes: 'yes', part: 'partly', no: 'no' }[x.went]}` : 'How did it go?'}</span>${chev}</button>` : ''}</section>`;
+  const x = dayOf(d), e = S.sleep[d], now = d === today(), k = kindsOf(d), usual = k.length ? [] : usualKinds(d), back = [...(x.well || []), ...(x.better || []), ...(x.missed || [])], chev = `<span class="chev">${ICON.right}</span>`, day = now ? 'today' : DOW_LONG[dow(d)];
+  return `<section class="glass card flush slim">${cardTop('Your day')}
+    <button type="button" class="set-row" data-act="${e ? 'night' : 'sleep-log'}" data-d="${d}"><span class="l">${now ? 'Last night' : 'The night before'}<small>${e ? `${dur(e.asleep, true)} asleep, ${calc(e).hits} of 3 goals` : 'not logged yet'}</small></span>${chev}</button>
+    <button type="button" class="set-row" data-act="day-focus" data-d="${d}" aria-label="${esc(k.length ? `Kind of day: ${k.join(', ')}` : `What ${now ? 'is' : 'was'} ${day} like?`)}">${k.length ? `<span class="kinds">${kindChips(d)}</span>` : `<span class="l">What ${now ? 'is' : 'was'} ${day} like?<small>${usual.length ? `usually ${esc(usual[0])}` : 'one tap is enough'}</small></span>`}${chev}</button>
+    ${evening(d) || back.length || x.went ? `<button type="button" class="set-row" data-act="look-back" data-d="${d}"><span class="l">How did it go?<small>${back.length ? esc(back.join(', ')) : x.went ? `went to its focus: ${{ yes: 'yes', part: 'partly', no: 'no' }[x.went]}` : 'not filled in yet'}</small></span>${chev}</button>` : ''}</section>`;
 }
 /* chips to pick from, with a box for your own words */
 const chips = (key, l, on, dot) => l.map(x => `<button type="button" data-pick="${key}" data-v="${esc(x)}" aria-pressed="${on.includes(x)}">${dot && kindColours()[x] != null ? `<i style="--c:${kindColour(x)}"></i>` : ''}${esc(x)}</button>`).join('');
@@ -97,33 +119,46 @@ function daySheet(d, title, body, extra = () => {}) {
       if (s.more) { V.open[s.more] = true; return draw(); }
       if (s.main) { setDay(d, { main: dayOf(d).main === s.main ? null : s.main }); keep(); draw(); return again(`[data-main="${CSS.escape(s.main)}"]`); }
       if (s.went) { setDay(d, { went: dayOf(d).went === s.went ? null : s.went }); keep(); draw(); return again(`[data-went="${s.went}"]`); }
-      if (s.drink) { setDay(d, { alc: dayOf(d).alc === +s.drink ? null : +s.drink }); keep(); draw(); return again(`[data-drink="${s.drink}"]`); }
-      extra(s, d);
+      extra(s, d, draw);
     };
   });
 }
+/* the six to offer first: what this weekday usually is, then what is picked most, then a few to start from */
+function topKinds(d) {
+  const n = countWords('k', addDays(d, -90), addDays(d, -1)), most = Object.keys(n).sort((a, b) => n[b] - n[a]);
+  return [...new Set([...usualKinds(d), ...most, 'Study day', 'Socialising', 'Time for me', 'Lecture day', 'Cleaning', 'Rest day'])].filter(k => !PLACE.includes(k)).slice(0, 6);
+}
+const mostly = d => { const on = kindsOf(d), main = mainOf(d); return on.length < 2 ? '' : `<div class="group"><div class="gt">Which was it mostly?</div><div class="tags pick">${on.map(x => `<button type="button" data-main="${esc(x)}" aria-pressed="${main === x}">${esc(x)}</button>`).join('')}</div></div>`; };
 function focusSheet(d) {
   daySheet(d, 'Kind of day', (d, seen) => {
-    const on = kindsOf(d), usual = usualKinds(d), own = [...new Set([...ownKinds(), ...(seen.k || [])])], main = mainOf(d), group = (t, l) => l.length ? `<div class="pickset"><span class="fl">${t}</span><div class="tags pick">${chips('k', l, on, true)}</div></div>` : '';
-    seen.k = own;
-    return `${group(`Usual on a ${DOW_LONG[dow(d)]}`, usual)}${KINDS.map(([t, l]) => group(t, l.filter(x => !usual.includes(x)))).join('')}${group('Your own', own.filter(x => !usual.includes(x)))}${addBox('k', 'Add your own kind of day')}
-      ${on.length > 1 ? `<div class="group"><div class="gt">Main focus</div><div class="tags pick">${on.map(x => `<button type="button" data-main="${esc(x)}" aria-pressed="${main === x}">${esc(x)}</button>`).join('')}</div></div>` : ''}
+    /* what is shown is settled when the day is opened, so nothing moves under a finger */
+    const on = kindsOf(d), top = seen.top ||= [...new Set([...topKinds(d), ...on.filter(k => !PLACE.includes(k))])], rest = [...new Set([...ALL_KINDS, ...ownKinds(), ...(seen.k || [])])].filter(k => !top.includes(k) && !PLACE.includes(k)), open = V.open.kinds;
+    seen.k = [...new Set([...(seen.k || []), ...ownKinds()])];
+    return `<div class="pickset"><span class="fl">Your usual ones</span><div class="tags pick">${chips('k', top, on, true)}</div></div>
+      ${open ? `<div class="pickset"><span class="fl">The rest</span><div class="tags pick">${chips('k', rest, on, true)}</div>${addBox('k', 'Add your own kind of day')}</div>` : ''}
+      <div class="pickset"><span class="fl">How full, and where</span><div class="tags pick">${chips('k', PLACE, on, true)}</div></div>
+      ${mostly(d)}
+      <button type="button" class="btn block" data-fold="kinds" style="margin-bottom:10px">${open ? 'Show fewer' : `Show the other ${rest.length}, or add your own`}</button>
       <button type="button" class="btn block" data-back>How did it go?</button>`;
-  }, (s, d) => { if ('back' in s) backSheet(d); });
+  }, (s, d, draw) => { if (s.fold) { V.open[s.fold] = !V.open[s.fold]; draw(); } if ('back' in s) backSheet(d); });
 }
 /* habits that were due and not ticked, to pick the ones that mattered from */
 const unticked = d => builds().filter(h => active(h, d) && !isFlex(h) && scheduled(h, d) && !amount(h, d)).map(h => h.name);
+/* three short questions, with how far along it is at the top */
 function backSheet(d) {
   daySheet(d, 'How did it go?', (d, seen) => {
-    const x = dayOf(d), main = mainOf(d);
-    const part = (key, title, l, sub = '', n = 9) => { seen[key] ||= l; const on = x[key] || [], all = [...new Set([...seen[key], ...on])], open = V.open[`b${key}`] || all.length <= n + 2, show = open ? all : all.filter((w, i) => i < n || on.includes(w)); return `<div class="pickset"><span class="fl">${title}${sub ? `<small>${sub}</small>` : ''}</span><div class="tags pick">${chips(key, show, on)}${open ? '' : `<button type="button" class="more" data-more="b${key}">More</button>`}</div>${open || key === 'missed' ? addBox(key, `Add your own to ${title}`) : ''}</div>`; };
-    return `${main ? `<div class="group"><div class="gt">Did the day go to its focus? <span class="muted">${esc(main)}</span></div><div class="seg kind" role="group" aria-label="Did the day go to its focus?">${[['yes', 'Yes'], ['part', 'Partly'], ['no', 'No']].map(([v, l]) => `<button type="button" data-went="${v}" aria-pressed="${x.went === v}">${l}</button>`).join('')}</div></div>` : ''}
-      ${part('better', 'Could be better', wordList('better', BETTER))}
-      ${part('missed', 'Missed', [...new Set([...unticked(d), ...Object.keys(countWords('missed')).filter(w => !S.habits.some(h => h.name === w))])], 'What was not ticked. Pick any you wish had fitted in', 6)}
-      ${part('well', 'Went well', wordList('well', WELL))}
-      ${askDrink(d) ? `<div class="group">${drinkField(x.alc)}</div>` : ''}
-      ${main ? '' : '<button type="button" class="btn block" data-kind>What kind of day was it?</button>'}`;
-  }, (s, d) => { if ('kind' in s) focusSheet(d); });
+    const x = dayOf(d), k = kindsOf(d), main = mainOf(d), steps = [!!main, !!x.went, looked(d)], n = steps.filter(Boolean).length, got = d < POINTS_FROM ? 0 : ({ yes: BONUS.focus, part: BONUS.focus / 2 }[x.went] || 0) + (looked(d) ? BONUS.back : 0);
+    const part = (key, title, l, sub = '', n = 6) => { seen[key] ||= l; const on = x[key] || [], all = [...new Set([...seen[key], ...on])], open = V.open[`b${key}`], show = open ? all : all.filter((w, i) => i < n || on.includes(w)); return `<div class="pickset"><span class="fl">${title}${sub ? `<small>${sub}</small>` : ''}</span><div class="tags pick">${chips(key, show, on)}${open ? '' : `<button type="button" class="more" data-more="b${key}">${show.length < all.length ? 'More' : 'Add your own'}</button>`}</div>${open ? addBox(key, `Add your own to ${title}`) : ''}</div>`; };
+    const miss = [...new Set([...unticked(d), ...Object.keys(countWords('missed')).filter(w => !S.habits.some(h => h.name === w))])];
+    seen.top ||= [...new Set([...k, ...topKinds(d)])].slice(0, Math.max(6, k.length)); seen.start ??= !k.length;   // the kind is only asked here when it had not been picked
+    return `<div class="howfar" role="status"><div aria-hidden="true">${steps.map(y => `<i class="${y ? 'on' : ''}"></i>`).join('')}</div><span>${n === 3 ? 'All done' : `${n} of 3 answered`}${got ? `, +${got} points` : ''}</span></div>
+      ${seen.start ? `<div class="pickset"><span class="fl">What kind of day was it?</span><div class="tags pick">${chips('k', seen.top, k, true)}<button type="button" class="more" data-kind>More</button></div></div>` : ''}${main ? '' : mostly(d)}
+      ${main ? `<div class="group"><div class="gt">Did the day go to its focus? <span class="muted">${esc(main)}</span></div><div class="seg kind" role="group" aria-label="Did the day go to its focus?">${WENT.map(([v, l]) => `<button type="button" data-went="${v}" aria-pressed="${x.went === v}">${l}</button>`).join('')}</div></div>` : ''}
+      ${part('well', 'What went well?', wordList('well', WELL))}
+      ${part('better', 'What got in the way?', wordList('better', BETTER))}
+      ${miss.length || x.missed ? part('missed', 'Wish you had fitted it in?', miss, 'What was not ticked. Only pick the ones that mattered') : ''}
+      <button type="button" class="btn primary block" data-end>Done</button>${seen.start ? '' : '<button type="button" class="btn plain block" data-kind>Change the kind of day</button>'}`;
+  }, (s, d) => { if ('kind' in s) focusSheet(d); if ('end' in s) closeSheet(); });
 }
 
 /* ================= dates =================
@@ -316,7 +351,7 @@ const likeThat = () => once('likeThat', () => {
 });
 
 /* ---- kinds of day and topics that have not come up for much longer than usual ---- */
-const GOOD_FOR = ['Friends', 'Family', 'Socialising', 'Time alone', 'Exercise', 'Creative', 'Outdoors', 'Rest day'];
+const GOOD_FOR = ['Friends', 'Family', 'Socialising', 'Time alone', 'Time for me', 'Exercise', 'Creative', 'Outdoors', 'Rest day'];
 const leftOut = () => once('leftOut', () => {
   const g = grid(), m = kindGrid(), t = today(), filled = m.at.filter(i => i >= SPAN - 30).length, out = [];
   if (filled >= 14) for (const k of [...GOOD_FOR, ...ownKinds()]) {
@@ -372,7 +407,7 @@ const kindLooks = () => once('kindLooks', () => { const g = grid(), m = kindGrid
 /* ---- the night and the day after each amount of alcohol ---- */
 const drinkStats = () => once('drinks', () => {
   const l = Object.keys(S.days).filter(d => S.days[d].alc != null && d < today()); if (!l.length) return null;
-  return { n: l.length, rows: DRINK.map((name, i) => { const q = l.filter(d => S.days[d].alc === i), e = q.map(d => S.sleep[addDays(d, 1)]).filter(Boolean); return { name, n: q.length, asleep: avg(e.map(x => x.asleep)), score: avg(e.map(x => x.score)), next: avg(q.map(d => addDays(d, 1)).filter(d => d < today()).map(dayShare)) }; }).filter(x => x.n) };
+  return { n: l.length, rows: DRINK.map((name, i) => { const q = l.filter(d => S.days[d].alc === i), e = q.map(d => S.sleep[addDays(d, 1)]).filter(Boolean); return { name, n: q.length, asleep: avg(e.map(x => x.asleep)), bed: avg(e.filter(x => x.aBed).map(x => nightMin(x.aBed))), next: avg(q.map(d => addDays(d, 1)).filter(d => d < today()).map(dayShare)) }; }).filter(x => x.n) };
 });
 
 /* ================= cards ================= */
@@ -386,7 +421,7 @@ const KIND_CARDS = [
 ];
 const NO_BACK = 'Needs a few days under How did it go?';
 const BACK_CARDS = [
-  () => { const x = commonWords(), title = 'What comes up most', rows = (l, n) => l.slice(0, n).filter(y => y.a > 1).map(y => li(esc(y.w), x.was >= 10 ? `${plural(y.b, 'day')} the month before` : '', plural(y.a, 'day'))).join(''), b = rows(x.better, 4), w = rows(x.well, 3), m = rows(x.missed, 2); return x.now >= 7 && (b || w) ? card(title, 'bmost', `From the ${x.now} days you looked back on in the last 30.`, (b ? `<h3 class="sub">Could be better</h3>${b}` : '') + (m ? `<h3 class="sub">Missed</h3>${m}` : '') + (w ? `<h3 class="sub">Went well</h3>${w}` : '')) : { title, wait: `Needs 7 days looked back on this month, ${x.now} so far` }; },
+  () => { const x = commonWords(), title = 'What comes up most', rows = (l, n) => l.slice(0, n).filter(y => y.a > 1).map(y => li(esc(y.w), x.was >= 10 ? `${plural(y.b, 'day')} the month before` : '', plural(y.a, 'day'))).join(''), b = rows(x.better, 4), w = rows(x.well, 3), m = rows(x.missed, 2); return x.now >= 7 && (b || w) ? card(title, 'bmost', `From the ${x.now} days you looked back on in the last 30.`, (b ? `<h3 class="sub">Got in the way</h3>${b}` : '') + (m ? `<h3 class="sub">Missed</h3>${m}` : '') + (w ? `<h3 class="sub">Went well</h3>${w}` : '')) : { title, wait: `Needs 7 days looked back on this month, ${x.now} so far` }; },
   () => { const l = behindWords(), title = 'What sits behind it'; return l.length ? card(title, 'bbehind', `What the days with each word have in common, when it is much rarer on your other days. ${KIND}`, l.map(({ w, best }) => `<div class="behind"><div class="top"><span>${esc(w)}<small>${best.of - best.n ? 'mostly ' : ''}${esc(best.say)}</small></span><b>${best.n} of ${best.of}</b></div><div class="segm" aria-hidden="true">${Array.from({ length: Math.min(best.of, 20) }, (_, i) => `<i class="${i < Math.round(best.n / best.of * Math.min(best.of, 20)) ? 'on' : ''}"></i>`).join('')}</div></div>`).join('')) : { title, wait: backDays().length ? 'Nothing clear yet' : NO_BACK }; },
   () => { const l = whyMissed().filter(x => x.top), title = 'Why each topic is missed'; return l.length ? card(title, 'bwhy', 'The word that comes up most on days when a topic was missed, and more often than on days when it was done.', l.map(x => `<button type="button" class="set-row" data-act="topic" data-t="${esc(x.t)}">${tdot(x.t)}<span class="l grow">${esc(x.t)}<small>${esc(x.top.w)}</small></span><b class="val">${x.top.n} of ${x.n}</b></button>`).join('')) : { title, wait: whyMissed().length ? 'No word stands out for any topic' : 'Needs a topic missed on 4 days you looked back on' }; },
   () => { const l = wrongOn(), title = 'What goes wrong on which day'; return l.length ? card(title, 'bwrong', 'The word that comes up more on each kind of day than on your other days.', l.map(x => `<div class="set-row">${kdotI(x.k)}<span class="l grow">${esc(x.k)}<small>${esc(x.top.w)}</small></span><b class="val">${x.top.n} of ${x.n}</b></div>`).join('')) : { title, wait: 'Needs the same kind of day looked back on 4 times' }; },
@@ -395,5 +430,5 @@ const BACK_CARDS = [
 /* folded away, and only there once the question has been answered */
 function drinkCard() {
   const x = drinkStats(); if (!x) return '';
-  return `<section class="glass card flush">${foldRow('gdrink', 'Alcohol and sleep', '')}${!V.open.gdrink ? '' : x.n < 6 ? foot(`Shows after 6 answers, ${x.n} so far.`) : lookTable(x.rows.map(y => [`${y.name}<small>${plural(y.n, 'evening')}</small>`, y.asleep == null ? '–' : dur(y.asleep), y.score == null ? '–' : Math.round(y.score), y.next == null ? '–' : pct(y.next)]), ['Asleep', 'Score', 'Next day']) + foot(`Averages for the night, and the habits done the day after. ${KIND}`)}</section>`;
+  return `<section class="glass card flush">${foldRow('gdrink', 'Alcohol and sleep', '')}${!V.open.gdrink ? '' : x.n < 6 ? foot(`Shows after 6 answers, ${x.n} so far.`) : lookTable(x.rows.map(y => [`${y.name}<small>${plural(y.n, 'evening')}</small>`, y.asleep == null ? '–' : dur(y.asleep), y.bed == null ? '–' : fromNight(y.bed), y.next == null ? '–' : pct(y.next)]), ['Asleep', 'Bedtime', 'Next day']) + foot(`Averages for the night, and the habits done the day after. ${KIND}`)}</section>`;
 }

@@ -1,4 +1,4 @@
-/* The Insights tab: cards for what patterns.js finds. Each card gives back { title, html }, or { title, wait } when it has
+/* The Progress tab, which asks five questions. Insights: cards for what patterns.js finds. Each card gives back { title, html }, or { title, wait } when it has
    nothing to show yet; those are listed together at the bottom so the screen stays short. */
 
 const KIND = 'It shows what happened together, not what caused it.';
@@ -18,11 +18,11 @@ function barChart(items, label, hi = null) {
 
 /* everything about one finding */
 function findingSheet(id) {
-  const f = dated().find(x => x.id === id); if (!f) return;
+  const f = dated().find(x => x.id === id) || liftScore().find(x => x.id === id); if (!f) return;
   openSheet(`<header class="sheet-head"><button type="button" class="btn plain" data-close>Close</button><h3 id="sheet-title">Pattern</h3><span></span></header>
     <div class="sheet-body"><p class="night-of">${f.say}</p>
       <div class="group">${two(f.bars)}</div>
-      <div class="group list">${li('How sure', { Strong: 'very unlikely to be chance', Likely: 'probably not chance', Early: 'few days so far, so it may change' }[f.sure], f.sure)}${li('Days compared', '', f.n)}${li('First seen', '', esc(relDay(f.since)))}</div>
+      <div class="group list">${li('How sure', { Strong: 'very unlikely to be chance', Likely: 'probably not chance', Early: 'few days so far, so it may change' }[f.sure], f.sure)}${li('Days compared', '', f.n)}${f.since ? li('First seen', '', esc(relDay(f.since))) : ''}</div>
       <p class="hint">${f.tip ? `${f.tip} ` : ''}${KIND}</p>
       ${f.h ? `<button type="button" class="btn block" data-go>Open ${q(f.h)}</button>` : ''}</div>`, root => {
     root.querySelector('[data-close]').onclick = closeSheet;
@@ -54,17 +54,23 @@ const HABIT_CARDS = [
 
 /* ================= Sleep ================= */
 const SLEEP_CARDS = [
+  () => keptCard(),
+  () => steadyCard(),
+  () => helpsCard(),
+  () => planNextCard(),
   () => { const r = goodNight(), title = 'What makes a good night'; return r.found.length ? card(title, 'igood', `Everything that goes with longer or shorter nights over four months: habits the day before, naps, bedtime and the weekend. Hashtags have their own card. Weekend nights are compared with weekend nights. ${KIND}`, capped('igoods', r.found.map(findRow)) + foot([r.same.length ? `No clear link: ${some(r.same)}.` : '', r.early.length ? `Too early to say: ${some(r.early)}.` : ''].filter(Boolean).join(' '))) : { title, wait: r.same.length ? 'Nothing clear yet' : 'Needs 6 nights with something and 6 without' }; },
-  () => { const l = liftScore(), title = 'What lifts your score'; return l.length ? card(title, 'ilift', `Habits, naps, bedtime and the weekend against your sleep score, biggest difference first. ${KIND}`, capped('ilifts', l.map(findRow))) : { title, wait: goodNight().all.length ? 'Nothing clear yet' : 'Needs 6 nights with something and 6 without' }; },
   () => { const x = sweetSpot(), title = 'Hours that suit you'; return x.cols.length ? card(title, 'isweet', 'The share of habits done the day after each amount of sleep. An amount needs five nights to show.', barChart(x.cols.map(c => [`${c.h} to ${c.h + 1} h`, c.p]), 'Habits done the next day', x.best == null ? null : x.cols.findIndex(c => c.h === x.best)) + foot(x.best == null ? 'No amount stands out yet.' : `Your best days come after ${x.best} to ${x.best + 1} hours. ${x.sure}.`)) : { title, wait: 'Needs five nights at two different lengths' }; },
   () => steadyBand(),
-  () => { const x = steadyWeeks(), title = 'What steady bedtimes do'; return x.c ? card(title, 'isteady', 'Sorts your weeks by how much bedtime moved about, then compares the average sleep score. A week needs four nights.', two([[`Bedtime within about ${dur(x.cut, true)}`, `score ${Math.round(x.c.on)}`, x.c.on], ['Moved about more', `score ${Math.round(x.c.off)}`, x.c.off]]) + foot(!x.c.clear ? 'No clear difference yet.' : `${x.c.d > 0 ? 'Steady' : 'Less steady'} weeks score ${Math.abs(Math.round(x.c.d))} higher. ${x.c.sure}.`)) : { title, wait: `Needs 8 weeks of nights, ${x.weeks} so far` }; },
+  () => { const x = steadyWeeks(), title = 'What steady bedtimes do'; return x.c ? card(title, 'isteady', 'Sorts your weeks by how much bedtime moved about, then compares the average time asleep. A week needs four nights.', two([[`Bedtime within about ${dur(x.cut, true)}`, dur(x.c.on), x.c.on / 6], ['Moved about more', dur(x.c.off), x.c.off / 6]]) + foot(!x.c.clear ? 'No clear difference yet.' : `${x.c.d > 0 ? 'Steady' : 'Less steady'} weeks have ${dur(x.c.d, true)} more sleep a night. ${x.c.sure}.`)) : { title, wait: `Needs 8 weeks of nights, ${x.weeks} so far` }; },
   () => { const x = napNights(), title = 'Naps and that night', one = (l, r) => li(l, plural(r.n, 'night'), !r.c ? 'Too early' : r.c.clear ? `Asleep ${dur(r.c.d, true)} ${r.c.d > 0 ? 'later' : 'earlier'}` : 'No clear difference'); return x.late.c || x.early.c ? card(title, 'inap', 'Your bedtime after a nap, against days with no nap. A late nap ends after 16:00.', one('After a late nap', x.late) + one('After an earlier nap', x.early)) : { title, wait: 'Needs 4 nights after a nap, early or late' }; },
+];
+const SCORE_CARDS = [
+  () => { const l = liftScore(), title = 'What lifts your score'; return l.length ? card(title, 'ilift', `Habits, naps, bedtime and the weekend against your sleep score, biggest difference first. ${KIND}`, capped('ilifts', l.map(findRow))) : { title, wait: goodNight().all.length ? 'Nothing clear yet' : 'Needs 6 nights with something and 6 without' }; },
 ];
 const AFTER_CARDS = [
   () => flowCard(),
   () => rippleCard(),
-  () => listCard('After a good night', 'iafter', `Compares the days after a high sleep score, or more hours, with the other days. ${KIND}`, afterGood(), 'Needs 6 better nights and 6 worse ones'),
+  () => listCard('After a good night', 'iafter', `Compares the days after a night that hit 2 or 3 sleep goals, or had more hours, with the other days. ${KIND}`, afterGood(), 'Needs 6 better nights and 6 worse ones'),
   () => listCard('After a late bedtime', 'ilate', `A late night is more than ${S.settings.margin} minutes after the plan, or your usual goal.`, afterLate(), 'Needs 6 late nights and 6 on time'),
   () => listCard('Tired days and cutting back', 'itired', 'Compares the days after nights that missed your hours goal with the days after nights that hit it.', afterShort(), 'Needs 6 short nights and 6 full ones'),
 ];
@@ -111,7 +117,8 @@ function roundCard() {
     ${r.best ? li('Went well', esc(r.best.h.name), doneOf(r.best), 'ok-t') : ''}
     ${r.slip ? li('Slipped', esc(r.slip.h.name), doneOf(r.slip), 'late-t') : ''}
     ${r.cut.n ? li('Cutting back', r.cut.wasN ? `did it ${plural(r.cut.was, 'time')} the week before${r.cut.newer ? `, with ${r.cut.newer} fewer to cut back on` : ''}` : 'no week before to compare', `Did it ${plural(r.cut.now, 'time')}`) : ''}
-    ${s.asleep == null ? '' : li('Average sleep', `${vs(s.asleep, r.before.asleep, x => dur(x, true))}, goals hit ${s.hits} of ${s.goals}`, dur(s.asleep))}
+    ${s.nights ? li('Kept to the sleep plan', `bedtime ${s.onBed}, wake time ${s.onWake} and hours ${s.onHours} of ${plural(s.nights, 'night')}`, `${s.hits} of ${s.goals}`) : ''}
+    ${s.asleep == null ? '' : li('Average sleep', vs(s.asleep, r.before.asleep, x => dur(x, true)), dur(s.asleep))}
     ${(h => h.n >= 3 ? foot(`${esc(h.name)} affected ${plural(h.n, 'day')} of it.`) : '')(strain(r.a, r.b))}
     <div class="tip"><b>Next week</b><p>${nextStep(r)}</p></div></section>`;
 }
@@ -189,8 +196,8 @@ function testCard() {
     const d = y.now - y.was, clear = r.over && y.c?.clear;
     return li(n, `${f(y.was)} before, ${f(y.now)} ${r.over ? 'during' : 'so far'}`, clear ? `${gap(Math.abs(d))} ${d > 0 ? up : down}` : r.over ? 'No clear change' : '', !clear ? '' : (d > 0) === better ? 'ok-t' : 'late-t');
   };
-  const rows = row('Hours asleep', r.asleep, y => dur(y), min, 'more', 'less', true) + row('Score', r.score, Math.round, Math.round, 'higher', 'lower', true)
-    + row('Bedtime', r.bed, y => fromNight(y), min, 'later', 'earlier', false) + row('Habits done', r.habits, pct, d => `${Math.round(d * 100)} points`, 'higher', 'lower', true);
+  const rows = row('Hours asleep', r.asleep, y => dur(y), min, 'more', 'less', true)
+    + row('Bedtime', r.bed, y => fromNight(y), min, 'later', 'earlier', false) + row('Habits done', r.habits, pct, d => `${Math.round(d * 100)} points`, 'higher', 'lower', true) + row('Score', r.score, Math.round, Math.round, 'higher', 'lower', true);
   return `<section class="glass card flush">${cardTop('Two-week test', r.over ? start : `Day ${r.day} of 14`, ...info)}
     <button type="button" class="set-row" data-act="test" data-id="${x.id}"><span class="l grow">${esc(x.name)}<small>${r.over ? `finished ${esc(fmtDay(addDays(x.start, 13)))}` : `until ${esc(fmtDay(addDays(x.start, 13)))}`}</small></span><span class="chev">${ICON.right}</span></button>
     ${r.over ? '' : `<div class="bars pad"><div class="hbar" style="--c:var(--accent)"><div class="tr"><span style="width:${(r.day / 14 * 100).toFixed(0)}%"></span></div></div></div>`}
@@ -239,6 +246,7 @@ function catchSheet(list = blankDays(), i = 0) {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.do) return { off: offSheet, sleep: sleepSheet, kind: focusSheet }[b.dataset.do](d);
       const id = b.dataset.id || b.closest('.hrow')?.querySelector('[data-id]').dataset.id, h = S.habits.find(x => x.id === id); if (!h) return;
+      if (b.dataset.act === 'late') { putLate(h, d, b.dataset.v === '1'); save(); buzz(8); draw(); return; }
       if (b.dataset.act === 'time') return timeSheet(id, d, () => catchSheet(list, i));
       if (countedOn(h, d)) { if (!['more', 'less'].includes(b.dataset.act)) return; const act = b.dataset.act; step(b); draw(); ($(`[data-id="${id}"][data-act="${act}"]:not(:disabled)`, root) || $(`[data-id="${id}"][data-act="more"]`, root))?.focus({ preventScroll: true }); return; }
       if (isReduce(h)) { if (b.dataset.act !== 'did') return; const v = b.dataset.v === '1'; setDid(h, d, did(h, d) === v ? null : v); } else toggle(h, d);
@@ -247,18 +255,21 @@ function catchSheet(list = blankDays(), i = 0) {
   });
 }
 
+/* the questions on the first page, each with what is behind it */
+const ASKS = [['now', 'How was my week?', 'the round-up, goals on track and what to try next'], ['habits', 'What goes with a habit?', 'the days you did it, did it late or missed it'], ['sleep', 'What helps me sleep?', 'bedtime, wake time and hours against the plan'], ['days', 'Which days go best?', 'kinds of day, weekdays, topics and dates'], ['month', 'How is my month?', 'the summary, the table and the pictures']];
 function renderInsights() {
-  const head = `<header class="head"><div><h1>Insights</h1></div></header>`;
+  const q = ASKS.find(x => x[0] === V.ins_) || (V.ins_ === 'all' && ['all', 'All insights']), head = `<header class="head"><div>${q ? backBtn('insights', 'Progress') : ''}<h1>${q ? q[1] : 'Progress'}</h1></div></header>`;
   if (!S.habits.length && !Object.keys(S.sleep).length) return head + `<section class="glass card empty"><h2>Nothing to compare yet</h2><p>Tick off habits and log your nights, and what goes together shows up here.</p><button class="btn primary" data-act="new-habit">${ICON.plus} Add a habit</button></section>`;
-  const top = head + segs('ins_', [['now', 'Latest'], ['days', 'Days'], ['habits', 'Habits'], ['topics', 'Topics'], ['sleep', 'Sleep']], 'top five');
-  if (V.ins_ === 'now') return top + leadCard() + trackCard() + roundCard() + quietCard() + testCard() + checkCard();
+  if (!q) return head + leadCard() + `<section class="glass card flush">${ASKS.map(([v, l, s]) => `<button type="button" class="set-row" data-act="${v === 'month' ? 'goto' : 'view'}" data-k="ins_" data-v="${v}"><span class="l">${l}<small>${s}</small></span><span class="chev">${ICON.right}</span></button>`).join('')}</section>` + testCard() + `<section class="glass card flush"><button type="button" class="set-row" data-act="view" data-k="ins_" data-v="all"><span class="l">All insights<small>every card there is, in one list</small></span><span class="chev">${ICON.right}</span></button></section>`;
   /* what has something to show, then one fold for what is still waiting */
   const part = (list, key) => { const all = list.map(f => f()), wait = all.filter(x => x.wait); return all.map(x => x.html || '').join('') + (wait.length ? `<section class="glass card flush">${foldRow(key, 'Still looking', wait.length)}${V.open[key] || wait.length === all.length ? wait.map(x => `<div class="set-row"><span class="l">${x.title}<small>${x.wait}</small></span></div>`).join('') : ''}</section>` : ''); };
   /* a heading that folds, so a view opens with one group rather than twenty cards */
   const group = (title, key, body, first) => { const k = first ? `shut_${key}` : `show_${key}`, on = first ? !V.open[k] : !!V.open[k]; return `<section class="glass card flush part-card"><button type="button" class="set-row fold" data-act="open" data-k="${k}" aria-expanded="${on}"><h2>${title}</h2><span class="chev">${ICON.right}</span></button></section>${on ? body() : ''}`; };
-  if (V.ins_ === 'habits') { const time = timePart(part); return top + (time ? group('Time spent', 'time', () => time, true) + group('Every habit', 'every', () => part(HABIT_CARDS, 'wait'), true) : part(HABIT_CARDS, 'wait')); }
-  if (V.ins_ === 'sleep') return top + group('Your nights', 'nights', () => part(SLEEP_CARDS, 'wait'), true) + group('The next day', 'after', () => part(AFTER_CARDS, 'waitn')) + group('Hashtags', 'tags', () => part(TAG_CARDS, 'waitg') + cycleCard() + drinkCard());
-  if (V.ins_ === 'topics') return top + group('How they are going', 'going', () => part(TOPIC_CARDS, 'waitt'), true) + group('What goes with what', 'with', () => part(MIX_CARDS, 'waitm'));
-  const picked = kindGrid().top.length > 0;
-  return top + group('Kinds of day', 'kinds', () => part(KIND_CARDS, 'waitk'), picked) + group('Looking back', 'back', () => part(BACK_CARDS, 'waitb')) + group('Weeks and records', 'weeks', () => part(DAY_CARDS, 'waitd'), !picked) + group('Dates', 'dates', () => datesCard() + part(DATE_CARDS, 'waitx'));
+  const all = V.ins_ === 'all', picked = kindGrid().top.length > 0, VIEW = {
+    now: () => roundCard() + trackCard() + quietCard() + checkCard(),
+    habits: () => { const time = timePart(part); return (all ? '' : oneHabitCard()) + (time ? group('Time spent', 'time', () => time) : '') + group('Every habit', 'every', () => part(HABIT_CARDS, 'wait')); },
+    sleep: () => (all ? group('Your nights', 'nights', () => part(SLEEP_CARDS, 'wait')) : part(SLEEP_CARDS, 'wait')) + group('The next day', 'after', () => part(AFTER_CARDS, 'waitn')) + group('Hashtags', 'tags', () => part(TAG_CARDS, 'waitg') + cycleCard() + drinkCard()) + group('Apple sleep score', 'score', () => scoreCard() + part(SCORE_CARDS, 'waits')),
+    days: () => group('Kinds of day', 'kinds', () => part(KIND_CARDS, 'waitk'), !all && picked) + group('Weeks and records', 'weeks', () => part(DAY_CARDS, 'waitd'), !all && !picked) + group('Looking back', 'back', () => part(BACK_CARDS, 'waitb')) + group('Topics', 'going', () => part(TOPIC_CARDS, 'waitt')) + group('Topics together', 'with', () => part(MIX_CARDS, 'waitm')) + group('Dates', 'dates', () => datesCard() + part(DATE_CARDS, 'waitx')),
+  };
+  return head + (all ? group('Your week', 'week', VIEW.now) + group('One habit', 'onehabit', oneHabitCard) + VIEW.habits() + VIEW.sleep() + VIEW.days() : VIEW[V.ins_]());
 }

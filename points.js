@@ -47,8 +47,8 @@ const judge = (d, list = false) => once(`judge${d}${list}`, () => {
 });
 const goodOn = d => !!judge(d)?.good;
 
-/* the way in to where a day's points came from, under its summary */
-const pointsCard = v => !v?.rows ? '' : `<section class="glass card flush">${foldRow('pts', 'Points', v.bonus ? `${v.habits} + ${v.bonus} bonus` : 'no bonus yet')}${V.open.pts ? li('Habits', `${halves(v.done)} of ${halves(v.due)} done`, v.habits) + v.rows.map(([n, s, p, most]) => li(n, s, p ? `+${p}` : `<span class="muted">up to ${most}</span>`, p ? 'ok-t' : '')).join('') : ''}</section>`;
+/* where a day's points came from, under its summary once that is tapped */
+const pointRows = v => !V.open.pts ? '' : li('Habits', `${halves(v.done)} of ${halves(v.due)} done`, v.habits) + v.rows.map(([n, s, p, most]) => li(n, s, p ? `+${p}` : `<span class="muted">up to ${most}</span>`, p ? 'ok-t' : '')).join('');
 
 /* ---- one stretch of time against another, when they did not ask for the same amount ----
    now and was: { num, den }. With more planned it goes by how many were done, with less by the share, and it only says

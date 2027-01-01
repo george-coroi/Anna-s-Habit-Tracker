@@ -26,7 +26,7 @@ function finish() {
   DONE.waiting = false; finishEnd(true);
   const el = $('#finish'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, [way, shape, cols] = FINISH[S.settings.palette] || ['burst', '<rect x="4" y="2" width="12" height="16" rx="3" fill="currentColor"/>', ['var(--accent)', 'var(--bed)', 'var(--wake)', 'var(--hours)']], n = builds().filter(h => active(h, today()) && standing(h, today()).group === 'due').length, r = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
   const bits = still ? '' : Array.from({ length: way === 'burst' ? 34 : 28 }, (_, i) => { const a = i / 34 * Math.PI * 2, far = 150 + Math.random() * 190; return `<svg class="bit ${way}" viewBox="0 0 20 20" style="color:${cols[i % cols.length]};--x:${way === 'burst' ? `${(Math.cos(a) * far).toFixed(0)}px` : `${r(-60, 60)}px`};--y:${(Math.sin(a) * far).toFixed(0)}px;--l:${r(0, 100)}%;--s:${r(12, 26)}px;--t:${r(2.2, 3.8)}s;--d:${way === 'burst' ? r(1.2, 1.4) : r(0, 1.3)}s;--r:${way === 'rise' ? r(-20, 20) : r(-300, 300)}deg">${shape}</svg>`; }).join('');
-  el.innerHTML = `<div class="bits" aria-hidden="true">${bits}</div><div class="full" aria-hidden="true"></div><p class="t">All done</p><p class="s">${n === 1 ? 'That was the only one' : `All ${n} habits`} for today.</p>`;
+  el.innerHTML = `<div class="bits" aria-hidden="true">${bits}</div><div class="full" aria-hidden="true"></div><p class="t">All done</p><p class="s">${n === 1 ? 'That was the only one' : `All ${n} habits`} for today.</p>${evening(today()) && !looked(today()) ? '<button type="button" class="btn primary" data-back>How did today go?</button>' : ''}`;
   el.hidden = false; el.classList.remove('leaving');
   const box = $('.full', el), draw = p => { box.innerHTML = picture() ? markSvg(p) : ringSvg(p, `${Math.round(p * 100)}%`, p === 1 ? 'good' : ''); };
   if (still) draw(1); else {
@@ -34,13 +34,13 @@ function finish() {
     const go = now => { from ||= now; const k = Math.min(1, (now - from) / 1250), p = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; draw(k === 1 ? 1 : Math.round(p * 100) / 100); if (k < 1) DONE.raf = requestAnimationFrame(go); else { box.classList.add('pop'); buzz(20); } };
     DONE.raf = requestAnimationFrame(go);
   }
-  DONE.end = setTimeout(finishEnd, still ? 2600 : 4300);
+  DONE.end = setTimeout(finishEnd, (still ? 2600 : 4300) + ($('[data-back]', el) ? 2500 : 0));
 }
 function finishEnd(now) {
   const el = $('#finish'); clearTimeout(DONE.end); cancelAnimationFrame(DONE.raf);
   if (now === true) { el.hidden = true; el.innerHTML = ''; return; }
   el.classList.add('leaving'); DONE.end = setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 300);
 }
-document.getElementById('finish').addEventListener('click', () => finishEnd());
+document.getElementById('finish').addEventListener('click', e => { finishEnd(); if (e.target.closest('[data-back]')) backSheet(today()); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#finish').hidden) finishEnd(); });
 document.getElementById('sheet').addEventListener('close', () => { if (DONE.waiting) finish(); });

@@ -129,6 +129,7 @@ const nightKinds = () => once('kinds', () => {
   const top = sc == null ? null : Math.round(sc / 5) * 5, long = hr == null ? null : Math.round(hr / 15) * 15;
   return {
     score: { test: e => e.score == null || top == null ? null : e.score >= top, on: `after a score of ${top} or more`, off: 'after a lower score' },
+    plan: { test: e => { const c = calc(e); return c.bedOff == null || c.wakeOff == null || c.asleep == null ? null : c.hits >= 2; }, on: 'after hitting 2 or 3 sleep goals', off: 'after hitting fewer' },
     hours: { test: e => e.asleep == null || long == null ? null : e.asleep >= long, on: `after ${dur(long, true)} or more asleep`, off: 'after less' },
     late: { test: e => { const x = calc(e).bedOff; return x == null ? null : x > S.settings.margin; }, on: 'after a late night', off: 'after going to bed on time' },
     short: { test: e => { const c = calc(e); return c.asleep == null ? null : !c.onHours; }, on: 'after a short night', off: 'after enough sleep' },
@@ -142,7 +143,7 @@ function afterNight(kinds, reduce) {
       if (Math.min(l.filter(x => x.on).length, l.filter(x => !x.on).length) >= 6) sets.push({ h: r.h, kind, l });
     }
     const best = {};
-    for (const { h, kind, l } of sets) { const c = compare(l, { many: sets.length, share: true }); if (c?.clear && !(Math.abs(best[h.id]?.c.z) >= Math.abs(c.z))) best[h.id] = { h, kind, c }; }
+    for (const { h, kind, l } of sets) { const c = compare(l, { many: kinds.length > 1 ? Math.max(sets.length, MANY) : sets.length, share: true }); if (c?.clear && !(Math.abs(best[h.id]?.c.z) >= Math.abs(c.z))) best[h.id] = { h, kind, c }; }
     const found = strongest(Object.values(best).map(({ h, kind, c }) => { const w = nightKinds()[kind]; return {
       id: `${kind}-${h.id}-${c.d > 0 ? 'up' : 'down'}`, h, kind, up: c.d > 0, z: c.z, sure: c.sure, n: c.nOn + c.nOff, rate: c.on, low: c.off,
       title: esc(h.name), sub: `${pct(c.on)} ${w.on}, ${pct(c.off)} ${w.off}`, say: `${isReduce(h) ? `${q(h)} happens` : `You do ${q(h)}`} ${c.d > 0 ? 'more' : 'less'} often ${w.on}.`,
@@ -150,7 +151,7 @@ function afterNight(kinds, reduce) {
     return { compared: sets.length, found, same: [...new Set(sets.map(x => x.h))].filter(h => !best[h.id]) };
   });
 }
-const afterGood = () => afterNight(['score', 'hours']), afterLate = () => afterNight(['late']), afterShort = () => afterNight(['short'], true);
+const afterGood = () => afterNight(['plan', 'hours']), afterLate = () => afterNight(['late']), afterShort = () => afterNight(['short'], true);
 
 /* ---- hours asleep, and the share of habits done the next day ---- */
 const sweetSpot = () => once('sweet', () => {
@@ -163,10 +164,10 @@ const sweetSpot = () => once('sweet', () => {
 
 /* ---- weeks when bedtime stayed put against weeks when it moved about, over half a year ---- */
 const steadyWeeks = () => once('steady', () => {
-  const ws = weekStart(today()), weeks = Array.from({ length: 26 }, (_, i) => rangeStats(addDays(ws, -7 * (i + 1)), addDays(ws, -7 * i - 1))).filter(w => w.nights >= 4 && w.sd != null && w.score != null);
+  const ws = weekStart(today()), weeks = Array.from({ length: 26 }, (_, i) => rangeStats(addDays(ws, -7 * (i + 1)), addDays(ws, -7 * i - 1))).filter(w => w.nights >= 4 && w.sd != null && w.asleep != null);
   if (weeks.length < 8) return { weeks: weeks.length };
   const cut = middle(weeks.map(w => w.sd));
-  return { weeks: weeks.length, cut, c: compare(weeks.map(w => ({ on: w.sd < cut, y: w.score, k: 0 })), { min: 4 }) };
+  return { weeks: weeks.length, cut, c: compare(weeks.map(w => ({ on: w.sd < cut, y: w.asleep, k: 0 })), { min: 4, least: 5 }) };
 });
 
 /* ---- the bedtime after a nap ---- */
@@ -288,7 +289,7 @@ function testStats(x) {
 }
 
 /* ---- every finding, and the day each was first seen on this device ---- */
-const findings = () => once('all', () => [pairs(), runs(), afterGood(), afterLate(), afterShort(), goodNight()].flatMap(x => x.found).concat(groupFindings()));
+const findings = () => once('all', () => [pairs(), runs(), afterGood(), afterLate(), afterShort(), goodNight()].flatMap(x => x.found).concat(groupFindings()).filter(f => !f.id.startsWith('score-')));   // the sleep score has a place of its own under What helps me sleep?
 function dated() {
   const KEPT = 'habits-found'; let was = {}; try { was = JSON.parse(localStorage.getItem(KEPT)) || {}; } catch (e) { /* starts again */ }
   const all = findings(), t = today(), before = JSON.stringify(was);

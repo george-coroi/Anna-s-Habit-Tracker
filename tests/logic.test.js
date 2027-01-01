@@ -97,6 +97,21 @@ const path = require('path');
       edits++; noise.push(findings().length);
     }
     eq('random ticks give almost no findings (6 lots of 14 habits)', sum(noise) <= 4, true);
+    // late: marked by itself after its time, still counts as done, and goes when the tick does
+    { const L = H('med', undefined, { late: true, lateAt: '00:00', lateFrom: D(150) }); reset([L, H('rev'), H('oth')]); S.late = {}; const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      setAmount(L, t, 1); eq('ticking after its time marks it late', wasLate(L, t), nowMin > 0); putLate(L, t, true); eq('late still counts as done', [amount(L, t), streak(L)], [1, 1]);
+      setAmount(L, t, 0); eq('taking the tick off takes late off', [wasLate(L, t), S.late], [false, {}]);
+      setAmount(L, D(1), 1); eq('a day filled in afterwards is not marked late', wasLate(L, D(1)), false);
+      eq('late is kept in a backup, and anything odd in it is dropped', (x => [x.late, x.habits.map(h => [h.late, h.lateAt, h.lateFrom])])(adopt({ v: 1, yn: 1, habits: [L, { ...H('z'), late: 'yes', lateAt: '<b>' }], late: { [D(1)]: ['med'], nope: ['med'], [D(2)]: 'x' } })), [{ [D(1)]: ['med'] }, [[true, '00:00', D(150)], [null, null, null]]]);
+      const m0 = { ...fresh(), habits: [L], checks: { [D(3)]: ['med'] } }, m1 = { ...m0, late: { [D(3)]: ['med'] } }, m2 = { ...m0, checks: {} }; eq('late from one device is joined, and goes if the tick has gone', [merge(m0, m1, m0).late, merge(m0, m1, m2).late], [{ [D(3)]: ['med'] }, {}]);
+      reset([L, H('rev'), H('oth')]); for (let i = 1; i <= 120; i++) { const late = i % 3 === 0; set(S.checks, i, ['med', (late ? i % 2 : i % 10) && 'rev', i % 2 && 'oth'].filter(Boolean)); if (late) S.late[D(i)] = ['med']; } edits++;
+      const o = oneHabit(L, 'late'), f = o.found.find(x => x.h?.id === 'rev'); eq('what goes with a late day is found, and only that', [o.on, o.off, f?.c.d < 0, o.found.some(x => x.h?.id === 'oth')], [40, 80, true, false]);
+      L.lateFrom = D(10); edits++; eq('days before it was switched on are not called on time', oneHabit(L, 'late').on + oneHabit(L, 'late').off, 10); S.late = {}; }
+    // sleep against the plan
+    reset([H('a')]); for (let i = 0; i < 20; i++) S.sleep[D(i)] = { score: 50, asleep: 480, gHours: 480, tBed: '22:30', aBed: i < 4 ? '23:10' : '22:35', tWake: '07:00', aWake: '07:00', tags: [] }; edits++;
+    eq('the last 14 nights are set against the plan', PLAN_GOALS.map(([, k]) => lastNights().filter(n => n.c[k]).length), [10, 14, 14]);
+    reset([H('a'), H('b')]); for (let i = 1; i <= 119; i++) { set(S.checks, i, i % 2 ? ['a', 'b'] : ['b']); S.sleep[D(i - 1)] = { asleep: 480, gHours: 480, tBed: '22:30', aBed: i % 2 ? '22:30' : '23:30', tWake: '07:00', aWake: '07:00', tags: [] }; } edits++;
+    eq('what helps to keep the plan is found', planHelps().found.map(x => [x.w.id, x.name, x.c.d > 0]), [['a', 'Bedtime', true]]);
     // topics, hashtags and stretches of time
     const T = (id, topic, o = {}) => ({ ...H(id), topic, ...o }), day = i => D(i), clean = () => { S.dates = []; S.tests = []; S.naps = []; S.off = {}; S.half = {}; S.none = {}; };
     reset([T('ex', 'Exercise'), T('me', 'Mental'), T('ho', 'Hobby'), T('hp', 'Hobby'), H('x')]); clean();
@@ -259,7 +274,7 @@ const path = require('path');
     // starting later, and pausing one habit
     const keepP = JSON.stringify(S), F2 = n => addDays(t, n), hb = (id, x) => ({ id, name: id, color: '#007AFF', kind: 'build', topic: null, freq: { type: 'daily' }, start: D(20), end: null, archived: null, ...x });
     const tick = (id, l) => { for (const i of l) (S.checks[D(i)] ||= []).push(id); edits++; }, upd = () => { edits++; };
-    S = adopt({ ...fresh(), habits: [hb('lt', { start: F2(1) })] }); let ph = S.habits[0]; V.tab = 'today'; V.day = t; render();
+    S = adopt({ ...fresh(), habits: [hb('lt', { start: F2(1) })] }); let ph = S.habits[0]; V.tab = 'today'; V.day = t; V.open.more = true; render();
     eq('a habit can start tomorrow, and waits until then', [ph.start, active(ph, t), active(ph, F2(1)), waiting(ph), nextDue(ph, t), score(ph, D(5), t), /Starting later/.test($('#app').innerText)], [F2(1), false, true, 'Starts tomorrow', F2(1), null, true]);
     eq('or in a year', nextDue(hb('x', { start: F2(400) }), t), F2(400));
     habitSheet(); let hf = $('#hform'); hf.name.value = 'Later'; hf.start.value = F2(45); hf.start.dispatchEvent(new Event('change', { bubbles: true }));
@@ -303,6 +318,16 @@ const path = require('path');
       eq('counts from two devices are both kept', (() => { const w = { ...fresh(), habits: [C()] }, x = JSON.parse(JSON.stringify(w)), y = JSON.parse(JSON.stringify(w)); x.tally = { [t]: { w: 3 } }; y.tally = { [D(-1)]: { w: 8 } }; return merge(w, x, y).tally; })(), { [t]: { w: 3 }, [D(-1)]: { w: 8 } });
       eq('every theme has an ending', SCENES.map(x => x[0]).filter(k => !FINISH[k]), []); eq('and is in one group', SCENES.map(x => x[0]).filter(k => LOOKS.filter(g => g[2].includes(k)).length !== 1), []);
       S = adopt(JSON.parse(keep)); edits++; }
+    // asking how a day went
+    { const keep = JSON.stringify(S), y = addDays(today(), -1), RD = Date, at = (n, f) => { const b = parse(today()), fixed = new RD(b.getFullYear(), b.getMonth(), b.getDate(), n, 30).getTime(); window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }; try { return f(); } finally { window.Date = RD; } }; localStorage.removeItem(SKIPPED);
+      S = adopt({ ...fresh(), habits: [{ id: 'q', name: 'Q', color: '#007AFF', kind: 'build', freq: { type: 'daily' }, start: addDays(y, -5) }], checks: { [y]: ['q'] } }); edits++; V.day = today(); V.tab = 'today';
+      eq('yesterday is asked about in the morning, today from 16:00', [at(9, askBack), at(17, askBack)], [y, today()]);
+      setDay(today(), { well: ['Good energy'] }); setDay(y, { better: ['Too tired'] }); eq('and not once it is answered', [at(9, askBack), at(17, askBack)], [null, null]);
+      S.days = {}; skipBack(today()); eq('or put off', at(17, askBack), null); localStorage.removeItem(SKIPPED);
+      setDay(today(), { k: ['Night out'], main: 'Night out' }); backSheet(today()); eq('alcohol is not asked about when looking back', /alcohol/i.test($('#sheet').innerText), false); eq('the focus is', !!$('#sheet [data-went="yes"]'), true);
+      $('#sheet [data-went="yes"]').click(); eq('the answers count up', /2 of 3 answered, \+10 points/.test($('#sheet').innerText), true); sheet.close();
+      for (const [tab, sub] of [['today', ''], ['sleep', ''], ['month', ''], ['settings', ''], ...['', 'now', 'habits', 'sleep', 'days', 'all'].map(x => ['insights', x])]) { V.tab = tab; V.ins_ = sub; render(); if (/undefined|NaN|\[object/.test($('#app').innerText)) eq(`${tab} ${sub} reads well`, false, true); }
+      V.ins_ = ''; V.tab = 'today'; S = adopt(JSON.parse(keep)); edits++; }
     // parts of the day, and the welcome page
     { const keep = JSON.stringify(S), P = (id, x = {}) => ({ id, name: id, color: '#007AFF', kind: 'build', topic: null, freq: { type: 'daily' }, start: addDays(today(), -5), end: null, archived: null, ...x }), RealDate = Date;
       const atHour = (n, f) => { const base = parse(today()), fixed = new RealDate(base.getFullYear(), base.getMonth(), base.getDate(), n, 30).getTime(); window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }; try { return f(); } finally { window.Date = RealDate; } };
@@ -310,7 +335,7 @@ const path = require('path');
       eq('an older save has parts off and the welcome page on', (x => [x.parts, x.hello])(adopt({ v: 1, yn: 1, settings: {} }).settings), ['off', 'on']);
       eq('a tampered part or switch is dropped', (x => [x.settings.parts, x.settings.hello, 'part' in x.habits[0], x.habits[1].part])(adopt({ v: 1, yn: 1, settings: { parts: '<b>', hello: 3 }, habits: [P('a', { part: '<b>' }), P('b', { part: 'eve' })] })), ['off', 'on', false, 'eve']);
       S = adopt({ ...fresh(), habits: [P('morn', { part: 'am' }), P('late', { part: 'eve' }), P('free')] }); edits++; V.day = today();
-      const heads = () => { const d = document.createElement('div'); d.innerHTML = renderToday(); return [...d.querySelectorAll('.card-top h2')].map(x => x.textContent); }, asks = () => { HELLO.did.clear(); return helloAsks().map(a => a.id); };
+      const heads = () => { const d = document.createElement('div'); d.innerHTML = renderToday(); return [...d.querySelectorAll('.card-top h2')].map(x => x.textContent).filter(x => x !== 'Your day'); }, asks = () => { HELLO.did.clear(); return helloAsks().map(a => a.id); };
       eq('with parts off, Due is one list', atHour(9, heads), ['Due']);
       S.settings.parts = 'on'; eq('with parts on, it opens at the part it is now', [atHour(9, heads), atHour(20, heads)], [['Morning', 'Any time', 'Evening'], ['Evening', 'Any time', 'Morning']]);
       eq('an evening habit is not suggested in the morning', [atHour(9, asks).includes('hlate'), atHour(20, asks).includes('hlate')], [false, true]);

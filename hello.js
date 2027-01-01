@@ -40,9 +40,10 @@ function helloAsks() {
     else if (!x.better && !x.well) back.push({ id: 'back', t: 'How did today go?', s: 'A few taps, and you can look back on it later.', b: 'Look back', go: () => backSheet(t) });
     for (const h of reduces().filter(h => active(h, t) && did(h, t) == null).slice(0, 2)) back.push({ id: 'c' + h.id, t: h.name, s: 'Did you do this today?', picks: [['Didn’t', () => setDid(h, t, 0)], ['Did it', () => setDid(h, t, 1)]] });
   }
+  const y = askBack(); if (y && y !== t) back.push({ id: 'back-y', t: 'How did yesterday go?', s: 'A few taps while you still remember it.', b: 'Look back', go: () => backSheet(y) });
   const night = [];
   if (part === 'eve' && Object.keys(S.sleep).length && !S.plans[tonight()]) night.push({ id: 'plan', t: 'When do you want to be asleep?', s: `Your usual goal is ${S.settings.goalBed}.`, b: 'Plan tonight', go: () => planSheet() });
-  mainly.push(...(late ? [...night, ...back, ...habits] : part === 'eve' ? [...habits.slice(0, 2), ...back, ...night, ...habits.slice(2)] : habits));
+  mainly.push(...(late ? [...night, ...back, ...habits] : part === 'eve' ? [...back.slice(0, 1), ...habits.slice(0, 2), ...back.slice(1), ...night, ...habits.slice(2)] : [...habits.slice(0, 1), ...back, ...habits.slice(1)]));
   /* a different few each day, one after every two from the lists above */
   const seed = [...`${t}${part}`].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7), mix = l => l.map((v, i) => [((seed ^ (i * 2654435761)) >>> 0) % 9973, v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
   const own = mix(SMALL[part]), any = late ? [] : mix(SMALL.any), small = own.flatMap((v, i) => any[i] ? [v, any[i]] : [v]).concat(any.slice(own.length)).map(([a, b]) => ({ id: 's' + a, t: a, s: b, b: 'Done', go: () => {} }));

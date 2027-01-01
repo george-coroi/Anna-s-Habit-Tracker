@@ -543,7 +543,7 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 /* ---------- tab bar: floating glass, the chosen tab a brighter capsule ---------- */
 .tabbar {
   position: fixed; z-index: 20; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-  width: min(400px, calc(100% - 28px)); display: grid; grid-template-columns: repeat(5, 1fr); padding: 5px; border-radius: 29px;
+  width: min(400px, calc(100% - 28px)); display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: 29px;
   --fx: blur(22px) saturate(140%); --tint: var(--bar); --tint-2: var(--bar);   /* denser: cards scroll under this one */
 }
 .tab {
@@ -556,7 +556,7 @@ button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-ac
 .tab[aria-current="page"] { color: var(--accent-text); font-weight: 600; }
 :root[data-theme="dark"] .tab[aria-current="page"] { color: color-mix(in srgb, var(--accent-text) 80%, #fff); }
 .tab-thumb {
-  position: absolute; z-index: 0; top: 5px; left: 5px; height: 48px; width: calc((100% - 10px) / 5); border-radius: 24px;
+  position: absolute; z-index: 0; top: 5px; left: 5px; height: 48px; width: calc((100% - 10px) / 4); border-radius: 24px;
   background: var(--thumb); box-shadow: var(--thumb-shadow); transform: translateX(calc(var(--i, 0) * 100%));
   transition: transform 0.5s var(--spring);
 }
@@ -1099,3 +1099,27 @@ button.timed { width: 100%; border: 0; background: none; color: inherit; text-al
 @keyframes bit-rise { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -100vh) rotate(var(--r)); } }
 @keyframes bit-burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); } 12%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50% + 40px)) rotate(var(--r)); } }
 .finish .t, .finish .s { --k: var(--ground-top); text-shadow: 0 0 5px var(--k), 0 0 9px var(--k), 0 0 14px var(--k), 0 0 20px var(--k); }   /* whatever drifts behind the words fades out there */
+
+/* ---- three tabs and a + button, with a way back from the screens behind them ---- */
+.tab.add { justify-self: center; width: 52px; background: var(--accent); color: var(--accent-ink); } .tab.add svg { width: 25px; height: 25px; stroke-width: 2.3; }
+.tab.ask::before { content: ""; position: absolute; top: 5px; left: calc(50% + 11px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.back { position: relative; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 2px -5px; padding: 0; border: 0; background: none; color: var(--accent-text); font-weight: 700; font-size: calc(13.5px * var(--type)); } .back::after { content: ""; position: absolute; inset: -12px -10px; }
+.back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; text-align: left; } button.summary > div:not(.ring, .mark) { flex: 1; min-width: 0; } button.summary .chev { transition: transform 0.25s var(--ease); } button.summary[aria-expanded="true"] .chev { transform: rotate(90deg); } button.summary + .set-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--sep); }
+
+/* ---- late, and asking how the day went ---- */
+.lt { display: flex; gap: 7px; padding: 1px 14px 9px 53px; } .group .lt { padding: 10px 2px 0; }
+.lt button { position: relative; min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--fill); color: var(--text); font-size: calc(12.5px * var(--type)); font-weight: 600; } .lt button::after { content: ""; position: absolute; inset: -6px 0; } .lt button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.lt + .hrow::before { content: ""; position: absolute; top: 0; left: 53px; right: 14px; height: 1px; background: var(--sep); }
+.tickbox { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; font-weight: 600; font-size: calc(14.5px * var(--type)); line-height: calc(18.5px * var(--type)); } .tickbox small { display: block; font-weight: 400; font-size: calc(12.5px * var(--type)); line-height: calc(16.5px * var(--type)); color: var(--text-2); } .tickbox input { flex-shrink: 0; width: 26px; height: 26px; margin: 0; accent-color: var(--accent); }
+#late-at { display: block; margin-top: 10px; } #late-at .fl { display: block; margin: 0 0 5px 2px; font-size: calc(12px * var(--type)); font-weight: 600; color: var(--text-2); } #late-at .hint { display: block; margin-top: 6px; }
+.asks h2 { margin: 0 0 3px; } .asks p { margin: 0 0 12px; } .asks .btns { display: flex; flex-wrap: wrap; gap: 8px; } .asks .btn { min-height: 40px; } .asks .btn:not(.plain, .primary) { padding: 0 18px; background: var(--fill-2); font-weight: 600; }
+.howfar { margin: 0 4px 16px; } .howfar div { display: flex; gap: 5px; } .howfar i { flex: 1; height: 6px; border-radius: 3px; background: var(--fill-2); transition: background 0.25s; } .howfar i.on { background: var(--good); } .howfar span { display: block; margin-top: 6px; font-weight: 600; font-size: calc(12.5px * var(--type)); color: var(--text-2); }
+.sheet-body > .btn.plain.block { margin-top: 6px; background: none; }
+.finish .btn { position: relative; z-index: 2; min-height: 46px; margin-top: 22px; padding: 0 22px; animation: hello-in 0.5s 1.25s var(--ease) both; }
+
+/* ---- one habit against the rest, and sleep against the plan ---- */
+.goes { padding: 9px 0 0; border-top: 1px solid var(--sep); } .goes p { margin: 0; padding: 0 14px 5px; font-weight: 600; font-size: calc(14.5px * var(--type)); line-height: calc(18.5px * var(--type)); } .goes p b { font-weight: 700; } .goes small { display: block; font-weight: 400; font-size: calc(12.5px * var(--type)); color: var(--text-2); } .goes .bars.pad { padding-bottom: 12px; gap: 9px; } .goes .top { font-size: calc(13px * var(--type)); font-weight: 500; } .goes + .foot { padding-top: 8px; border-top: 1px solid var(--sep); }
+.dots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 78px; margin: 0 14px 6px; border-radius: 12px; background: linear-gradient(var(--fill) 33.3%, color-mix(in srgb, var(--c) 24%, transparent) 0 66.7%, var(--fill) 0); }
+.dots i { position: relative; } .dots i::after { content: ""; position: absolute; left: 50%; top: var(--y); width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: var(--c); } .dots .out::after { background: var(--surface); box-shadow: inset 0 0 0 3px var(--c); } .dots .no::after { display: none; }
+.dots + .set-row { border-top: 0; } .dots-x { display: flex; justify-content: space-between; padding: 0 16px 12px; font-size: calc(12px * var(--type)); color: var(--text-2); }

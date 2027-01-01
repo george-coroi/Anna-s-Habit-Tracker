@@ -14,10 +14,11 @@ A habit and sleep tracker for iPhone, in Apple's Liquid Glass style. Add it to y
 | Tab | What you get |
 | --- | --- |
 | **Today** | Habits to build, ticked off each day, and habits to cut back on, with two buttons: Didn't and Did it. The week along the top shows how each day went: swipe it and tap a day to fill it in. Tap a habit's name for its last four weeks, streak and totals. |
-| **Month** | **Summary**: all goals together, then habits, cutting back and sleep on their own. **Table**: a row for each habit and each sleep goal, a mark for every day. **Pictures**: a one-page wrap-up, a path through the month, a calendar of kinds of day, streaks, the year at a glance, and focuses month by month. |
 | **Sleep** | Log each night: your sleep score and time asleep from Apple Health, the bedtime and wake time you planned, and the times you actually went to sleep and woke up. It works out how many minutes early or late you were. Three views: **Last night**, **Week** and **Trends**. The Log button also takes naps and a plan for tonight. |
-| **Insights** | What the ticks and nights say side by side: the newest pattern, a weekly round-up, a monthly forecast, and what goes with better habits and longer sleep. |
-| **Settings** | Colours, light or dark, your sleep goals, your habit lists, your account, and backups. |
+| **Progress** | The newest pattern, then five questions: **How was my week?**, **What goes with a habit?**, **What helps me sleep?**, **Which days go best?** and **How is my month?** The last one has the month's summary, table and pictures. |
+| **+** | Add or log anything: how the day went, the kind of day, last night, a nap, a plan for tonight, a habit or a day off. |
+
+Settings is the button at the top of Today: colours, light or dark, your sleep goals, your habit lists, your account, and backups.
 
 ### A finished day
 
@@ -43,13 +44,13 @@ A missed day only counts against a habit that was due that day. Weekly and month
 
 Tap the tick when a habit is done, or press and hold it if you did part of it. Partly done counts as half, and keeps a streak going without adding to it. The same works in the month table.
 
-A day does not have to be perfect. It gets points out of 100: the share of its habits that were done, plus a bonus. Each sleep goal hit the night before adds 5, the day going to its focus adds 10 (5 for partly), avoiding everything you are cutting back on adds 10 (or a share of it), and looking back on the day adds 5. The bonus only ever adds. Tap **Points** on Today to see where they came from.
+A day does not have to be perfect. It gets points out of 100: the share of its habits that were done, plus a bonus. Each sleep goal hit the night before adds 5, the day going to its focus adds 10 (5 for partly), avoiding everything you are cutting back on adds 10 (or a share of it), and looking back on the day adds 5. The bonus only ever adds. Tap the points on Today to see where they came from.
 
 It counts as a good day from 80 points (50 to 100 in Settings). A new goal counts from that day on, so days that have gone keep their mark. On a busy day, with more due than usual over the last four weeks, doing enough for a usual day makes it a good one.
 
 ### Habits to cut back on
 
-These are things you want to do less, such as scrolling late at night or snacking. Each day you say if you did it or didn't. A day you leave blank is not counted either way. The Month tab shows whether each one is going down. Tap it to see:
+These are things you want to do less, such as scrolling late at night or snacking. Each day you say if you did it or didn't. A day you leave blank is not counted either way. **How is my month?** shows whether each one is going down. Tap it to see:
 
 - how many days you did it, week by week, for the last eight weeks
 - whether it is **reducing**, **increasing** or **holding steady**, comparing the last four weeks with the four before
@@ -57,13 +58,15 @@ These are things you want to do less, such as scrolling late at night or snackin
 
 ### Days off
 
-At the bottom of Today, mark a day, or up to 60 days in a row, as ill, away or resting. Nothing counts as missed on a day off and streaks carry on. Weekly and monthly targets shrink to fit. Anything you still tick counts.
+Under **More** on Today, or with the + button, mark a day, or up to 60 days in a row, as ill, away or resting. Nothing counts as missed on a day off and streaks carry on. Weekly and monthly targets shrink to fit. Anything you still tick counts.
 
 ### Kinds of day
 
-One line on Today says what kind of day it is, such as Lecture day, Busy, Friends or your own words. Pick more than one if it fits, and make one the main focus. It offers the ones you usually pick for that weekday. From 16:00 a second line, **How did it go?**, takes a few taps: whether the day went to its focus, what could be better and what went well. Both work for days you missed.
+**Your day** on Today has last night, the kind of day and how it went. The kind of day opens with the six you use most, then how full it was and where, with the rest behind a button. Pick more than one if it fits, and say which it mostly was.
 
-After a night out, or a day with people that ended late, it also asks about alcohol (no, a little, tipsy or drunk). The answers only show in a folded card under Insights > Sleep, never in the findings or on a picture.
+**How did it go?** is three short questions: whether the day went to its focus, what went well and what got in the way. Today asks from 16:00, and asks about yesterday until then if it was missed. Until it is answered a dot shows on the Today tab, and the welcome page and the end of a finished day ask too. **Not now** puts it off.
+
+Alcohol (no, a little, tipsy or drunk) is only asked about when logging a night, after a night out or a day with people that ended late. The answers only show in a folded card under What helps me sleep?, never in the findings or on a picture.
 
 ### Focuses and the month review
 
@@ -82,6 +85,10 @@ Part of the goal counts as that share of the day, so 1h of 2h is half. Going ove
 ### Counted habits
 
 Under Track it with, choose **A count** for something like glasses of water. Set the goal and what they are called, then tap + on Today for each one. Part of the goal counts as that share of the day, and going over is shown but still counts as 100%. Tap a day in the month table to type a number in. A change of goal starts from today.
+
+### Late
+
+For a habit where the time matters, such as medication, tick **Track if it’s late** when adding or editing it. Once it is ticked, Today shows **On time** and **Late** under it. With a time set, ticking it after that time picks Late by itself. Late still counts as done and keeps the streak. It is for habits with a tick, and days before it was switched on are left out of the comparison.
 
 ### Topics
 
@@ -115,9 +122,9 @@ Settings has two separate limits for what counts. A bedtime or wake time is on t
 
 ### Insights
 
-Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**. Longer views are in groups that fold, with the first one open.
+Progress opens with the newest pattern and five questions. Longer pages are in groups that fold, and **All insights** lists every group in one place.
 
-**Latest** opens with the newest pattern it has found, then:
+**How was my week?** has these, apart from the two-week test, which is on the first page of Progress:
 
 - **Weekly round-up**: the finished week on one card, with what went well, what slipped, average sleep and one thing to try next. When a week asked for more than the one before it goes by how many you did, and when it asked for less it goes by the share, so a harder week is not marked down for being harder. Today links to it on Sundays.
 - **On track this month**: this month's focuses first, then where each habit will finish if the rest of the month goes the same way.
@@ -125,13 +132,13 @@ Five views: **Latest**, **Days**, **Habits**, **Topics** and **Sleep**. Longer v
 - **Gone quiet**: a topic with nothing done for much longer than usual.
 - **Goal check-in**: after four weeks, points out goals hit nearly every time, which could be harder, and goals mostly missed, which could be easier.
 
-**Days** starts with your kinds of day: what each looks like, the topics that suit it, what gets missed first, and what has been left out. **Looking back** has what comes up most, what sits behind it, and why each topic is missed. **Weeks and records** sets weekdays against weekends, and shows how Monday sets the week, how many habits a day is too many, turning points, personal bests and the time of year. **Dates** compares term time with holidays, and the run-up to a big date with other days.
+**Which days go best?** starts with your kinds of day: what each looks like, the topics that suit it, what gets missed first, and what has been left out. **Looking back** has what comes up most, what sits behind it, and why each topic is missed. **Weeks and records** sets weekdays against weekends, and shows how Monday sets the week, how many habits a day is too many, turning points, personal bests and the time of year. **Dates** compares term time with holidays, and the run-up to a big date with other days.
 
-**Habits** starts with any timed habits: each day against the goal, hours each week, time for each subject, and sleep after a full day of it. Below that it has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, and what your best weeks share.
+**What goes with a habit?** starts with one habit of your choice. It sets the days it was done, done late or missed against the others, for your other habits, that night’s bedtime, wake time and hours, and whether the day went to its focus. Below that are any timed habits: each day against the goal, hours each week, time for each subject, and sleep after a full day of it. Then it has a strength score out of 100 for each one, habits that go together or get in each other's way, two days in a row, how long each takes to come back after a miss, its best days, and what your best weeks share.
 
-**Topics** does the same for the topics on your habits: least and most done, when each gets done by weekday or kind of day, six months of each, which rise and fall, which go together or crowd each other out, the days each suits, what a short night costs, which help you sleep, how they go with cutting back, the mix in your best weeks and the first to slip in hard ones. Tap a topic to see the habits inside it.
+**Topics**, under Which days go best?, does the same for the topics on your habits: least and most done, when each gets done by weekday or kind of day, six months of each, which rise and fall, which go together or crowd each other out, the days each suits, what a short night costs, which help you sleep, how they go with cutting back, the mix in your best weeks and the first to slip in hard ones. Tap a topic to see the habits inside it.
 
-**Sleep** has what makes a good night (habits, naps, bedtime and weekends in one list), what lifts your score, which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, naps, how a night carries into the next day, and what follows a late one. **Hashtags** on a night have their own part: what each does to hours, score and bedtime, the next day, what comes before one, what the worst nights share, how long it lasts, and more or fewer this month. If the Period hashtag is used, a folded card shows sleep around it. Each period counts once, nothing is predicted, and it never leads the findings or goes on a picture.
+**What helps me sleep?** starts with how often the last 14 nights kept to the plan for bedtime, wake time and hours, how steady those times are, what helps you keep them, and the day after. Then it has what makes a good night (habits, naps, bedtime and weekends in one list), which habits you do more after a good night or less after a late one, the hours that suit you, tired days and cutting back, steady bedtimes, naps, how a night carries into the next day, and what follows a late one. **Hashtags** on a night have their own part: what each does to hours and bedtime, the next day, what comes before one, what the shortest nights share, how long it lasts, and more or fewer this month. The Apple sleep score has one folded part at the end. If the Period hashtag is used, a folded card shows sleep around it. Each period counts once, nothing is predicted, and it never leads the findings or goes on a picture.
 
 A pattern is only shown when it is too big to be luck, and is marked Strong, Likely or Early. It looks back four months, compares weekends with weekends, asks for a bigger difference the more things it compares, and leaves out days that were never filled in. On made-up random ticks it finds about one false pattern in every two sets of 14 habits, so treat a single Likely with care. It shows what happened together, not what caused it. Anything still waiting for more days is listed under Still looking.
 
@@ -201,7 +208,9 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `styles.css` | the Liquid Glass look: colours, glass, type and layout |
 | `app.js` | everything else: habits, sleep, the month table and storage |
 | `patterns.js` | the sums that find patterns |
-| `insights.js` | the Insights tab, two-week tests and catch up |
+| `late.js` | doing a habit late, and what goes with one habit |
+| `steady.js` | sleep against the plan |
+| `insights.js` | the Progress tab, two-week tests and catch up |
 | `groups.js` | insights by topic, hashtag and stretch of time |
 | `days.js` | kinds of day, looking back and dates |
 | `charts.js` | the infographics |
