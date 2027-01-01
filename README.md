@@ -62,7 +62,7 @@ Under **More** on Today, or with the + button, mark a day, or up to 60 days in a
 
 ### Kinds of day
 
-**Your day** on Today has last night, the kind of day and how it went. The kind of day opens with the six you use most, then how full it was and where, with the rest behind a button. Pick more than one if it fits, and say which it mostly was.
+Under the points, Today has the kind of day and how it went. The kind of day opens with the six you use most, then how full it was and where, with the rest behind a button. Pick more than one if it fits, and say which it mostly was.
 
 **How did it go?** is three short questions: whether the day went to its focus, what went well and what got in the way. Today asks from 16:00, and asks about yesterday until then if it was missed. Until it is answered a dot shows on the Today tab, and the welcome page and the end of a finished day ask too. **Not now** puts it off.
 

@@ -335,7 +335,7 @@ const path = require('path');
       eq('an older save has parts off and the welcome page on', (x => [x.parts, x.hello])(adopt({ v: 1, yn: 1, settings: {} }).settings), ['off', 'on']);
       eq('a tampered part or switch is dropped', (x => [x.settings.parts, x.settings.hello, 'part' in x.habits[0], x.habits[1].part])(adopt({ v: 1, yn: 1, settings: { parts: '<b>', hello: 3 }, habits: [P('a', { part: '<b>' }), P('b', { part: 'eve' })] })), ['off', 'on', false, 'eve']);
       S = adopt({ ...fresh(), habits: [P('morn', { part: 'am' }), P('late', { part: 'eve' }), P('free')] }); edits++; V.day = today();
-      const heads = () => { const d = document.createElement('div'); d.innerHTML = renderToday(); return [...d.querySelectorAll('.card-top h2')].map(x => x.textContent).filter(x => x !== 'Your day'); }, asks = () => { HELLO.did.clear(); return helloAsks().map(a => a.id); };
+      const heads = () => { const d = document.createElement('div'); d.innerHTML = renderToday(); return [...d.querySelectorAll('.card-top h2')].map(x => x.textContent); }, asks = () => { HELLO.did.clear(); return helloAsks().map(a => a.id); };
       eq('with parts off, Due is one list', atHour(9, heads), ['Due']);
       S.settings.parts = 'on'; eq('with parts on, it opens at the part it is now', [atHour(9, heads), atHour(20, heads)], [['Morning', 'Any time', 'Evening'], ['Evening', 'Any time', 'Morning']]);
       eq('an evening habit is not suggested in the morning', [atHour(9, asks).includes('hlate'), atHour(20, asks).includes('hlate')], [false, true]);

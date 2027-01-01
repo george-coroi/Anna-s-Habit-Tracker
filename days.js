@@ -88,14 +88,18 @@ function askCard() {
   const m = mainOf(d), day = d === today() ? 'today' : 'yesterday', n = backLeft(d), q = m && !dayOf(d).went;
   return `<section class="glass card asks"><h2>How did ${day} go?</h2><p class="muted">${q ? `You had it down as ${esc(m)}. Did it go to plan?` : 'A few taps, and you can see later what good days share.'}${n ? ` Worth up to ${n} points.` : ''}</p><div class="btns">${q ? WENT.map(([v, l]) => `<button type="button" class="btn" data-act="went" data-d="${d}" data-v="${v}">${l}</button>`).join('') : `<button type="button" class="btn primary" data-act="look-back" data-d="${d}">Look back on ${day}</button>`}<button type="button" class="btn plain" data-act="not-now" data-d="${d}">Not now</button></div></section>`;
 }
-/* one card for the day itself: the night before, what kind of day it is and how it went */
+/* one card between the points and Due: the kind of day, and how it went once that is known or can be asked. While the card
+   that asks about the same day is showing, it has no row of its own here */
 function dayCard(d) {
   if (d > today()) return '';
-  const x = dayOf(d), e = S.sleep[d], now = d === today(), k = kindsOf(d), usual = k.length ? [] : usualKinds(d), back = [...(x.well || []), ...(x.better || []), ...(x.missed || [])], chev = `<span class="chev">${ICON.right}</span>`, day = now ? 'today' : DOW_LONG[dow(d)];
-  return `<section class="glass card flush slim">${cardTop('Your day')}
-    <button type="button" class="set-row" data-act="${e ? 'night' : 'sleep-log'}" data-d="${d}"><span class="l">${now ? 'Last night' : 'The night before'}<small>${e ? `${dur(e.asleep, true)} asleep, ${calc(e).hits} of 3 goals` : 'not logged yet'}</small></span>${chev}</button>
-    <button type="button" class="set-row" data-act="day-focus" data-d="${d}" aria-label="${esc(k.length ? `Kind of day: ${k.join(', ')}` : `What ${now ? 'is' : 'was'} ${day} like?`)}">${k.length ? `<span class="kinds">${kindChips(d)}</span>` : `<span class="l">What ${now ? 'is' : 'was'} ${day} like?<small>${usual.length ? `usually ${esc(usual[0])}` : 'one tap is enough'}</small></span>`}${chev}</button>
-    ${evening(d) || back.length || x.went ? `<button type="button" class="set-row" data-act="look-back" data-d="${d}"><span class="l">How did it go?<small>${back.length ? esc(back.join(', ')) : x.went ? `went to its focus: ${{ yes: 'yes', part: 'partly', no: 'no' }[x.went]}` : 'not filled in yet'}</small></span>${chev}</button>` : ''}</section>`;
+  const x = dayOf(d), now = d === today(), k = kindsOf(d), usual = k.length ? [] : usualKinds(d), back = [...(x.well || []), ...(x.better || []), ...(x.missed || [])], chev = `<span class="chev">${ICON.right}</span>`, day = now ? 'today' : DOW_LONG[dow(d)], asked = now && askBack() === d;
+  return `<section class="glass card flush slim"><button type="button" class="set-row" data-act="day-focus" data-d="${d}" aria-label="${esc(k.length ? `Kind of day: ${k.join(', ')}` : `What ${now ? 'is' : 'was'} ${day} like?`)}">${k.length ? `<span class="kinds">${kindChips(d)}</span>` : `<span class="l one">What ${now ? 'is' : 'was'} ${day} like?${usual.length ? `<span class="muted">Usually ${esc(usual[0])}</span>` : ''}</span>`}${chev}</button>${!asked && (evening(d) || back.length || x.went) ? `<button type="button" class="set-row" data-act="look-back" data-d="${d}"><span class="l one">${back.length ? esc(back.join(', ')) : x.went ? `Main focus: ${{ yes: 'yes', part: 'partly', no: 'no' }[x.went]}` : 'How did it go?'}</span>${chev}</button>` : ''}</section>`;
+}
+/* the night before, lower down */
+function nightRow(d) {
+  if (d > today()) return '';
+  const e = S.sleep[d];
+  return `<section class="glass card flush"><button type="button" class="set-row" data-act="${e ? 'night' : 'sleep-log'}" data-d="${d}"><span class="l">${d === today() ? 'Last night' : 'The night before'}<small>${e ? `${dur(e.asleep, true)} asleep, ${calc(e).hits} of 3 goals` : 'not logged yet'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
 }
 /* chips to pick from, with a box for your own words */
 const chips = (key, l, on, dot) => l.map(x => `<button type="button" data-pick="${key}" data-v="${esc(x)}" aria-pressed="${on.includes(x)}">${dot && kindColours()[x] != null ? `<i style="--c:${kindColour(x)}"></i>` : ''}${esc(x)}</button>`).join('');

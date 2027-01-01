@@ -798,7 +798,7 @@ button.set-row { width: 100%; border: 0; background: transparent; text-align: le
 .sheet-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: inherit; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); pointer-events: none; }   /* solid, so nothing shows through behind the buttons */
 .sheet-head h3 { margin: 0; font: 600 calc(15px * var(--type))/calc(19px * var(--type)) var(--font-ui); text-align: center; }
 .sheet-head > :first-child { justify-self: start; } .sheet-head > :last-child { justify-self: end; }
-.sheet-body { padding: 2px 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.sheet-body { padding: 13px 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
 .field { display: block; margin-bottom: 12px; }
 .field > .fl { display: block; margin: 0 0 5px 4px; font-size: calc(12px * var(--type)); font-weight: 600; color: var(--text-2); }
 .input, .tag-add input, .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="time"], .field textarea {

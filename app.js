@@ -622,7 +622,7 @@ function renderToday() {
   const part = (title, arr, rest) => arr.length ? `<section class="glass card flush"><h3 class="sub">${title}</h3>${rows(arr, rest)}</section>` : '', now = s === today();
   const n = groups.met.length + groups.rest.length + (now ? S.habits.filter(waiting).length : 0);
   const more = `<section class="glass card flush">${foldRow('more', 'More', n ? plural(n, 'habit') : '')}</section>${V.open.more ? part('Target met', groups.met) + part('Not due today', groups.rest, true) + (now ? waitCard() : '') + (off ? '' : offRow) : ''}`;
-  return head + dayStrip() + summary + (now ? askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + dayCard(s) + more;
+  return head + dayStrip() + summary + dayCard(s) + (now ? askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + nightRow(s) + more;
 }
 /* habits that are paused or have not started yet, so none of them goes missing */
 function waitCard() {
