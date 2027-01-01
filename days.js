@@ -83,8 +83,14 @@ function askBack() {
 /* what is still to be earned by answering */
 const backLeft = d => d < POINTS_FROM ? 0 : (dayOf(d).went ? 0 : BONUS.focus) + (looked(d) ? 0 : BONUS.back);
 const WENT = [['yes', 'Yes'], ['part', 'Partly'], ['no', 'No']];
+/* last night, asked about until it is logged or put off for the day. Only once sleep is something that gets logged */
+const SKIP_NIGHT = 'habits-skip-night';
+const nightOff = () => { try { return localStorage.getItem(SKIP_NIGHT) || V.skipNight; } catch (e) { return V.skipNight; } };
+const askNight = () => { const t = today(); return !S.sleep[t] && new Date().getHours() >= 4 && Object.keys(S.sleep).length > 0 && nightOff() !== t; };
+const nightCard2 = () => !askNight() ? '' : `<section class="glass card asks"><h2>How did you sleep?</h2><p class="muted">Last night is not logged yet. Worth up to ${3 * BONUS.sleep} points.</p><div class="btns"><button type="button" class="btn primary" data-act="sleep-log" data-d="${today()}">Log last night</button><button type="button" class="btn plain" data-act="not-now" data-k="night" data-d="${today()}">Not now</button></div></section>`;
 function askCard() {
   const d = askBack(); if (!d) return '';
+  if (d !== today() && askNight()) return '';   // one question at a time in the morning: the night first, then yesterday
   const m = mainOf(d), day = d === today() ? 'today' : 'yesterday', n = backLeft(d), q = m && !dayOf(d).went;
   return `<section class="glass card asks"><h2>How did ${day} go?</h2><p class="muted">${q ? `You had it down as ${esc(m)}. Did it go to plan?` : 'A few taps, and you can see later what good days share.'}${n ? ` Worth up to ${n} points.` : ''}</p><div class="btns">${q ? WENT.map(([v, l]) => `<button type="button" class="btn" data-act="went" data-d="${d}" data-v="${v}">${l}</button>`).join('') : `<button type="button" class="btn primary" data-act="look-back" data-d="${d}">Look back on ${day}</button>`}<button type="button" class="btn plain" data-act="not-now" data-d="${d}">Not now</button></div></section>`;
 }
@@ -98,7 +104,7 @@ function dayCard(d) {
 /* the night before, lower down */
 function nightRow(d) {
   if (d > today()) return '';
-  const e = S.sleep[d];
+  const e = S.sleep[d]; if (d === today() && askNight()) return '';   // the card that asks is showing
   return `<section class="glass card flush"><button type="button" class="set-row" data-act="${e ? 'night' : 'sleep-log'}" data-d="${d}"><span class="l">${d === today() ? 'Last night' : 'The night before'}<small>${e ? `${dur(e.asleep, true)} asleep, ${calc(e).hits} of 3 goals` : 'not logged yet'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
 }
 /* chips to pick from, with a box for your own words */

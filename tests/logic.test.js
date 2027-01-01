@@ -318,6 +318,19 @@ const path = require('path');
       eq('counts from two devices are both kept', (() => { const w = { ...fresh(), habits: [C()] }, x = JSON.parse(JSON.stringify(w)), y = JSON.parse(JSON.stringify(w)); x.tally = { [t]: { w: 3 } }; y.tally = { [D(-1)]: { w: 8 } }; return merge(w, x, y).tally; })(), { [t]: { w: 3 }, [D(-1)]: { w: 8 } });
       eq('every theme has an ending', SCENES.map(x => x[0]).filter(k => !FINISH[k]), []); eq('and is in one group', SCENES.map(x => x[0]).filter(k => LOOKS.filter(g => g[2].includes(k)).length !== 1), []);
       S = adopt(JSON.parse(keep)); edits++; }
+    // the number pad
+    { const go = (kind, s) => { let t = '', done = false; for (const n of s) { const x = padType(kind, t, n); if (!x) return 'no'; t = x.t; done = x.done; } return [padRead(kind, t), done]; };
+      eq('a time is four digits, or three when it starts past 2', [go('time', '2251'), go('time', '656'), go('time', '0020'), go('time', '25'), go('time', '127')], [['22:51', true], ['06:56', true], ['00:20', true], 'no', 'no']);
+      eq('hours asleep are three digits, or four from ten hours', [go('dur', '802'), go('dur', '1030'), go('dur', '130'), go('dur', '86')], [[482, true], [630, true], [90, false], 'no']);
+      eq('a score goes up to 100', [go('score', '80'), go('score', '100'), go('score', '10'), go('score', '101')], [[80, true], [100, true], [10, false], 'no']);
+      eq('a box shows what it holds', ['time', 'dur', 'dur', 'score'].map((k, i) => padRead(k, padText(k, ['07:05', 482, 605, 9][i]))), ['07:05', 482, 605, 9]);
+      const keep = JSON.stringify(S), d = today(), tap = s => $(`#sform ${s}`).click(); S = adopt({ ...fresh(), plans: { [d]: { tBed: '22:45', tWake: '07:00', gHours: 480 } }, days: { [addDays(d, -1)]: { k: ['Night out'] } } }); edits++;
+      sleepSheet(d); for (const n of '225106568028') tap(`[data-n="${n}"]`); tap('[data-n="0"]'); eq('the pad goes once all four are in', !!$('#sform .npad'), false);
+      tap('[data-at="tBed"]'); for (const n of '2330') tap(`[data-n="${n}"]`); tap('[data-at="tWake"]'); tap('[data-tag="Caffeine"]'); tap('[data-drink="1"]'); tap('[data-note]'); $('#sform textarea').value = 'hot'; $('#sform textarea').dispatchEvent(new Event('input', { bubbles: true })); $('#sform').requestSubmit();
+      eq('a night is saved with everything in it', [S.sleep[d], S.days[addDays(d, -1)].alc, S.plans[d]], [{ score: 80, tBed: '23:30', tWake: '07:00', gHours: 480, planned: true, aBed: '22:51', aWake: '06:56', asleep: 482, tags: ['Caffeine'], note: 'hot' }, 1, undefined]);
+      const was = JSON.stringify(S.sleep[d]); sleepSheet(d); $('#sform').requestSubmit(); eq('opening it and saving changes nothing', JSON.stringify(S.sleep[d]), was);
+      sleepSheet(d); tap('[data-had="0"]'); $('#sform').requestSubmit(); eq('no plan goes back to the usual goals', [S.sleep[d].planned, S.sleep[d].tBed], [false, '22:30']);
+      delete S.sleep[d]; sleepSheet(d); $('#sform').requestSubmit(); eq('nothing is saved while a box is empty', S.sleep[d], undefined); $('#sheet').close(); S = adopt(JSON.parse(keep)); edits++; }
     // asking how a day went
     { const keep = JSON.stringify(S), y = addDays(today(), -1), RD = Date, at = (n, f) => { const b = parse(today()), fixed = new RD(b.getFullYear(), b.getMonth(), b.getDate(), n, 30).getTime(); window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }; try { return f(); } finally { window.Date = RD; } }; localStorage.removeItem(SKIPPED);
       S = adopt({ ...fresh(), habits: [{ id: 'q', name: 'Q', color: '#007AFF', kind: 'build', freq: { type: 'daily' }, start: addDays(y, -5) }], checks: { [y]: ['q'] } }); edits++; V.day = today(); V.tab = 'today';

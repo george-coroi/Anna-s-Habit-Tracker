@@ -102,6 +102,8 @@ Settings > Order sets which habits come first: drag the handle, or use the arrow
 
 ### Sleep
 
+A night is logged with a number pad: when you went to sleep, when you woke up, time asleep and the score. Each box moves on to the next by itself. Under it are the plan, if it was different, what affected the night and a note. Today asks about last night until it is logged or put off.
+
 Time asleep is typed in from Apple Health. It is never worked out from your bedtime and wake time, because time in bed is not time asleep.
 
 There are three separate sleep goals: bedtime, wake time and hours asleep. Each one counts by itself, so a night can hit one, two or three. Planning a night is optional: with no plan, the night is compared with your usual goals. The Week view shows:
@@ -209,6 +211,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `app.js` | everything else: habits, sleep, the month table and storage |
 | `patterns.js` | the sums that find patterns |
 | `late.js` | doing a habit late, and what goes with one habit |
+| `pad.js` | logging a night with the number pad |
 | `steady.js` | sleep against the plan |
 | `insights.js` | the Progress tab, two-week tests and catch up |
 | `groups.js` | insights by topic, hashtag and stretch of time |

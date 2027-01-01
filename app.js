@@ -523,7 +523,7 @@ function render() {
     const on = b.dataset.tab === (UNDER[V.tab] || V.tab);
     b.setAttribute('aria-current', on ? 'page' : 'false');
     if (on) $('#tabbar').style.setProperty('--i', i);
-    b.classList.toggle('ask', b.dataset.tab === 'today' && !on && !!askBack());   // a dot while a day is waiting to be looked back on
+    b.classList.toggle('ask', b.dataset.tab === 'today' && !on && (askNight() || !!askBack()));   // a dot while a night or a day is waiting to be filled in
   });
   // a day with more or fewer cards redraws the whole view: keep the strip where it was
   if (strip && !strip.isConnected && $('#strip')) $('#strip').scrollLeft = left;
@@ -622,7 +622,7 @@ function renderToday() {
   const part = (title, arr, rest) => arr.length ? `<section class="glass card flush"><h3 class="sub">${title}</h3>${rows(arr, rest)}</section>` : '', now = s === today();
   const n = groups.met.length + groups.rest.length + (now ? S.habits.filter(waiting).length : 0);
   const more = `<section class="glass card flush">${foldRow('more', 'More', n ? plural(n, 'habit') : '')}</section>${V.open.more ? part('Target met', groups.met) + part('Not due today', groups.rest, true) + (now ? waitCard() : '') + (off ? '' : offRow) : ''}`;
-  return head + dayStrip() + summary + dayCard(s) + (now ? askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + nightRow(s) + more;
+  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + nightRow(s) + more;
 }
 /* habits that are paused or have not started yet, so none of them goes missing */
 function waitCard() {
@@ -1418,112 +1418,6 @@ function planSheet() {
     });
   });
 }
-function sleepSheet(d) {
-  const e = S.sleep[d], g = S.settings, usual = { tBed: g.goalBed, tWake: g.goalWake, gHours: g.goalHours };
-  const v = e ? { ...e } : { score: '', aBed: '', aWake: '', asleep: null, note: '', ...(S.plans[d] || usual) };
-  const hadPlan = e ? e.planned !== false : !!S.plans[d];
-  let tags = [...(v.tags || [])], opts = allTags(), planTouched = false, drink = null, drinkFor = null;
-  const gh = goalHours(v);
-  const ah = v.asleep != null ? Math.floor(v.asleep / 60) : '', am = v.asleep != null ? v.asleep % 60 : '';
-  openSheet(`
-    <form id="sform" autocomplete="off">
-      <header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">${e ? 'Edit night' : d === today() ? 'Log last night' : 'Log a night'}</h3><button class="btn primary" type="submit">Save</button></header>
-      <div class="sheet-body">
-        <p class="night-of"><span id="night-of"></span><small>A night that is already over. Its date is the morning you woke up.</small></p>
-        <label class="field"><span class="fl">Morning you woke up</span><input type="date" name="date" value="${d}" max="${today()}" required></label>
-        <div class="group" style="--c:var(--good)"><div class="gt"><i></i>From Apple Health</div>
-          <div class="field"><span class="fl">Sleep score (out of 100)</span><div class="score-in"><input type="range" min="0" max="100" step="1" name="scoreR" value="${v.score === '' ? 75 : v.score}" aria-label="Sleep score slider"><input class="input" type="number" min="0" max="100" inputmode="numeric" name="score" value="${v.score}" placeholder="75" required></div></div>
-          <div class="field" style="margin-bottom:0"><span class="fl">Time asleep</span><div class="grid2 hm">
-            <label><input class="input" type="number" min="0" max="23" inputmode="numeric" name="ah" value="${ah}" placeholder="7" required aria-label="Hours asleep"><span>h</span></label>
-            <label><input class="input" type="number" min="0" max="59" inputmode="numeric" name="am" value="${am}" placeholder="30" aria-label="Minutes asleep"><span>min</span></label>
-          </div></div>
-        </div>
-        <div class="group" style="--c:var(--text-3)"><div class="gt"><i></i>Did you plan this night?</div>
-          <div class="seg kind">${[['', 'No plan'], ['on', 'I had a plan']].map(([x, l]) => `<label><input type="radio" name="planned" value="${x}" ${hadPlan === !!x ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
-          <p class="hint" id="plan-of"></p><div id="plan-box" style="margin-top:12px"><div class="grid2">
-          <label class="field"><span class="fl">Planned bedtime</span><input type="time" name="tBed" value="${v.tBed || ''}" required></label>
-          <label class="field"><span class="fl">Planned wake time</span><input type="time" name="tWake" value="${v.tWake || ''}" required></label>
-        </div>
-          <div class="field" style="margin:12px 0 0"><span class="fl">Hours of sleep you were aiming for</span><select class="input" name="gHours">${hourOptions(gh)}</select></div>
-        </div></div>
-        <div class="group" style="--c:var(--accent)"><div class="gt"><i></i>What actually happened</div><div class="grid2">
-          <label class="field"><span class="fl">Went to sleep</span><input type="time" name="aBed" value="${v.aBed || ''}" required></label>
-          <label class="field"><span class="fl">Woke up</span><input type="time" name="aWake" value="${v.aWake || ''}" required></label>
-        </div></div>
-        <div class="preview" id="spreview"></div>
-        <div class="field"><span class="fl">What affected your sleep? Pick any that fit</span><div class="tags pick" id="tagbox"></div>
-          <div class="tag-add"><input type="text" id="newtag" maxlength="24" placeholder="Add your own" aria-label="Add your own reason" enterkeyhint="done"><button type="button" class="btn" data-act-s="addtag">Add</button></div></div>
-        <div id="drink" hidden></div>
-        <label class="field"><span class="fl">Note (optional)</span><textarea name="note" maxlength="300" placeholder="Anything else about the night">${esc(v.note || '')}</textarea></label>
-        ${e ? `<div class="sheet-foot"><button type="button" class="btn danger" data-act-s="delete">Delete this night</button></div>` : ''}
-      </div>
-    </form>`, root => {
-    const f = $('#sform', root);
-    /* with no plan, the night keeps the usual goals as they stood when it was logged */
-    const base = e && e.planned === false ? { tBed: e.tBed, tWake: e.tWake, gHours: goalHours(e) } : usual;
-    const plan = () => f.planned.value ? { tBed: f.tBed.value, tWake: f.tWake.value, gHours: +f.gHours.value } : base;
-    const asleepVal = () => (f.ah.value === '' && f.am.value === '') ? null : (+f.ah.value || 0) * 60 + (+f.am.value || 0);
-    const drawTags = () => { $('#tagbox', root).innerHTML = opts.map(x => `<button type="button" data-tag="${esc(x)}" aria-pressed="${tags.includes(x)}">${esc(x)}</button>`).join(''); };
-    const addTag = () => {
-      const box = $('#newtag', root), x = box.value.trim().replace(/^#/, '');
-      if (!x) return;
-      const same = opts.find(o => o.toLowerCase() === x.toLowerCase()) || x;
-      if (!opts.includes(same)) opts.push(same);
-      if (!tags.includes(same)) tags.push(same);
-      box.value = ''; drawTags();
-    };
-    const update = () => {
-      if (f.date.value) {
-        $('#night-of', root).textContent = fmtNight(f.date.value);
-        $('#plan-of', root).textContent = f.planned.value ? `The times you meant to keep on the night of ${fmtNight(f.date.value)}.` : `Nothing to fill in. The night is compared with your usual goals: bed ${base.tBed}, up ${base.tWake}, ${dur(base.gHours, true)} asleep.`;
-      }
-      const on = !!f.planned.value;
-      $('#plan-box', root).hidden = !on;
-      f.tBed.disabled = f.tWake.disabled = !on;   // hidden and empty must not block saving
-      const x = { ...plan(), planned: on, aBed: f.aBed.value, aWake: f.aWake.value, asleep: asleepVal() };
-      const c = calc(x);
-      const eve = f.date.value && addDays(f.date.value, -1), ask = !!eve && askDrink(eve, x.aBed, x.tBed), box = $('#drink', root);
-      if (drinkFor !== eve) { drinkFor = eve; drink = S.days[eve]?.alc ?? null; }
-      box.hidden = !ask; box.innerHTML = ask ? drinkField(drink) : '';
-      $('#spreview', root).innerHTML = devTile('Bedtime', 'var(--bed)', c.bedOff, x.aBed, x.tBed, planWord(x)) + devTile('Wake time', 'var(--wake)', c.wakeOff, x.aWake, x.tWake, planWord(x)) + hoursTile(c);
-    };
-    update(); drawTags();
-    $('#newtag', root).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); addTag(); } });
-    f.addEventListener('input', ev => {
-      if (['tBed', 'tWake', 'gHours', 'planned'].includes(ev.target.name)) planTouched = true;
-      if (ev.target.name === 'date' && !e && !planTouched) { const had = S.plans[f.date.value], p = had || usual; f.planned.value = had ? 'on' : ''; f.tBed.value = p.tBed; f.tWake.value = p.tWake; f.gHours.value = p.gHours; }
-      if (ev.target.name === 'scoreR') f.score.value = ev.target.value;
-      if (ev.target.name === 'score' && f.score.value !== '') f.scoreR.value = clamp(+f.score.value, 0, 100);
-      update();
-    });
-    f.addEventListener('change', update);
-    f.addEventListener('click', ev => {
-      const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.close != null) closeSheet();
-      if (b.dataset.tag) { const x = b.dataset.tag; tags = tags.includes(x) ? tags.filter(y => y !== x) : [...tags, x]; b.setAttribute('aria-pressed', tags.includes(x)); }
-      if (b.dataset.drink) { drink = drink === +b.dataset.drink ? null : +b.dataset.drink; $$('[data-drink]', root).forEach(x => x.setAttribute('aria-pressed', +x.dataset.drink === drink)); }
-      if (b.dataset.actS === 'addtag') addTag();
-      if (b.dataset.actS === 'delete') {
-        const old = S.sleep[d]; delete S.sleep[d]; save(); closeSheet(); render();
-        toast('Night deleted', 'Undo', () => { S.sleep[d] = old; save(); render(); });
-      }
-    });
-    f.addEventListener('submit', ev => {
-      ev.preventDefault();
-      const date = f.date.value;
-      if (!date) return;
-      if (date !== d && S.sleep[date] && !confirm(`${fmtDay(date)} already has a night logged. Replace it?`)) return;
-      addTag();
-      const entry = { score: clamp(Math.round(+f.score.value), 0, 100), ...plan(), planned: !!f.planned.value, aBed: f.aBed.value, aWake: f.aWake.value, asleep: asleepVal(), tags, note: f.note.value.trim() };
-      if (date !== d) delete S.sleep[d];
-      S.sleep[date] = entry; delete S.plans[date];
-      if (!$('#drink', root).hidden) setDay(addDays(date, -1), { alc: drink });
-      save(); closeSheet();
-      V.week = weekStart(date);
-      render(); toast(`Night saved, ${calc(entry).hits} of 3 goals hit`);
-    });
-  });
-}
 /* ---- days off: one day, or up to a last day ---- */
 function offSheet(d) {
   const now = S.off[d]; let why = now || 'Ill', last = d;
@@ -1676,7 +1570,7 @@ app.addEventListener('click', e => {
   if (act === 'late') { const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return; putLate(h, b.dataset.d, b.dataset.v === '1'); save(); buzz(8); render(); return; }
   if (act === 'goto') { if (b.dataset.v === 'insights') V.ins_ = ''; if (V.tab !== b.dataset.v) return go(b.dataset.v); window.scrollTo(0, 0); render(); return; }
   if (act === 'went') { setDay(b.dataset.d, { went: b.dataset.v }); save(); buzz(8); render(); return backSheet(b.dataset.d); }
-  if (act === 'not-now') { skipBack(b.dataset.d); render(); return; }
+  if (act === 'not-now') { if (b.dataset.k === 'night') { try { localStorage.setItem(SKIP_NIGHT, b.dataset.d); } catch (e) { V.skipNight = b.dataset.d; } } else skipBack(b.dataset.d); render(); return; }
   if (act === 'did' || act === 'rcell') {
     const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return;
     const was = did(h, b.dataset.d), v = act === 'did' ? b.dataset.v === '1' : was == null ? false : was ? null : true;   // in the table: avoided, did it, blank

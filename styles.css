@@ -1101,7 +1101,6 @@ button.timed { width: 100%; border: 0; background: none; color: inherit; text-al
 .finish .t, .finish .s { --k: var(--ground-top); text-shadow: 0 0 5px var(--k), 0 0 9px var(--k), 0 0 14px var(--k), 0 0 20px var(--k); }   /* whatever drifts behind the words fades out there */
 
 /* ---- three tabs and a + button, with a way back from the screens behind them ---- */
-.tab.add { justify-self: center; width: 52px; background: var(--accent); color: var(--accent-ink); } .tab.add svg { width: 25px; height: 25px; stroke-width: 2.3; }
 .tab.ask::before { content: ""; position: absolute; top: 5px; left: calc(50% + 11px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .back { position: relative; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 2px -5px; padding: 0; border: 0; background: none; color: var(--accent-text); font-weight: 700; font-size: calc(13.5px * var(--type)); } .back::after { content: ""; position: absolute; inset: -12px -10px; }
 .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -1123,3 +1122,13 @@ button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; c
 .dots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 78px; margin: 0 14px 6px; border-radius: 12px; background: linear-gradient(var(--fill) 33.3%, color-mix(in srgb, var(--c) 24%, transparent) 0 66.7%, var(--fill) 0); }
 .dots i { position: relative; } .dots i::after { content: ""; position: absolute; left: 50%; top: var(--y); width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: var(--c); } .dots .out::after { background: var(--surface); box-shadow: inset 0 0 0 3px var(--c); } .dots .no::after { display: none; }
 .dots + .set-row { border-top: 0; } .dots-x { display: flex; justify-content: space-between; padding: 0 16px 12px; font-size: calc(12px * var(--type)); color: var(--text-2); }
+
+/* ---- the number pad for a night: boxes that fill one after another ---- */
+.night-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; } .night-line .night-of { margin: 0 4px; }
+.nboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .nboxes.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0 0; }
+.nboxes button { min-width: 0; min-height: 76px; padding: 9px 12px; border: 0; border-radius: 18px; background: var(--fill); color: var(--text); text-align: left; } .nboxes.three button { min-height: 58px; padding: 8px 10px; background: var(--field); }
+.nboxes button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--fill)); }
+.nboxes small { display: block; font-size: calc(12px * var(--type)); line-height: calc(16px * var(--type)); color: var(--text-2); } .nboxes small.ok-t { color: var(--good-ink); } .nboxes small.late-t { color: var(--bad-ink); } .nboxes small.early-t { color: var(--early-ink); }
+.nboxes b { display: block; font: 700 calc(22px * var(--type))/calc(28px * var(--type)) var(--font-round); font-variant-numeric: tabular-nums; white-space: nowrap; } .nboxes.three b { font-size: calc(17px * var(--type)); line-height: calc(23px * var(--type)); } .nboxes i { font-style: normal; opacity: 0.35; }
+.npad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 0 0 14px; } .nboxes.three + .npad { margin: 10px 0 2px; }
+.npad button { min-height: 50px; border: 0; border-radius: 16px; background: var(--fill-2); color: var(--text); font: 700 calc(20px * var(--type))/1 var(--font-round); transition: transform 0.15s; } .npad button:active { transform: scale(0.95); } .npad .w { font-size: calc(14px * var(--type)); }
