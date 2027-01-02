@@ -1160,7 +1160,7 @@ function habitSheet(id) {
   };
   const timed = f.time ? 'day' : f.total ? 'week' : ''; if (f.total) d.type = 'daily';
   V.newKind = null;
-  const types = [['daily', 'Every day'], ['days', 'Set days'], ['weekly', 'Times a week'], ['monthly', 'Times a month'], ['interval', 'Every few days'], ['maybe', 'If it happens']]; if (h?.maybe) d.type = 'maybe';
+  const types = [['daily', 'Every day'], ['days', 'Set days'], ['weekly', 'Times a week'], ['monthly', 'Times a month'], ['interval', 'Every few days'], ...(h?.maybe ? [['maybe', 'If it happens']] : [])]; if (h?.maybe) d.type = 'maybe';   // only offered to a habit that has it already, until it is settled how it should work
   openSheet(`
     <form id="hform" autocomplete="off">
       <header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">${h ? 'Edit habit' : 'New habit'}</h3><button class="btn primary" type="submit">Save</button></header>

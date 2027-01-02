@@ -1133,9 +1133,6 @@ button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; c
 .npad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 0 0 14px; } .nboxes.three + .npad { margin: 10px 0 2px; }
 .npad button { min-height: 50px; border: 0; border-radius: 16px; background: var(--fill-2); color: var(--text); font: 700 calc(20px * var(--type))/1 var(--font-round); transition: transform 0.15s; } .npad button:active { transform: scale(0.95); } .npad .w { font-size: calc(14px * var(--type)); }
 
-/* ---- the iPhone blurs the top of a Home Screen app unless something solid is fixed there. It also sits behind the clock ---- */
-.topband { display: none; }
-@media (display-mode: standalone) { .topband { display: block; position: fixed; z-index: 15; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top, 0px), 12px); background-color: var(--ground-top); } :root.greeting .topband { visibility: hidden; } }
 /* the strip an iPhone can leave under a sheet takes the page's colour */
 :root { --sheet-one: color-mix(in srgb, var(--sheet-solid) 25%, #FFFFFF); } :root[data-theme="dark"] { --sheet-one: color-mix(in srgb, var(--sheet-solid) 90%, #FFFFFF); }
 :root.sheeted { background: var(--sheet-one); }
