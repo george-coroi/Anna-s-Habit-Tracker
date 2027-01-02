@@ -30,7 +30,7 @@ function bonusRows(d) {
 
 /* how many habits were due and done. Today and the strip count what is on the list that day; months count a habit with no
    set day only when it was done, as dayShare does */
-const listCount = d => once(`list${d}`, () => { const l = builds().filter(h => active(h, d) && standing(h, d).group === 'due'); return { due: l.length, done: sum(l.map(h => amount(h, d))) }; });
+const listCount = d => once(`list${d}`, () => { const l = builds().filter(h => active(h, d) && (standing(h, d).group === 'due' || (h.maybe && amount(h, d) > 0))); return { due: l.length, done: sum(l.map(h => amount(h, d))) }; });
 /* the usual number due, from the four weeks before. A day with more than that is a busy one */
 function usualDue(d, count) {
   const l = []; for (let i = 1; i <= 28; i++) { const x = addDays(d, -i), c = isOff(x) ? null : count(x); if (c?.due) l.push(c.due); }

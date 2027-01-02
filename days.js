@@ -350,7 +350,7 @@ const kindHeat = () => once('kindHeat', () => { const m = kindGrid(), ks = m.top
 
 /* ---- the habit that goes first on each kind of day ---- */
 const missedFirst = () => once('missedFirst', () => {
-  const m = kindGrid(), rows = buildRows().filter(r => !isFlex(r.h));
+  const m = kindGrid(), rows = buildRows().filter(r => !isFlex(r.h) && !r.h.maybe);
   return m.top.map(k => ({ k, r: rows.map(r => { const l = m.at.filter(i => r.v[i] != null), on = l.filter(i => m.has(i, k)), off = l.filter(i => !m.has(i, k)), miss = q => q.filter(i => !r.v[i]).length; return { h: r.h, n: on.length, m: miss(on), p: miss(on) / on.length, usual: off.length ? miss(off) / off.length : 0, off: off.length, z: above(miss(on), on.length, miss(off), off.length) }; }).filter(x => x.n >= 5 && x.off >= 5 && x.p >= 0.3 && x.p >= x.usual + 0.15 && x.z >= 2.7).sort((a, b) => b.p - b.usual - (a.p - a.usual))[0] || null }));
 });
 

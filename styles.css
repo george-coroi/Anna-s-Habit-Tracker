@@ -1158,3 +1158,9 @@ button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; c
 .finish.sofar .t { font-family: var(--font-display); font-weight: 750; font-variant-numeric: tabular-nums; animation-delay: 0.1s; } .finish.sofar .s { animation-delay: 0.7s; }
 /* on a plain sheet, boxes and buttons are a shade darker than it rather than lighter */
 :root:not([data-theme="dark"]) .sheet { --fill: color-mix(in srgb, var(--text) 6%, transparent); --field: #FFFFFF; }
+
+/* ---- swiped to the left: not today ---- */
+.hold { touch-action: pan-y; } .hold.sliding { overflow: hidden; }
+.slide { position: relative; z-index: 1; will-change: transform; background: var(--sheet-one); }
+.bye { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; background: var(--fill-2); color: var(--text); opacity: 0; transition: background 0.18s, color 0.18s; }
+.bye span { font-weight: 700; font-size: calc(14px * var(--type)); transition: transform 0.28s var(--spring); } .bye.past { background: var(--accent); color: var(--accent-ink); } .bye.past span { transform: scale(1.12) translateX(-6px); }

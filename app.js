@@ -4,7 +4,7 @@
 
 /* ================= storage ================= */
 const KEY = 'habit-tracker-v1';
-const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, mins: {}, tally: {}, sleep: {}, naps: [], plans: {}, off: {}, late: {}, none: {}, tests: [], dates: [], days: {}, focus: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', parts: 'off', hello: 'on', goalBed: '22:30', goalWake: '07:00', goalHours: 480, bank: 'on' } });
+const fresh = () => ({ v: 1, yn: 1, habits: [], checks: {}, half: {}, counts: {}, mins: {}, tally: {}, sleep: {}, naps: [], plans: {}, off: {}, late: {}, hide: {}, none: {}, tests: [], dates: [], days: {}, focus: {}, settings: { theme: 'system', palette: 'night', margin: 15, marginHours: 15, goodDay: 80, group: 'off', parts: 'off', hello: 'on', goalBed: '22:30', goalWake: '07:00', goalHours: 480, bank: 'on' } });
 /* ---- a saved copy can come from a file or the account, so nothing in it is taken on trust: what is not the kind of value
    it should be is left out. Without this a tampered backup could put its own code on the page, or a date the app loops on ---- */
 const is = {
@@ -44,10 +44,10 @@ function checked(s) {
   })) if (k in st) set[k] = f(st[k]);
   const night = e => { e = is.obj(e); return { ...e, score: is.num(e.score, 0, 100), asleep: is.num(e.asleep, 0, 1440), gHours: is.num(e.gHours, 0, 1440), tBed: is.time(e.tBed), tWake: is.time(e.tWake), aBed: is.time(e.aBed), aWake: is.time(e.aWake), tags: is.words(e.tags), note: is.text(e.note) }; };
   const out = { ...s, settings: set,
-    habits: items(s.habits, h => { const name = is.text(h.name, 120).trim(); return name && { ...h, name, color: is.colour(h.color), kind: h.kind === 'reduce' ? 'reduce' : 'build', topic: is.text(h.topic, 60) || null, part: is.one(h.part, ['am', 'pm', 'eve'], null), unit: is.text(h.unit, 20).trim() || null, late: h.late === true, lateAt: is.time(h.lateAt), lateFrom: is.day(h.lateFrom), freq: h.kind === 'reduce' ? { type: 'daily' } : checkedFreq(h.freq), start: is.day(h.start) || t, end: is.day(h.end), archived: is.day(h.archived),
+    habits: items(s.habits, h => { const name = is.text(h.name, 120).trim(); return name && { ...h, name, color: is.colour(h.color), kind: h.kind === 'reduce' ? 'reduce' : 'build', topic: is.text(h.topic, 60) || null, part: is.one(h.part, ['am', 'pm', 'eve'], null), unit: is.text(h.unit, 20).trim() || null, maybe: h.maybe === true, late: h.late === true, lateAt: is.time(h.lateAt), lateFrom: is.day(h.lateFrom), freq: h.kind === 'reduce' ? { type: 'daily' } : checkedFreq(h.freq), start: is.day(h.start) || t, end: is.day(h.end), archived: is.day(h.archived),
       was: Array.isArray(h.was) && h.was.length ? h.was.filter(w => is.day(w?.to)).map(w => ({ to: w.to, freq: checkedFreq(w.freq) })).sort((a, b) => a.to < b.to ? -1 : 1) : undefined,
-      pauses: items(h.pauses, p => is.day(p.from) && is.day(p.to) && p.from <= p.to && p) }; }).map(h => { for (const k of ['was', 'pauses']) if (!h[k]?.length) delete h[k]; for (const k of ['part', 'unit', 'late', 'lateAt', 'lateFrom']) if (!h[k]) delete h[k]; return h; }),
-    checks: byDay(s.checks, ids), half: byDay(s.half, ids), late: byDay(s.late, ids), counts: byDay(s.counts, v => { const o = {}; for (const [k, n] of Object.entries(is.obj(v))) if (is.id(k) && Number.isFinite(n)) o[k] = n; return Object.keys(o).length ? o : null; }),
+      pauses: items(h.pauses, p => is.day(p.from) && is.day(p.to) && p.from <= p.to && p) }; }).map(h => { for (const k of ['was', 'pauses']) if (!h[k]?.length) delete h[k]; for (const k of ['part', 'unit', 'maybe', 'late', 'lateAt', 'lateFrom']) if (!h[k]) delete h[k]; return h; }),
+    checks: byDay(s.checks, ids), half: byDay(s.half, ids), late: byDay(s.late, ids), hide: byDay(s.hide, ids), counts: byDay(s.counts, v => { const o = {}; for (const [k, n] of Object.entries(is.obj(v))) if (is.id(k) && Number.isFinite(n)) o[k] = n; return Object.keys(o).length ? o : null; }),
     mins: byDay(s.mins, v => { const o = {}; for (const [k, l] of Object.entries(is.obj(v))) if (is.id(k)) { const x = items(l, e => { const m = is.int(e.m, 0, 1440); return m && trim({ ...e, m, s: is.text(e.s, 60).trim() || null }); }); if (x.length) o[k] = x; } return Object.keys(o).length ? o : null; }),
     tally: byDay(s.tally, v => { const o = {}; for (const [k, n] of Object.entries(is.obj(v))) { const x = is.id(k) && is.int(n, 0, MOST); if (x) o[k] = x; } return Object.keys(o).length ? o : null; }),
     sleep: byDay(s.sleep, night), plans: byDay(s.plans, p => { p = is.obj(p); return { ...p, tBed: is.time(p.tBed), tWake: is.time(p.tWake), gHours: is.num(p.gHours, 0, 1440) }; }),
@@ -64,7 +64,7 @@ function adopt(s) {
   const f = fresh(); s = checked(s);
   f.settings.marginHours = s.settings?.margin ?? f.settings.marginHours;   // one setting used to cover the times and the hours
   if (!s.yn) s = { ...s, counts: yesNo(s) };
-  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, mins: s.mins || {}, tally: s.tally || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, late: s.late || {}, none: s.none || {}, tests: s.tests || [], dates: s.dates || [], days: s.days || {}, focus: s.focus || {}, settings: { ...f.settings, ...(s.settings || {}) } };
+  return { ...f, ...s, v: 1, yn: 1, half: s.half || {}, counts: s.counts || {}, mins: s.mins || {}, tally: s.tally || {}, naps: s.naps || [], plans: s.plans || {}, off: s.off || {}, late: s.late || {}, hide: s.hide || {}, none: s.none || {}, tests: s.tests || [], dates: s.dates || [], days: s.days || {}, focus: s.focus || {}, settings: { ...f.settings, ...(s.settings || {}) } };
 }
 /* habits to cut back on used to be a count a day, where nothing logged meant none. They are now did it (1) or didn't (0),
    so fill in the days gone by to keep the record as it was */
@@ -206,6 +206,7 @@ function merge(was, theirs, mine) {
   for (const d in s.checks) s.checks[d] = s.checks[d].filter(id => !gone.has(id));
   for (const d in s.half) s.half[d] = s.half[d].filter(id => !gone.has(id) && !s.checks[d]?.includes(id));
   for (const d in s.late) s.late[d] = s.late[d].filter(id => live.has(id) && (s.checks[d]?.includes(id) || s.half[d]?.includes(id)));   // late only means something on a day it was done
+  for (const d in s.hide) s.hide[d] = s.hide[d].filter(id => live.has(id));
   for (const o of [s.counts, s.mins, s.tally]) for (const d in o) for (const id of gone) delete o[d][id];
   return adopt(s);
 }
@@ -225,13 +226,13 @@ const isFlex = h => h.freq.type === 'weekly' || h.freq.type === 'monthly';
 const running = (h, s) => s >= h.start && (!h.end || s <= h.end) && (!h.archived || s < h.archived);
 /* h.pauses holds the breaks from one habit, first and last day included. Nothing is due in one and the streak is kept.
    A day with something logged on it is never paused, so what was done always counts */
-const pausedOn = (h, s) => { const p = h.pauses?.find(p => s >= p.from && s <= p.to); return p && !(isReduce(h) ? did(h, s) != null : amount(h, s)) ? p : null; };
+const pausedOn = (h, s) => { const p = isHidden(h, s) ? { from: s, to: s } : h.pauses?.find(p => s >= p.from && s <= p.to); return p && !(isReduce(h) ? did(h, s) != null : amount(h, s)) ? p : null; };
 const active = (h, s) => running(h, s) && !pausedOn(h, s);
 /* the pause a habit is in, or the next one coming */
 const pauseOf = h => (h.pauses || []).filter(p => p.to >= today()).sort((a, b) => a.from < b.from ? -1 : 1)[0] || null;
 const dayName = d => d === addDays(today(), 1) ? 'tomorrow' : d === today() ? 'today' : `${fmtDay(d)}${Math.abs(dayDiff(today(), d)) > 180 ? ` ${d.slice(0, 4)}` : ''}`;
 /* why a habit is not on Today: it has not started, or it is paused. Empty for the rest */
-const waiting = h => { const t = today(), p = pausedOn(h, t), l = lastDay(h); return l && l < t ? '' : h.start > t ? `Starts ${dayName(h.start)}` : !p ? '' : l && p.to >= l ? `Paused until it ends ${dayName(l)}` : `Paused, back ${dayName(addDays(p.to, 1))}`; };
+const waiting = h => { const t = today(), p = isHidden(h, t) && h.start <= t ? null : pausedOn(h, t), l = lastDay(h); return l && l < t ? '' : h.start > t ? `Starts ${dayName(h.start)}` : !p ? '' : l && p.to >= l ? `Paused until it ends ${dayName(l)}` : `Paused, back ${dayName(addDays(p.to, 1))}`; };
 /* the last day a habit runs (its end date, or the day before it was archived), or null */
 const lastDay = h => { const x = h.archived ? addDays(h.archived, -1) : null; return h.end && (!x || h.end < x) ? h.end : x; };
 const upTo = h => { const t = today(), l = lastDay(h); return l && l < t ? l : t; };
@@ -248,7 +249,9 @@ function amount(h, s) {
 }
 /* to the half below, so that nearly done never reads as done */
 const halves = n => { const k = Math.floor(n * 2 + 1e-6) / 2; return k % 1 ? `${Math.floor(k) || ''}½` : `${k}`; };
+/* h.maybe is a habit with no set days that only counts when it happens: due on the days it was done and on no others */
 function scheduled(h, s) {
+  if (h.maybe) return amount(h, s) > 0;
   const f = freqAt(h, s);
   if (f.type === 'daily') return true;
   if (f.type === 'days') return f.days.includes(dow(s));
@@ -283,6 +286,7 @@ function countIn(h, a, b) {
 }
 function describe(h) {
   const f = h.freq;
+  if (h.maybe) return `If it happens${f.time ? `, ${dur(f.time)}` : f.count ? `, ${f.count}${h.unit ? ` ${h.unit}` : ' each time'}` : ''}`;
   if (f.total) return `${dur(f.total)} a week`;
   if (f.time) return `${describe({ freq: { ...f, time: 0 } })}, ${dur(f.time)}`;
   if (f.count) return `${describe({ freq: { ...f, count: 0 } })}, ${f.count}${h.unit ? ` ${h.unit}` : ' each time'}`;
@@ -361,7 +365,7 @@ const TOPICS = ['Exercise', 'Mental', 'Health', 'Study', 'Home', 'Food', 'Social
 const allTopics = () => [...new Set([...TOPICS, ...S.habits.map(h => h.topic).filter(Boolean)])];
 const topicTag = h => h.topic ? `<b class="topic">${esc(h.topic)}</b>` : '';
 function streak(h) {
-  const t = today();
+  const t = today(); if (h.maybe) return 0;
   if (!isFlex(h)) {
     let n = 0;
     for (let d = upTo(h), i = 0; i < 1500 && d >= h.start; i++, d = addDays(d, -1)) {
@@ -385,12 +389,14 @@ function streakText(h) {
   return u ? `${n}-${u} streak` : `${n} in a row`;
 }
 function nextDue(h, s) {
+  if (h.maybe) return null;
   const p = pausedOn(h, addDays(s, 1)); if (h.start > s) s = addDays(h.start, -1); else if (p) s = p.to;
   for (let i = 1; i <= 62; i++) { const d = addDays(s, i); if (active(h, d) && scheduled(h, d) && !isOff(d)) return d; }
   return null;
 }
 /* how a habit stands on one day: what group it falls in on the Today view */
 function standing(h, s) {
+  if (h.maybe) return { group: 'maybe' };
   if (!isFlex(h)) return { group: scheduled(h, s) ? 'due' : 'rest' };
   const [a, b] = period(h, s);
   const got = countIn(h, a, b), before = got - (h.freq.total ? countIn(h, s, s) : amount(h, s));
@@ -400,6 +406,7 @@ function standing(h, s) {
 /* the share of a habit done across a range of days, up to today. Fixed schedules: done on due days / due days.
    Flexible ones: ticks against the target, pro rata for the part of the range that has passed. */
 function score(h, a, b) {
+  if (h.maybe) return null;   // nothing was asked of it, so there is nothing to be a share of
   const t = today(), end = b < t ? b : t;
   const from = a > h.start ? a : h.start;
   const l = lastDay(h), to = l && l < end ? l : end;
@@ -517,7 +524,7 @@ function roll(el, to) {
 const UNDER = { month: 'insights', settings: 'today' };
 const backBtn = (to, name) => `<button type="button" class="back" data-act="goto" data-v="${to}">${ICON.left}${name}</button>`;
 function render() {
-  if (DRAG.on) return;   // it is drawn again when what is being moved is let go
+  if (DRAG.on || SWIPE.on || SWIPE.busy) return;   // it is drawn again when what is being moved is let go
   const fn = { today: renderToday, month: renderMonth, sleep: renderSleep, insights: renderInsights, settings: renderSettings }[V.tab];
   const next = document.createElement('div');
   next.className = 'view'; next.dataset.tab = V.tab;
@@ -600,7 +607,7 @@ function renderToday() {
       <p>Add something you want to do more often, or something you want to cut back on.</p>
       <button class="btn primary" data-act="new-habit">${ICON.plus} Add a habit</button></section>`;
   }
-  const groups = { due: [], met: [], rest: [] };
+  const groups = { due: [], maybe: [], met: [], rest: [] };
   for (const h of list) groups[standing(h, s).group].push(h);
   const flagged = groups.due.filter(h => focusNote(h, s)); if (!S.settings.ownOrder) groups.due = [...flagged, ...groups.due.filter(h => !flagged.includes(h))];   // this month's focuses come first, until the habits have been put in an order by hand
   const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
@@ -623,13 +630,14 @@ function renderToday() {
     ? byTopic.map(x => `<div class="tgroup" data-topic="${esc(x)}"><h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}</div>`).join('') : rows(groups.due)) : '';
   const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => holdRow(h, reduceRow(h, s))).join('')) : '';
   const secs = [['due', dueSec], ['cut', cutSec]].filter(x => x[1]), both = `<div>${(S.settings.cutFirst ? secs.reverse() : secs).map(([k, x]) => `<div data-sec="${k}">${x}</div>`).join('')}</div>`;
+  const maybeSec = groups.maybe.length ? card('If it happens', (n => n ? `${n} done` : 'only ever adds')(groups.maybe.filter(h => amount(h, s)).length), rows(groups.maybe)) : '';
   const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
   const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
   /* everything that is not needed on most days, behind one row */
   const part = (title, arr, rest) => arr.length ? `<section class="glass card flush"><h3 class="sub">${title}</h3>${rows(arr, rest)}</section>` : '', now = s === today();
   const n = groups.met.length + groups.rest.length + (now ? S.habits.filter(waiting).length : 0);
   const more = `<section class="glass card flush">${foldRow('more', 'More', n ? plural(n, 'habit') : '')}</section>${V.open.more ? part('Target met', groups.met) + part('Not due today', groups.rest, true) + (now ? waitCard() : '') + (off ? '' : offRow) : ''}`;
-  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + both + nightRow(s) + more;
+  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + both + maybeSec + hiddenCard(s) + nightRow(s) + more;
 }
 /* habits that are paused or have not started yet, so none of them goes missing */
 function waitCard() {
@@ -647,10 +655,14 @@ function reduceRow(h, s) {
     <div class="ynbox" role="group" aria-label="${esc(h.name)}">${opt(0, 'Didn’t')}${opt(1, 'Did it')}</div>
   </div>`;
 }
+/* the last day something was logged for a habit, going back from a day */
+const lastDone = (h, s) => { for (let i = 0; i < 400 && s >= h.start; i++, s = addDays(s, -1)) if (amount(h, s)) return s; return null; };
+const doneDays = (h, a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (running(h, d) && amount(h, d)) n++; return n; };
 /* one quiet line each; everything else about the habit is in its sheet */
 function habitRow(h, s, rest, grouped) {
   const done = isDone(h, s), half = isHalf(h, s), st = standing(h, s), n = streak(h), slip = !done && s === today() && slips()[h.id];
   let sub = isFlex(h) ? `${halves(st.got)} of ${st.need} this ${h.freq.type === 'weekly' ? 'week' : 'month'}` : describe(h);
+  if (h.maybe) { const l = lastDone(h, addDays(s, -1)), ago = l && dayDiff(l, s); sub = !l ? 'Not done yet' : ago === 1 ? 'Last done the day before' : `Last done ${ago} days ago`; }
   if (rest && !isFlex(h)) { const x = nextDue(h, s); if (x) sub = `Next ${relDay(x) === 'Tomorrow' ? 'tomorrow' : fmtDay(x)}`; }
   const focus = !rest && focusNote(h, s);
   if (timedOn(h, s)) return timeRow(h, s, focus ? `${FLAG}${esc(focus)}. ` : grouped ? '' : topicTag(h));
@@ -677,12 +689,13 @@ function habitInfo(id) {
   if (cut) { const x = didIn(h, m, t), run = clearRun(h); rows.push(li('This week', '', days_(didIn(h, weekStart(t), t).did)), li('Avoided this month', '', x.n ? `${Math.round((1 - x.did / x.n) * 100)}%` : '–'), li('Days without it', 'since the last time', run)); }
   else {
     const x = score(h, m, t), st = standing(h, t), nx = !isFlex(h) && nextDue(h, t);
-    rows.push(li('Streak', '', streak(h) ? streakLen(h, streak(h)) : 'None yet'), li('Done this month', x ? (timeOf(h.freq) ? dur(minsIn(h, m, t)) : isFlex(h) ? `${halves(x.done)} ${x.done === 1 ? 'time' : 'times'}` : `${halves(x.num)} of ${x.den} due`) : '', x ? `${Math.round(x.pct * 100)}%` : '–'));
+    if (h.maybe) { const l = lastDone(h, t); rows.push(li('This month', '', plural(doneDays(h, m, t), 'time')), li('Last four weeks', '', plural(doneDays(h, addDays(t, -27), t), 'time')), li('Last done', '', l ? esc(relDay(l)) : 'Not yet')); }
+    else rows.push(li('Streak', '', streak(h) ? streakLen(h, streak(h)) : 'None yet'), li('Done this month', x ? (timeOf(h.freq) ? dur(minsIn(h, m, t)) : isFlex(h) ? `${halves(x.done)} ${x.done === 1 ? 'time' : 'times'}` : `${halves(x.num)} of ${x.den} due`) : '', x ? `${Math.round(x.pct * 100)}%` : '–'));
     if (timeOf(h.freq)) rows.push(li('Time this week', h.freq.total ? `goal ${dur(h.freq.total)}` : '', dur(minsIn(h, weekStart(t), t))));
     if (h.late) { const l = Object.keys(S.late).filter(d => d >= m && d <= t && wasLate(h, d)).length; rows.push(li('Late this month', h.lateAt ? `after ${esc(h.lateAt)}` : '', plural(l, 'time'))); }
     if (h.freq.count) rows.push(li('In total this month', '', `${tallyIn(h, m, t).toLocaleString('en-GB')}${h.unit ? ` ${esc(h.unit)}` : ''}`));
     if (isFlex(h) && !h.freq.total) rows.push(li(h.freq.type === 'weekly' ? 'This week' : 'This month', '', `${halves(st.got)} of ${st.need}`));
-    rows.push(li('Strength', 'climbs with each one done', `${strength(h)} of 100`));
+    if (!h.maybe) rows.push(li('Strength', 'climbs with each one done', `${strength(h)} of 100`));
     if (nx) rows.push(li('Next due', '', esc(relDay(nx))));
   }
   rows.push(li(h.start > t ? 'Starts' : 'Started', '', esc(dayName(h.start))));
@@ -697,11 +710,13 @@ function habitInfo(id) {
       <div class="group"><div class="gt">Last 4 weeks</div><div class="cal"${cut ? ' style="--c:var(--good)"' : ''}><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>${cells}</div></div>
       <div class="group list">${rows.join('')}</div>
       <button type="button" class="btn block" data-with style="margin-bottom:12px">What goes with it</button>
+      ${running(h, day) && day <= t ? `<button type="button" class="btn block" data-hide style="margin-bottom:12px">${isHidden(h, day) && pausedOn(h, day) ? `Put back ${day === t ? 'today' : 'that day'}` : `Not ${day === t ? 'today' : 'that day'}`}</button>` : ''}
       ${ran ? `<button type="button" class="btn block" data-pause style="margin-bottom:12px">${pz ? 'Change or end the pause' : 'Pause this habit'}</button>` : ''}
       ${finds.length ? `<div class="group list"><div class="gt">Patterns</div>${finds.map(f => `<button type="button" class="set-row" data-f="${esc(f.id)}"><span class="l grow">${f.say}</span>${chip(f.sure)}</button>`).join('')}</div>` : ''}
     </div>`, root => {
     root.querySelector('[data-close]').onclick = closeSheet;
     root.querySelector('[data-go]').onclick = () => habitSheet(id);
+    if ($('[data-hide]', root)) $('[data-hide]', root).onclick = () => { closeSheet(); if (isHidden(h, day) && pausedOn(h, day)) { putHidden(h, day, false); save(); DONE.last = null; render(); } else notToday(id, day); };
     $('[data-with]', root).onclick = () => { closeSheet(); V.one = id; V.ins_ = 'habits'; V.tab === 'insights' ? (window.scrollTo(0, 0), render()) : go('insights'); };
     $$('.lt [data-v]', root).forEach(b => b.onclick = () => { putLate(h, day, b.dataset.v === '1'); save(); buzz(8); render(); habitInfo(id); });
     if ($('[data-pause]', root)) $('[data-pause]', root).onclick = () => pauseSheet(id);
@@ -802,7 +817,7 @@ function renderMonth() {
         if (st.includes('pre') || st.includes('future')) return still(d);
         return `<td${tdc(d)}><button class="cell ${st}${timeCell(h, d)}"${timeShade(h, d, timeCell(h, d)) || ` style="--c:${hc(h)}"`} data-act="cell" data-id="${h.id}" data-d="${d}" aria-label="${esc(h.name)}, ${esc(fmtDay(d))}: ${timeCell(h, d) ? `${dur(minsOn(h, d))}, ` : ''}${{ done: 'done', half: 'partly done', open: 'not done', off: 'not due', due: 'due', miss: 'missed' }[st]}">${st === 'done' ? ICON.check : ''}</button></td>`;
       }).join('');
-      row(gdot(hc(h)), esc(h.name), s ? `<b>${Math.round(s.pct * 100)}%</b> ${timeOf(h.freq) ? dur(minsIn(h, a, b)) : isFlex(h) ? `${halves(s.done)} ${s.done === 1 ? 'time' : 'times'}` : `${halves(s.num)} of ${s.den}`}` : esc(describe(h)), cells);
+      row(gdot(hc(h)), esc(h.name), s ? `<b>${Math.round(s.pct * 100)}%</b> ${timeOf(h.freq) ? dur(minsIn(h, a, b)) : isFlex(h) ? `${halves(s.done)} ${s.done === 1 ? 'time' : 'times'}` : `${halves(s.num)} of ${s.den}`}` : h.maybe ? `<b>${doneDays(h, a, b < t ? b : t)}</b> this month` : esc(describe(h)), cells);
     }
     row('', 'Each day', 'green for a good day', days.map(d => d > t ? null : judge(d)).map((x, i) => `<td${tdc(days[i])}>${!x ? '' : `<div class="daybar${x.good ? ' good' : ''}" title="${Math.round(x.share * 100)}${x.points == null ? '%' : ' points'}"><span style="height:${Math.max(8, x.share * 100)}%"></span></div>`}</td>`).join(''));
   }
@@ -1145,7 +1160,7 @@ function habitSheet(id) {
   };
   const timed = f.time ? 'day' : f.total ? 'week' : ''; if (f.total) d.type = 'daily';
   V.newKind = null;
-  const types = [['daily', 'Every day'], ['days', 'Set days'], ['weekly', 'Times a week'], ['monthly', 'Times a month'], ['interval', 'Every few days']];
+  const types = [['daily', 'Every day'], ['days', 'Set days'], ['weekly', 'Times a week'], ['monthly', 'Times a month'], ['interval', 'Every few days'], ['maybe', 'If it happens']]; if (h?.maybe) d.type = 'maybe';
   openSheet(`
     <form id="hform" autocomplete="off">
       <header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">${h ? 'Edit habit' : 'New habit'}</h3><button class="btn primary" type="submit">Save</button></header>
@@ -1155,6 +1170,7 @@ function habitSheet(id) {
           <p class="hint" data-kind="reduce">Something you want to do less: each day, say if you did it or didn’t, and see if it is going down.</p></div>
         <label class="field"><span class="fl">Name</span><input type="text" name="name" required maxlength="40" placeholder="e.g. Read 20 pages" value="${esc(d.name)}"></label>
         <div class="field" data-kind="build" id="often"><span class="fl">How often</span><div class="seg wrap">${types.map(([v, l]) => `<label><input type="radio" name="type" value="${v}" ${d.type === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+        <p class="hint" data-for="maybe" style="margin:-4px 4px 14px">For things with no set days, like a run or going to lectures. It is never due and never missed, so it cannot take points away. Doing it adds to the day.</p>
         <div class="field" data-for="days"><span class="fl">On these days</span><div class="days">${DOW.map((n, i) => `<button type="button" data-day="${i}" aria-pressed="${d.days.includes(i)}">${n}</button>`).join('')}</div></div>
         <div class="field" data-for="weekly"><span class="fl">Times each week, any days (weeks start on Monday)</span><div class="stepper" data-step="wn" data-min="1" data-max="7"><button type="button" data-d="-1" aria-label="Fewer">−</button><output>${d.wn}</output><button type="button" data-d="1" aria-label="More">+</button></div></div>
         <div class="field" data-for="monthly"><span class="fl">Times each month, any days</span><div class="stepper" data-step="mn" data-min="1" data-max="31"><button type="button" data-d="-1" aria-label="Fewer">−</button><output>${d.mn}</output><button type="button" data-d="1" aria-label="More">+</button></div></div>
@@ -1219,7 +1235,7 @@ function habitSheet(id) {
         if (!confirm(`Delete "${h.name}" and everything logged for it?`)) return;
         const backup = JSON.stringify(S);
         S.habits = S.habits.filter(x => x.id !== h.id);
-        for (const o of [S.checks, S.half, S.late]) for (const k in o) { o[k] = o[k].filter(x => x !== h.id); if (!o[k].length) delete o[k]; }
+        for (const o of [S.checks, S.half, S.late, S.hide]) for (const k in o) { o[k] = o[k].filter(x => x !== h.id); if (!o[k].length) delete o[k]; }
         for (const o of [S.counts, S.mins, S.tally]) for (const k in o) { delete o[k][h.id]; if (!Object.keys(o[k]).length) delete o[k]; }
         save(); closeSheet(); render();
         toast(`Deleted ${h.name}`, 'Undo', () => { S = JSON.parse(backup); save(); render(); });
@@ -1236,7 +1252,7 @@ function habitSheet(id) {
       const by = kind === 'build' && form.by.value === 'time' && form.per.value, goal = by === 'week' ? hmRead('gw', form) : by ? hmRead('gd', form) : 0;
       if (by && !goal) { toast('Choose a time for the goal'); return; }
       if (kind === 'build' && by !== 'week' && type === 'days' && !d.days.length) { toast('Pick at least one day'); return; }
-      const freq = by === 'week' ? { type: 'weekly', n: 7, total: goal } : type === 'days' ? { type, days: [...d.days].sort() } : type === 'weekly' ? { type, n: d.wn } : type === 'monthly' ? { type, n: d.mn } : type === 'interval' ? { type, every: d.every } : { type };
+      const freq = by === 'week' ? { type: 'weekly', n: 7, total: goal } : type === 'days' ? { type, days: [...d.days].sort() } : type === 'weekly' ? { type, n: d.wn } : type === 'monthly' ? { type, n: d.mn } : type === 'interval' ? { type, every: d.every } : { type: 'daily' };
       if (by === 'day') freq.time = goal;
       const counted = kind === 'build' && form.by.value === 'count'; if (counted) { const n = is.int(+form.count.value, 0, MOST, 0); if (!n) { toast('Choose a number for the goal'); return; } freq.count = n; }
       addTopic();
@@ -1247,6 +1263,7 @@ function habitSheet(id) {
       if (form.part) data.part = (kind === 'build' && form.part.value) || undefined;
       data.late = (kind === 'build' && !form.by.value && form.late.checked) || undefined;
       data.lateAt = (data.late && is.time(form.lateAt.value)) || undefined; data.lateFrom = data.late && (h?.late ? h.lateFrom : h ? today() : start);   // the days before it was switched on do not count as on time
+      data.maybe = (kind === 'build' && by !== 'week' && type === 'maybe') || undefined;
       if (!data.name) return;
       if (h && start > h.start && loggedBefore(h, start) && !confirm(`Everything logged for "${h.name}" before ${fmtDay(start)} will be hidden. To stop for a while and keep it, use Pause instead. Change the start date anyway?`)) return;
       const kept = h ? editHabit(h, data) : ''; if (!h) S.habits.push({ id: uid(), archived: null, ...data });
@@ -1548,7 +1565,7 @@ let hold = null, held = false;
 const endHold = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); hold = null; } };
 app.addEventListener('pointerdown', e => {
   held = false; endHold();
-  dragStart(e);
+  dragStart(e); swipeStart(e);
   const b = e.target.closest('[data-act="tick"], [data-act="cell"], [data-act="rcell"], [data-act="did"][data-v="1"]'), h = b && !e.button && S.habits.find(x => x.id === b.dataset.id); if (!h || (!isReduce(h) && measuredOn(h, b.dataset.d))) return;
   b.classList.add('holding');
   hold = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => {
@@ -1558,8 +1575,8 @@ app.addEventListener('pointerdown', e => {
     render();
   }, 450) };
 });
-app.addEventListener('pointermove', e => { dragMove(e); if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); }, { passive: true });
-for (const k of ['pointerup', 'pointercancel']) app.addEventListener(k, () => { endHold(); dragEnd(); });
+app.addEventListener('pointermove', e => { dragMove(e); swipeMove(e); if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); }, { passive: true });
+for (const k of ['pointerup', 'pointercancel']) app.addEventListener(k, () => { endHold(); dragEnd(); swipeEnd(k === 'pointercancel'); });
 app.addEventListener('contextmenu', e => { if (DRAG.el || e.target.closest('[data-act="tick"], [data-act="cell"], [data-act="rcell"], [data-act="did"]')) e.preventDefault(); });
 app.addEventListener('click', e => {
   if (held) { held = false; return; }   // the click that ends a hold
@@ -1577,6 +1594,7 @@ app.addEventListener('click', e => {
     if (on) $(`[data-act="${act}"][data-id="${h.id}"][data-d="${b.dataset.d}"]`)?.classList.add('pop');
     return;
   }
+  if (act === 'unhide') { const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return; putHidden(h, b.dataset.d, false); save(); DONE.last = null; buzz(8); render(); return; }
   if (act === 'grow') { const v = judge(V.day, true); if (v) growDay(v); return; }
   if (act === 'late') { const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return; putLate(h, b.dataset.d, b.dataset.v === '1'); save(); buzz(8); render(); return; }
   if (act === 'goto') { if (b.dataset.v === 'insights') V.ins_ = ''; if (V.tab !== b.dataset.v) return go(b.dataset.v); window.scrollTo(0, 0); render(); return; }

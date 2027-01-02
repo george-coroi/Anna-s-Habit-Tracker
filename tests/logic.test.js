@@ -318,6 +318,18 @@ const path = require('path');
       eq('counts from two devices are both kept', (() => { const w = { ...fresh(), habits: [C()] }, x = JSON.parse(JSON.stringify(w)), y = JSON.parse(JSON.stringify(w)); x.tally = { [t]: { w: 3 } }; y.tally = { [D(-1)]: { w: 8 } }; return merge(w, x, y).tally; })(), { [t]: { w: 3 }, [D(-1)]: { w: 8 } });
       eq('every theme has an ending', SCENES.map(x => x[0]).filter(k => !FINISH[k]), []); eq('and is in one group', SCENES.map(x => x[0]).filter(k => LOOKS.filter(g => g[2].includes(k)).length !== 1), []);
       S = adopt(JSON.parse(keep)); edits++; }
+    // if it happens, and not today
+    { const keep = JSON.stringify(S), t = today(), y = addDays(t, -1), B = (id, x = {}) => ({ id, name: id, color: '#007AFF', kind: 'build', freq: { type: 'daily' }, start: addDays(t, -40), ...x }), mk = hs => { S = adopt({ ...fresh(), habits: hs }); edits++; };
+      mk([B('a'), B('b'), B('run', { maybe: true })]); S.checks = { [y]: ['a'] }; edits++; const run = S.habits[2], p0 = judge(y, true); eq('one that only counts if it happens costs nothing', [p0.habits, p0.due, judge(y).due], [50, 2, 2]);
+      S.checks[y].push('run'); edits++; eq('and adds when it does', [judge(y, true).habits, judge(y, true).due, judge(y).due], [67, 3, 3]);
+      eq('it has no misses, no streak and no score', [score(run, addDays(t, -20), t), streak(run), nextDue(run, t), describe(run), unticked(y)], [null, 0, null, 'If it happens', ['b']]);
+      eq('days without it are still there to compare', grid().rows.find(r => r.h.id === 'run').v.slice(-3), [0, 0, 1]);
+      const [a, b] = S.habits; S.checks = { [y]: ['a'], [addDays(t, -2)]: ['a', 'b'], [t]: ['b'] }; edits++; eq('a missed day breaks the streak', streak(b), 1); putHidden(b, y, true); edits++;
+      eq('not that day leaves it out of the points', [judge(y, true).habits, judge(y, true).due, active(b, y)], [100, 1, false]); eq('and is not a miss', [streak(b), score(b, addDays(t, -2), t).den, grid().rows.find(r => r.h.id === 'b').v.at(-1)], [2, 2, null]);
+      S.checks[t] = ['a']; edits++; notToday('a', t); eq('hiding one takes its tick off', [S.checks[t], S.hide[t]], [undefined, ['a']]); $('#toast button').click(); eq('and Undo brings both back', [S.checks[t], S.hide[t]], [['a'], undefined]);
+      eq('both are kept in a backup', (x => [x.hide, x.habits[2].maybe])(adopt(JSON.parse(JSON.stringify(S)))), [{ [y]: ['b'] }, true]);
+      eq('and sync from two devices', (() => { const w = JSON.parse(JSON.stringify(S)), m = { ...w, hide: { ...w.hide, [t]: ['a'] } }, o = { ...w, checks: { ...w.checks, [addDays(t, -5)]: ['a'] } }, z = merge(w, o, m); return [z.hide[t], z.checks[addDays(t, -5)]]; })(), [['a'], ['a']]);
+      S = adopt(JSON.parse(keep)); edits++; }
     // partly, for cutting back; and putting things in an order
     { const keep = JSON.stringify(S), y = addDays(today(), -1), B = (id, x = {}) => ({ id, name: id, color: '#007AFF', kind: 'build', freq: { type: 'daily' }, start: addDays(y, -5), ...x }); S = adopt({ ...fresh(), habits: [B('a', { topic: 'Health' }), B('b', { topic: 'Study' }), B('c', { topic: 'Health' }), B('x', { kind: 'reduce' }), B('z', { kind: 'reduce' }), B('d')] }); edits++; V.tab = 'today'; V.day = today();
       const [x, z] = reduces(); setDid(x, y, 0.5); setDid(z, y, 0); eq('partly counts for half, and as a day it was done', [didIn(x, y, y), did(x, y), clearRun(x), bonusRows(y).find(r => r[0] === 'Cutting back').slice(1, 3)], [{ n: 1, did: 0.5 }, true, 0, ['1½ of 2 avoided', 8]]);

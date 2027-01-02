@@ -37,8 +37,9 @@ Not every habit is daily. Each one can be:
 - a number of times a week, on any days
 - a number of times a month, on any days
 - every few days, counted from a start date
+- if it happens, for things with no set days: never due and never missed, and doing it adds to the day
 
-A missed day only counts against a habit that was due that day. Weekly and monthly habits are judged on the total. A habit can also have an end date, after which it stops being due but keeps its history. The start date can be any day, and one still to come waits under **Starting later** on Today.
+A missed day only counts against a habit that was due that day. Swipe a habit on Today all the way to the left when it is **not for today**: it is left out of that day, so it costs no points and is not a miss. It waits under Not today, where it can be put back, and returns the next day. Weekly and monthly habits are judged on the total. A habit can also have an end date, after which it stops being due but keeps its history. The start date can be any day, and one still to come waits under **Starting later** on Today.
 
 **Pause** gives one habit a break, until a date or for a number of days, and it comes back by itself. Open a habit to find it. Nothing is due while it is paused, the streak is kept, and the paused days are left out of every score.
 
@@ -213,6 +214,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `late.js` | doing a habit late, and what goes with one habit |
 | `pad.js` | logging a night with the number pad |
 | `drag.js` | moving habits and sections about |
+| `swipe.js` | leaving a habit out of a day |
 | `steady.js` | sleep against the plan |
 | `insights.js` | the Progress tab, two-week tests and catch up |
 | `groups.js` | insights by topic, hashtag and stretch of time |

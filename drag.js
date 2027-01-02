@@ -54,4 +54,4 @@ const topicsSorted = l => {
   if (l.includes('')) named.splice(Math.min(S.settings.topicless ?? named.length, named.length), 0, ''); return named;
 };
 /* a scroll must not start once something has been picked up */
-document.addEventListener('touchmove', e => { if (DRAG.on && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if ((DRAG.on || SWIPE.on) && e.cancelable) e.preventDefault(); }, { passive: false });

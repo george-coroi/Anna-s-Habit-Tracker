@@ -25,7 +25,7 @@ const oneHabit = (h, how) => once(`one-${h.id}-${how}`, () => {
   const share = { share: true }, night = n => S.sleep[addDays(n.d, 1)], kept = k => n => { const e = night(n), c = e && calc(e); return !c || (k === 'onBed' ? c.bedOff : k === 'onWake' ? c.wakeOff : c.asleep) == null ? null : +c[k]; };
   for (const x of g.rows) if (x !== r) add({ h: x.h, name: esc(x.h.name) }, n => filled(n, x) ? x.v[n.i] : null, share);
   const rest = buildRows().filter(x => x !== r);
-  if (rest.length > 1) add({ name: 'Your other habits', note: 'the share of them done' }, n => filled(n) ? avg(rest.map(x => x.v[n.i])) : null, { share: true, least: 0.08 });
+  if (rest.length > 1) add({ name: 'Your other habits', note: 'the share of them done' }, n => filled(n) ? avg(rest.filter(x => x.v[n.i] || !x.h.maybe).map(x => x.v[n.i])) : null, { share: true, least: 0.08 });
   add({ name: 'Bedtime on plan', note: 'that night' }, kept('onBed'), share); add({ name: 'Wake time on plan', note: 'the next morning' }, kept('onWake'), share); add({ name: 'Hours asleep on goal', note: 'that night' }, kept('onHours'), share);
   add({ name: 'The day going to its focus' }, n => { const w = dayOf(n.d).went; return w ? +(w === 'yes') : null; }, share);
   const all = sets.map(s => ({ ...s, c: compare(s.l, { many: sets.length, ...s.o }) }));

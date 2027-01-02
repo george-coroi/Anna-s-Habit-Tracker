@@ -230,7 +230,7 @@ function catchCard() {
 }
 function catchSheet(list = blankDays(), i = 0) {
   const d = list[i]; if (!d) return;
-  const hs = S.habits.filter(h => active(h, d) && !isReduce(h) && (isFlex(h) || scheduled(h, d))), cuts = reduces().filter(h => active(h, d)), last = i === list.length - 1;
+  const hs = S.habits.filter(h => active(h, d) && !isReduce(h) && (isFlex(h) || h.maybe || scheduled(h, d))), cuts = reduces().filter(h => active(h, d)), last = i === list.length - 1;
   const body = () => `<p class="night-of">${esc(fmtLong(d))}</p>
     ${hs.length ? `<div class="group list">${hs.map(h => habitRow(h, d)).join('')}</div>` : ''}${cuts.length ? `<div class="group list">${cuts.map(h => reduceRow(h, d)).join('')}</div>` : ''}
     <p class="hint">Leave a habit blank if it was not done.</p>

@@ -12,12 +12,12 @@ const setMonth = (a, v) => { S.focus[monthKey(a)] = { ...S.focus[monthKey(a)], .
 
 /* how many times a habit is asked for in a month, without its days off */
 function askedFor(h, a) {
-  const b = monthEnd(a), n = monthDays(a).filter(d => active(h, d) && !isOff(d)).length;
+  const b = monthEnd(a), n = monthDays(a).filter(d => active(h, d) && !isOff(d)).length; if (h.maybe) return n;
   if (isFlex(h)) return Math.max(1, Math.round(freqAt(h, b).n * (h.freq.type === 'weekly' ? n / 7 : 1)));
   let k = 0; for (const d of monthDays(a)) if (active(h, d) && scheduled(h, d) && !isOff(d)) k++;
   return k;
 }
-const goalFor = (h, a) => { const n = askedFor(h, a); return Math.max(1, isFlex(h) ? n : Math.round(n * S.settings.goodDay / 100)); };
+const goalFor = (h, a) => { const n = askedFor(h, a); return Math.max(1, h.maybe ? Math.min(n, 8) : isFlex(h) ? n : Math.round(n * S.settings.goodDay / 100)); };
 /* one focus in its month: how far it got, where it is heading, and whether it was met (2), nearly (1) or not yet (0) */
 function focusStat(x, a) {
   const t = today(), b = monthEnd(a), end = b < t ? b : t, h = x.h && S.habits.find(y => y.id === x.h); if ((x.t === 'habit' || x.t === 'cut') && !h) return null;
@@ -114,6 +114,7 @@ function ideasFor(a) {
       continue;
     }
     if (f.type === 'monthly') continue;
+    if (h.maybe) continue;
     const due = days.filter(d => d < t && active(h, d) && scheduled(h, d)), done = sum(due.map(d => amount(h, d))); if (due.length < 4) continue;
     const p = done / due.length, on = Array.from({ length: 7 }, (_, w) => back.filter(d => dow(d) === w && active(h, d) && scheduled(h, d))).map(l => ({ n: l.length, p: l.length ? avg(l.map(d => amount(h, d))) : null }));
     if (f.type === 'days' && f.days.length < 7) {

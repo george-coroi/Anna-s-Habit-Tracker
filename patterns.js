@@ -48,7 +48,7 @@ const grid = () => once('grid', () => {
   const list = S.habits.filter(h => running(h, t));
   const rows = list.map(h => {
     const has = days.map(d => isReduce(h) ? did(h, d) != null : amount(h, d) > 0);
-    return { h, has, v: days.map((d, i) => !active(h, d) ? null : isReduce(h) ? (has[i] ? didAmt(h, d) : null) : has[i] ? amount(h, d) : isOff(d) || !(isFlex(h) || scheduled(h, d)) ? null : 0) };
+    return { h, has, v: days.map((d, i) => !active(h, d) ? null : isReduce(h) ? (has[i] ? didAmt(h, d) : null) : has[i] ? amount(h, d) : isOff(d) || !(isFlex(h) || h.maybe || scheduled(h, d)) ? null : 0) };
   });
   const base = days.map(d => !!S.sleep[d] || !!S.none[d]), n = days.map((_, i) => rows.filter(r => r.has[i]).length);
   /* was the day filled in, going by anything other than the habits being compared? */
@@ -97,7 +97,7 @@ const runs = () => once('runs', () => {
 });
 
 /* ---- how many due days it takes to come back after a miss ---- */
-const comebacks = () => once('comebacks', () => buildRows().filter(r => !isFlex(r.h)).map(r => {
+const comebacks = () => once('comebacks', () => buildRows().filter(r => !isFlex(r.h) && !r.h.maybe).map(r => {
   const gaps = []; let n = 0;
   for (const v of r.v) if (v != null) { if (v) { if (n) gaps.push(n); n = 0; } else n++; }
   const mid = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
@@ -114,7 +114,7 @@ const habitDays = () => once('habitDays', () => { const g = grid(); return build
 /* ---- light days against full ones. Each day is tested against what the habits due on it usually get, so a full day
    is not marked down for having harder habits on it ---- */
 const loadStats = () => once('load', () => {
-  const g = grid(), rows = buildRows().filter(r => !isFlex(r.h)), usual = rows.map(r => avg(r.v));
+  const g = grid(), rows = buildRows().filter(r => !isFlex(r.h) && !r.h.maybe), usual = rows.map(r => avg(r.v));
   const days = g.days.map((d, i) => { const due = rows.map((r, j) => [r.v[i], usual[j]]).filter(x => x[0] != null); return { n: due.length, y: avg(due.map(x => x[0])), t: avg(due.map(x => x[0] - x[1])), k: `${weekendDay(d)}`, ok: due.length && !isOff(d) && g.seen(i) }; }).filter(x => x.ok);
   const cuts = [...new Set(days.map(x => x.n))].sort((a, b) => a - b).slice(1).map(k => ({ k, few: Math.min(days.filter(x => x.n >= k).length, days.filter(x => x.n < k).length) })).sort((a, b) => b.few - a.few);
   if (!cuts.length || cuts[0].few < 8) return { days: days.length, same: days.length >= 28 };
@@ -235,12 +235,12 @@ function strength(h, to = today()) {
   }
   return Math.round(x * 100);
 }
-const strengths = () => once('strength', () => builds().filter(h => active(h, today()) && dayDiff(h.start, today()) >= 7).map(h => { const now = strength(h); return { h, now, by: now - strength(h, addDays(today(), -7)) }; }).sort((a, b) => b.now - a.now));
+const strengths = () => once('strength', () => builds().filter(h => !h.maybe && active(h, today()) && dayDiff(h.start, today()) >= 7).map(h => { const now = strength(h); return { h, now, by: now - strength(h, addDays(today(), -7)) }; }).sort((a, b) => b.now - a.now));
 
 /* ---- where each habit will finish this month at the rate so far ---- */
 const forecasts = () => once('forecast', () => {
   const t = today(), a = monthStart(t), b = monthEnd(t);
-  return builds().filter(h => active(h, t)).map(h => {
+  return builds().filter(h => !h.maybe && active(h, t)).map(h => {
     const from = h.start > a ? h.start : a, l = lastDay(h), to = l && l < b ? l : b;
     let done = 0, gone = 0, left = 0, target;
     if (isFlex(h)) {
@@ -266,7 +266,7 @@ function slips() {
   if (key === slipFor) return slipSet;
   slipFor = key; slipSet = {}; if (isOff(t)) return slipSet;
   const g = grid(), out = [], e = S.sleep[t], add = (h, p, why) => { if (p <= 0.5 && active(h, t) && standing(h, t).group === 'due') out.push({ h, p, why }); };
-  for (const r of buildRows()) if (!isFlex(r.h)) {
+  for (const r of buildRows()) if (!isFlex(r.h) && !r.h.maybe) {
     const l = g.days.map((d, i) => ({ d, i })).filter(x => r.v[x.i] != null).map(x => ({ on: dow(x.d) === dow(t), y: r.v[x.i], k: 0 })), c = compare(l, { min: 5, share: true, least: 0.25 });
     if (c?.clear && c.d < 0) add(r.h, c.on, `Often missed on ${DOW_LONG[dow(t)]}s`);
   }

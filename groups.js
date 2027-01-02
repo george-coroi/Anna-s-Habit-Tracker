@@ -14,7 +14,7 @@ const topics = () => once('topics', () => {
   const g = grid(), names = allTopics().filter(t => buildRows().some(r => r.h.topic === t));
   return names.map(t => {
     const rows = buildRows().filter(r => r.h.topic === t), due = g.days.map((_, i) => rows.map(r => r.v[i]).filter(x => x != null));
-    return { t, rows, hs: rows.map(r => r.h), any: due.map(l => l.length ? +l.some(x => x > 0) : null), v: due.map(avg) };
+    return { t, rows, hs: rows.map(r => r.h), any: due.map(l => l.length ? +l.some(x => x > 0) : null), v: g.days.map((_, i) => avg(rows.filter(r => r.v[i] || !r.h.maybe).map(r => r.v[i]))) };   // one that only counts when it happens does not bring the share down
   });
 });
 const topicTotal = (hs, a, b) => { const l = hs.filter(h => h.freq.type !== 'monthly').map(h => score(h, a, b)).filter(Boolean), den = sum(l.map(x => x.den)); const num = sum(l.map(x => x.num)); return den ? { p: num / den, num, den } : null; };
@@ -252,7 +252,7 @@ const pastDays = n => { const t = today(), from = firstDay(), a = from > addDays
 const termStats = () => once('term', () => {
   if (!S.dates.some(x => ['holiday', 'term'].includes(typeOf(x)))) return null;
   const days = pastDays(400), r = sides(days, inHoliday), t = today();
-  const hs = builds().filter(h => !isFlex(h)).map(h => { const l = days.filter(d => d < t && active(h, d) && scheduled(h, d) && !isOff(d)), a = l.filter(inHoliday), b = l.filter(d => !inHoliday(d)); return a.length >= 5 && b.length >= 5 ? { h, a: avg(a.map(d => amount(h, d))), b: avg(b.map(d => amount(h, d))), c: compare(l.map(d => ({ on: inHoliday(d), y: amount(h, d), k: 0 })), { many: 20, min: 5, share: true }) } : null; }).filter(x => x?.c?.clear);
+  const hs = builds().filter(h => !isFlex(h) && !h.maybe).map(h => { const l = days.filter(d => d < t && active(h, d) && scheduled(h, d) && !isOff(d)), a = l.filter(inHoliday), b = l.filter(d => !inHoliday(d)); return a.length >= 5 && b.length >= 5 ? { h, a: avg(a.map(d => amount(h, d))), b: avg(b.map(d => amount(h, d))), c: compare(l.map(d => ({ on: inHoliday(d), y: amount(h, d), k: 0 })), { many: 20, min: 5, share: true }) } : null; }).filter(x => x?.c?.clear);
   return { r, hs: hs.sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b)).slice(0, 3), any: Object.values(r).some(Boolean) };
 });
 const bigStats = () => once('big', () => { const past = S.dates.filter(x => leadOf(x) && x.start <= today()); return past.length ? { n: past.length, r: sides(pastDays(400), nearBig) } : null; });
