@@ -20,10 +20,10 @@ const goalSay = (a, b) => { const x = goalAt(a), t = today(); return x === goalA
 
 /* what there is to earn on a day: [name, note, points, the most it can give] */
 function bonusRows(d) {
-  const e = S.sleep[d], hits = e ? calc(e).hits : 0, x = dayOf(d), main = mainOf(d), cuts = reduces().filter(h => active(h, d)), kept = cuts.filter(h => did(h, d) === false).length, out = [];
+  const e = S.sleep[d], hits = e ? calc(e).hits : 0, x = dayOf(d), main = mainOf(d), cuts = reduces().filter(h => active(h, d)), kept = sum(cuts.map(h => did(h, d) == null ? 0 : 1 - didAmt(h, d))), out = [];
   out.push(['Sleep goals', e ? `${hits} of 3 hit` : 'log the night before', hits * BONUS.sleep, 3 * BONUS.sleep]);
   out.push(['The day’s focus', !main ? 'pick a kind of day, then say if it went to it' : !x.went ? `${esc(main)}, say if the day went to it` : `${esc(main)}, ${{ yes: 'went to it', part: 'partly', no: 'not this time' }[x.went]}`, { yes: BONUS.focus, part: BONUS.focus / 2 }[x.went] || 0, BONUS.focus]);
-  if (cuts.length) out.push(['Cutting back', `${kept} of ${cuts.length} avoided`, Math.round(BONUS.cut * kept / cuts.length), BONUS.cut]);
+  if (cuts.length) out.push(['Cutting back', `${halves(kept)} of ${cuts.length} avoided`, Math.round(BONUS.cut * kept / cuts.length), BONUS.cut]);
   const back = !!(x.better || x.missed || x.well); out.push(['Looking back', back ? 'done' : 'say how the day went', back ? BONUS.back : 0, BONUS.back]);
   return out;
 }

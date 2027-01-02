@@ -40,6 +40,7 @@ function checked(s) {
     theme: v => is.one(v, ['system', 'light', 'dark']), palette: v => ['night', 'sunset', 'mint', 'ember', 'sakura'].includes(v) || Object.hasOwn(PICTURES, v) ? v : 'night',
     margin: v => is.int(v, 0, 240, 15), marginHours: v => is.int(v, 0, 240, 15), goodDay: v => is.int(v, 10, 100, 80), goodWas: v => is.list(v).filter(w => is.day(w?.to) && is.int(w.v, 10, 100)).map(w => ({ to: w.to, v: is.int(w.v, 10, 100) })).sort((a, b) => a.to < b.to ? -1 : 1), group: v => is.one(v, ['off', 'on']), parts: v => is.one(v, ['off', 'on']), hello: v => is.one(v, ['on', 'off']), bank: v => is.one(v, ['on', 'off']),
     goalBed: v => goal(v, '22:30'), goalWake: v => goal(v, '07:00'), goalHours: v => is.int(v, 30, 1200, 480),
+    topics: v => is.words(v), topicless: v => is.int(v, 0, 60, 60), cutFirst: v => v === true, ownOrder: v => v === true,
   })) if (k in st) set[k] = f(st[k]);
   const night = e => { e = is.obj(e); return { ...e, score: is.num(e.score, 0, 100), asleep: is.num(e.asleep, 0, 1440), gHours: is.num(e.gHours, 0, 1440), tBed: is.time(e.tBed), tWake: is.time(e.tWake), aBed: is.time(e.aBed), aWake: is.time(e.aWake), tags: is.words(e.tags), note: is.text(e.note) }; };
   const out = { ...s, settings: set,
@@ -316,16 +317,19 @@ const isReduce = h => h.kind === 'reduce';
 const builds = () => S.habits.filter(h => !isReduce(h));
 const reduces = () => S.habits.filter(isReduce);
 const did = (h, s) => { const v = S.counts[s]?.[h.id]; return v == null ? null : v > 0; };
+/* 1 did it, 0.5 partly, 0 didn't, null not answered. Partly is still a day it was done, but counts for half in the totals */
+const didAmt = (h, s) => { const v = S.counts[s]?.[h.id]; return v == null ? null : v > 0 ? Math.min(1, v) : 0; };
+const days_ = n => `${halves(n)} ${n === 1 || n === 0.5 ? 'day' : 'days'}`, times_ = n => `${halves(n)} ${n === 1 || n === 0.5 ? 'time' : 'times'}`;
 function setDid(h, s, v) {
   const day = S.counts[s] || (S.counts[s] = {});
-  if (v == null) delete day[h.id]; else day[h.id] = v ? 1 : 0;
+  if (v == null) delete day[h.id]; else day[h.id] = v === 0.5 ? 0.5 : v ? 1 : 0;
   if (!Object.keys(day).length) delete S.counts[s];
   save();
 }
 /* days answered in a range, and on how many of them it was done */
 function didIn(h, a, b) {
   let n = 0, did = 0;
-  for (const d in S.counts) { const v = S.counts[d][h.id]; if (d >= a && d <= b && v != null) { n++; if (v) did++; } }
+  for (const d in S.counts) { const v = S.counts[d][h.id]; if (d >= a && d <= b && v != null) { n++; if (v > 0) did += Math.min(1, v); } }
   return { n, did };
 }
 /* days without it since the last time, counting only days that were answered */
@@ -513,6 +517,7 @@ function roll(el, to) {
 const UNDER = { month: 'insights', settings: 'today' };
 const backBtn = (to, name) => `<button type="button" class="back" data-act="goto" data-v="${to}">${ICON.left}${name}</button>`;
 function render() {
+  if (DRAG.on) return;   // it is drawn again when what is being moved is let go
   const fn = { today: renderToday, month: renderMonth, sleep: renderSleep, insights: renderInsights, settings: renderSettings }[V.tab];
   const next = document.createElement('div');
   next.className = 'view'; next.dataset.tab = V.tab;
@@ -597,7 +602,7 @@ function renderToday() {
   }
   const groups = { due: [], met: [], rest: [] };
   for (const h of list) groups[standing(h, s).group].push(h);
-  const flagged = groups.due.filter(h => focusNote(h, s)); groups.due = [...flagged, ...groups.due.filter(h => !flagged.includes(h))];   // this month's focuses come first
+  const flagged = groups.due.filter(h => focusNote(h, s)); if (!S.settings.ownOrder) groups.due = [...flagged, ...groups.due.filter(h => !flagged.includes(h))];   // this month's focuses come first, until the habits have been put in an order by hand
   const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
   const v = judge(s, true), pct = due ? v.share : 1, pts = !!v && v.points != null;
   const off = S.off[s] || safeDays()[s], extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
@@ -605,24 +610,26 @@ function renderToday() {
   const msg = off ? `${off}. Nothing counts as missed` : !due ? 'Nothing due. A rest day.' : done === due ? 'All done. Lovely work.' : good ? `A good day already${v.busy ? ', on a busy day' : ''}. ${left} left if you want` : `${v.need} more for a good day`;
   const sumUp = `${picture() ? `<div class="mark">${markSvg(pct)}</div>` : ringSvg(pct, `${Math.round(pct * 100)}${pts ? '' : '%'}`, good ? 'good' : '')}
       <div><div class="big" data-roll>${off ? 'Day off' : pts ? plural(v.points, 'point') : due ? `${halves(done)} of ${due} done` : 'Free day'}</div><div class="muted">${picture() && due && done !== due && !off && !pts ? `<span data-roll>${Math.round(pct * 100)}%</span>. ` : ''}${esc(msg)}${extra ? `, plus ${halves(extra)} extra` : ''}</div></div>`;
-  const summary = v?.rows ? `<section class="glass card flush"><button type="button" class="summary" data-act="open" data-k="pts" aria-expanded="${!!V.open.pts}">${sumUp}<span class="chev">${ICON.right}</span></button>${pointRows(v)}</section>` : `<section class="glass card summary">${sumUp}</section>`;
+  const summary = v?.rows ? `<section class="glass card flush"><div class="sumrow"><button type="button" class="summary" data-act="grow" aria-label="${v.points} points. ${esc(msg)}. Play">${sumUp}</button><button type="button" class="why" data-act="open" data-k="pts" aria-expanded="${!!V.open.pts}" aria-label="Where the points came from">${ICON.right}</button></div>${pointRows(v)}</section>` : `<section class="glass card summary">${sumUp}</section>`;
   const card = (title, right, body) => `<section class="glass card flush"><div class="card-top"><h2>${title}</h2><span class="muted" data-roll>${right}</span></div>${body}</section>`;
-  const rows = (arr, rest, grouped) => arr.map(h => habitRow(h, s, rest, grouped)).join('');
+  const holdRow = (h, html) => `<div class="hold" data-id="${h.id}">${html}</div>`;
+  const rows = (arr, rest, grouped) => arr.map(h => holdRow(h, habitRow(h, s, rest, grouped))).join('');
   /* with grouping on, Due is split under its topics, in the order they come up, with untagged habits last */
-  const byTopic = [...new Set(groups.due.map(h => h.topic || ''))].sort((p, q) => !p - !q);
+  const byTopic = topicsSorted([...new Set(groups.due.map(h => h.topic || ''))]);
   const grouped = S.settings.group === 'on' && groups.due.some(h => h.topic);
   /* parts of the day, if switched on: today opens at the part it is now, then what is still to come, then what has gone by */
   const split = S.settings.parts === 'on' && !off && groups.due.some(h => h.part);
   const dueSec = due && split ? partOrder(s).map(k => { const l = groups.due.filter(h => (h.part || '') === k), n = l.filter(h => !isDone(h, s)).length; return l.length ? card(k ? PARTS[k] : 'Any time', n ? `${n} left` : 'All done', rows(l)) : ''; }).join('') : due ? card(off ? 'Only if you want to' : 'Due', done === due ? 'All done' : off ? `${halves(done)} done` : `${left} left`, grouped
-    ? byTopic.map(x => `<h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}`).join('') : rows(groups.due)) : '';
-  const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => reduceRow(h, s)).join('')) : '';
+    ? byTopic.map(x => `<div class="tgroup" data-topic="${esc(x)}"><h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}</div>`).join('') : rows(groups.due)) : '';
+  const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => holdRow(h, reduceRow(h, s))).join('')) : '';
+  const secs = [['due', dueSec], ['cut', cutSec]].filter(x => x[1]), both = `<div>${(S.settings.cutFirst ? secs.reverse() : secs).map(([k, x]) => `<div data-sec="${k}">${x}</div>`).join('')}</div>`;
   const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
   const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
   /* everything that is not needed on most days, behind one row */
   const part = (title, arr, rest) => arr.length ? `<section class="glass card flush"><h3 class="sub">${title}</h3>${rows(arr, rest)}</section>` : '', now = s === today();
   const n = groups.met.length + groups.rest.length + (now ? S.habits.filter(waiting).length : 0);
   const more = `<section class="glass card flush">${foldRow('more', 'More', n ? plural(n, 'habit') : '')}</section>${V.open.more ? part('Target met', groups.met) + part('Not due today', groups.rest, true) + (now ? waitCard() : '') + (off ? '' : offRow) : ''}`;
-  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + dueSec + cutSec + nightRow(s) + more;
+  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + both + nightRow(s) + more;
 }
 /* habits that are paused or have not started yet, so none of them goes missing */
 function waitCard() {
@@ -632,9 +639,9 @@ function waitCard() {
 }
 const foldRow = (key, title, n) => `<button type="button" class="set-row fold" data-act="open" data-k="${key}" aria-expanded="${!!V.open[key]}"><h2>${title}</h2><span class="muted">${n}</span><span class="chev">${ICON.right}</span></button>`;
 function reduceRow(h, s) {
-  const v = did(h, s), wk = didIn(h, weekStart(s), s).did;
-  const sub = s === today() && clearRun(h) ? runText(clearRun(h)) : wk ? `${plural(wk, 'day')} this week` : 'Not this week';
-  const opt = (x, l) => `<button type="button" class="yn ${x ? 'yes' : 'no'}" data-act="did" data-id="${h.id}" data-d="${s}" data-v="${x}" aria-pressed="${v === !!x}" aria-label="${esc(h.name)}: ${l}">${l}</button>`;
+  const v = didAmt(h, s), wk = didIn(h, weekStart(s), s).did;
+  const sub = v === 0.5 ? 'Partly' : s === today() && clearRun(h) ? runText(clearRun(h)) : wk ? `${days_(wk)} this week` : 'Not this week';
+  const opt = (x, l) => `<button type="button" class="yn ${x ? 'yes' : 'no'}" data-act="did" data-id="${h.id}" data-d="${s}" data-v="${x}" aria-pressed="${x && v === 0.5 ? 'mixed' : v === x}" aria-label="${esc(h.name)}: ${x && v === 0.5 ? 'partly' : l}">${x && v === 0.5 ? 'Partly' : l}</button>`;
   return `<div class="hrow rrow">
     <button type="button" class="hinfo" data-act="info" data-id="${h.id}"><span class="tx">${esc(h.name)}</span><small>${sub}</small></button>
     <div class="ynbox" role="group" aria-label="${esc(h.name)}">${opt(0, 'Didn’t')}${opt(1, 'Did it')}</div>
@@ -661,13 +668,13 @@ function habitInfo(id) {
   const cells = Array.from({ length: 28 }, (_, i) => {
     const d = addDays(a, i); let cls = 'dot', inner = '';
     if (d <= t && running(h, d)) {
-      if (cut) { const v = did(h, d); cls = v == null ? 'off' : v ? 'did' : 'done'; } else cls = cellState(h, d, t) + timeCell(h, d);
-      inner = cls.startsWith('done') ? ICON.check : cls === 'did' ? ICON.cross : '';
+      if (cut) { const v = didAmt(h, d); cls = v == null ? 'off' : v === 0.5 ? 'did part' : v ? 'did' : 'done'; } else cls = cellState(h, d, t) + timeCell(h, d);
+      inner = cls.startsWith('done') ? ICON.check : cls.startsWith('did') ? ICON.cross : '';
     }
     return `<i class="cell ${cls}"${timeShade(h, d, cls)} title="${esc(fmtDay(d))}${cls.includes(' time') ? `, ${loggedText(h, d)}` : ''}">${inner}</i>`;
   }).join('');
   const rows = [];
-  if (cut) { const x = didIn(h, m, t), run = clearRun(h); rows.push(li('This week', '', plural(didIn(h, weekStart(t), t).did, 'day')), li('Avoided this month', '', x.n ? `${Math.round((1 - x.did / x.n) * 100)}%` : '–'), li('Days without it', 'since the last time', run)); }
+  if (cut) { const x = didIn(h, m, t), run = clearRun(h); rows.push(li('This week', '', days_(didIn(h, weekStart(t), t).did)), li('Avoided this month', '', x.n ? `${Math.round((1 - x.did / x.n) * 100)}%` : '–'), li('Days without it', 'since the last time', run)); }
   else {
     const x = score(h, m, t), st = standing(h, t), nx = !isFlex(h) && nextDue(h, t);
     rows.push(li('Streak', '', streak(h) ? streakLen(h, streak(h)) : 'None yet'), li('Done this month', x ? (timeOf(h.freq) ? dur(minsIn(h, m, t)) : isFlex(h) ? `${halves(x.done)} ${x.done === 1 ? 'time' : 'times'}` : `${halves(x.num)} of ${x.den} due`) : '', x ? `${Math.round(x.pct * 100)}%` : '–'));
@@ -686,7 +693,7 @@ function habitInfo(id) {
   openSheet(`<header class="sheet-head"><button type="button" class="btn plain" data-close>Close</button><h3 id="sheet-title">${cut ? 'Cutting back' : 'Habit'}</h3><button type="button" class="btn sm" data-go="edit">Edit</button></header>
     <div class="sheet-body" style="--c:${hc(h)}">
       <p class="night-of">${esc(h.name)}<small>${topicTag(h)}${cut ? 'Did it or didn’t, each day' : esc(describe(h))}</small></p>
-      ${cut ? `<div class="group">${cutBody(h)}</div>` : active(h, day) && timedOn(h, day) ? `<button type="button" class="btn block" data-time style="margin-bottom:12px">${esc(relDay(day))}: ${dur(minsOn(h, day))}. Add time</button>` : active(h, day) && countedOn(h, day) ? `<button type="button" class="btn block" data-count style="margin-bottom:12px">${esc(relDay(day))}: ${loggedText(h, day)}. Change</button>` : active(h, day) ? `<div class="group"><div class="gt">${esc(relDay(day))}</div><div class="seg kind" role="group" aria-label="${esc(relDay(day))}">${[[0, 'Not done'], [0.5, 'Partly'], [1, 'Done']].map(([v, l]) => `<button type="button" data-amount="${v}" aria-pressed="${amount(h, day) === v}">${l}</button>`).join('')}</div>${lateRow(h, day)}</div>` : ''}
+      ${cut ? `${active(h, day) ? `<div class="group"><div class="gt">${esc(relDay(day))}</div><div class="seg kind" role="group" aria-label="${esc(relDay(day))}">${[[0, 'Didn’t'], [0.5, 'Partly'], [1, 'Did it']].map(([v, l]) => `<button type="button" data-did="${v}" aria-pressed="${didAmt(h, day) === v}">${l}</button>`).join('')}</div></div>` : ''}<div class="group">${cutBody(h)}</div>` : active(h, day) && timedOn(h, day) ? `<button type="button" class="btn block" data-time style="margin-bottom:12px">${esc(relDay(day))}: ${dur(minsOn(h, day))}. Add time</button>` : active(h, day) && countedOn(h, day) ? `<button type="button" class="btn block" data-count style="margin-bottom:12px">${esc(relDay(day))}: ${loggedText(h, day)}. Change</button>` : active(h, day) ? `<div class="group"><div class="gt">${esc(relDay(day))}</div><div class="seg kind" role="group" aria-label="${esc(relDay(day))}">${[[0, 'Not done'], [0.5, 'Partly'], [1, 'Done']].map(([v, l]) => `<button type="button" data-amount="${v}" aria-pressed="${amount(h, day) === v}">${l}</button>`).join('')}</div>${lateRow(h, day)}</div>` : ''}
       <div class="group"><div class="gt">Last 4 weeks</div><div class="cal"${cut ? ' style="--c:var(--good)"' : ''}><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>${cells}</div></div>
       <div class="group list">${rows.join('')}</div>
       <button type="button" class="btn block" data-with style="margin-bottom:12px">What goes with it</button>
@@ -701,6 +708,7 @@ function habitInfo(id) {
     if ($('[data-time]', root)) $('[data-time]', root).onclick = () => timeSheet(id, day);
     if ($('[data-count]', root)) $('[data-count]', root).onclick = () => tallySheet(id, day);
     $$('[data-f]', root).forEach(b => b.onclick = () => findingSheet(b.dataset.f));
+    $$('[data-did]', root).forEach(b => b.onclick = () => { const v = +b.dataset.did; setDid(h, day, didAmt(h, day) === v ? null : v); buzz(8); render(); habitInfo(id); $(`[data-did="${b.dataset.did}"]`, root)?.focus({ preventScroll: true }); });
     $$('[data-amount]', root).forEach(b => b.onclick = () => { setAmount(h, day, +b.dataset.amount); buzz(8); render(); habitInfo(id); $(`[data-amount="${b.dataset.amount}"]`, root).focus({ preventScroll: true }); });
   });
 }
@@ -745,7 +753,7 @@ function renderMonth() {
   const goodDays = past.filter(goodOn).length;
   /* cutting back: the share of answered days without it, and the month so far against the same days last month */
   let inDays = 0, allDays = 0;
-  for (const h of cuts) for (const d of past) if (active(h, d) && did(h, d) != null) { allDays++; if (!did(h, d)) inDays++; }
+  for (const h of cuts) for (const d of past) if (active(h, d) && did(h, d) != null) { allDays++; inDays += 1 - didAmt(h, d); }
   const cutPct = allDays ? inDays / allDays : null;
   const prevA = monthStart(addDays(a, -1)), span = past.length;
   const cutNow = sum(cuts.map(h => didIn(h, a, past[past.length - 1] || a).did));
@@ -757,7 +765,7 @@ function renderMonth() {
   const overall = parts.length ? avg(parts) : null;
   const best = habits.map(h => ({ h, n: streak(h) })).sort((p, q) => q.n - p.n)[0];
   const share = (name, x, sub) => x == null ? '' : li(name, sub, `${Math.round(x * 100)}%`);
-  const cutSub = !cutBy ? `did it ${plural(cutNow, 'time')}` : `did it ${plural(cutNow, 'time')}, ${Math.abs(cutBy)} ${cutBy < 0 ? 'fewer' : 'more'} than last month${cutBoth.length < cuts.length ? ' for the same ones' : ''}`;
+  const cutSub = !cutBy ? `did it ${times_(cutNow)}` : `did it ${times_(cutNow)}, ${halves(Math.abs(cutBy))} ${cutBy < 0 ? 'fewer' : 'more'} than last month${cutBoth.length < cuts.length ? ' for the same ones' : ''}`;
   const stats = `
     <section class="glass card flush overall">
       <div class="hero">${ringSvg(overall || 0, overall == null ? '–' : `${Math.round(overall * 100)}%`, 'xl')}<div class="big">All goals together</div></div>
@@ -803,8 +811,8 @@ function renderMonth() {
     for (const h of cuts) {
       const cells = days.map(d => {
         if (!running(h, d) || d > t) return still(d);
-        const v = did(h, d);
-        return `<td${tdc(d)}><button class="cell ${v == null ? 'off' : v ? 'did' : 'done'}" style="--c:${hc(h)}" data-act="rcell" data-id="${h.id}" data-d="${d}" aria-label="${esc(h.name)}, ${esc(fmtDay(d))}: ${v == null ? 'not answered' : v ? 'did it' : 'avoided'}">${v == null ? '' : v ? ICON.cross : ICON.check}</button></td>`;
+        const v = didAmt(h, d);
+        return `<td${tdc(d)}><button class="cell ${v == null ? 'off' : v === 0.5 ? 'did part' : v ? 'did' : 'done'}" style="--c:${hc(h)}" data-act="rcell" data-id="${h.id}" data-d="${d}" aria-label="${esc(h.name)}, ${esc(fmtDay(d))}: ${v == null ? 'not answered' : v === 0.5 ? 'partly' : v ? 'did it' : 'avoided'}">${v == null ? '' : v ? ICON.cross : ICON.check}</button></td>`;
       }).join('');
       const m = didIn(h, a, b);
       row(gdot(hc(h)), esc(h.name), m.n ? `<b>${Math.round((1 - m.did / m.n) * 100)}%</b> avoided` : 'nothing yet', cells);
@@ -840,7 +848,7 @@ function renderMonth() {
   return head + table;
 }
 const trendOf = h => {
-  const tr = reduceTrend(h), r = x => `${x.did} of ${x.n} days`, vs = `Did it on ${r(tr.recent)} in the last 4 weeks, ${r(tr.before)} in the 4 before`;
+  const tr = reduceTrend(h), r = x => `${halves(x.did)} of ${x.n} days`, vs = `Did it on ${r(tr.recent)} in the last 4 weeks, ${r(tr.before)} in the 4 before`;
   return { down: ['down', '▼ Reducing', vs], up: ['up', '▲ Increasing', vs], clear: ['down', 'Not once', 'Not once in the last 8 weeks'],
     steady: ['steady', tr.enough ? '● Steady' : 'Too early', tr.enough ? vs : 'A trend shows after about 5 weeks of answers'] }[tr.verdict];
 };
@@ -852,7 +860,7 @@ function cutBody(h) {
     const x = i * (bw + gap), hh = w.n == null ? 0 : Math.max(w.n ? 4 : 2, (w.n / max) * (H - 30));
     const cur = i === 7 && upTo(h) === today();
     return `<rect x="${x}" y="${H - 16 - hh}" width="${bw}" height="${hh}" rx="6" fill="${hc(h)}" opacity="${cur ? 0.55 : 0.9}"/>`
-      + (w.n != null ? `<text class="bv" x="${x + bw / 2}" y="${H - 21 - hh}" font-size="10" text-anchor="middle">${w.n}</text>` : '')
+      + (w.n != null ? `<text class="bv" x="${x + bw / 2}" y="${H - 21 - hh}" font-size="10" text-anchor="middle">${halves(w.n)}</text>` : '')
       + `<text x="${x + bw / 2}" y="${H - 3}" font-size="9" text-anchor="middle">${cur ? 'now' : Number(w.a.slice(8)) + '/' + Number(w.a.slice(5, 7))}</text>`;
   }).join('');
   return `<div class="cut-head"><div class="gt">Days you did it each week</div><span class="trend ${v[0]}">${v[1]}</span></div>
@@ -1114,6 +1122,7 @@ function openSheet(html, mount) {
   sheet.classList.remove('closing');
   sheet.innerHTML = html;
   if (!sheet.open) sheet.showModal();
+  document.documentElement.classList.add('sheeted');
   sheet.focus({ preventScroll: true });
   sheet.scrollTop = 0;
   mount && mount(sheet);
@@ -1539,18 +1548,19 @@ let hold = null, held = false;
 const endHold = () => { if (hold) { clearTimeout(hold.t); hold.b.classList.remove('holding'); hold = null; } };
 app.addEventListener('pointerdown', e => {
   held = false; endHold();
-  const b = e.target.closest('[data-act="tick"], [data-act="cell"]'), h = b && !e.button && S.habits.find(x => x.id === b.dataset.id); if (!h || measuredOn(h, b.dataset.d)) return;
+  dragStart(e);
+  const b = e.target.closest('[data-act="tick"], [data-act="cell"], [data-act="rcell"], [data-act="did"][data-v="1"]'), h = b && !e.button && S.habits.find(x => x.id === b.dataset.id); if (!h || (!isReduce(h) && measuredOn(h, b.dataset.d))) return;
   b.classList.add('holding');
   hold = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => {
     endHold(); held = true;
-    setAmount(h, b.dataset.d, isHalf(h, b.dataset.d) ? 0 : 0.5);
+    if (isReduce(h)) setDid(h, b.dataset.d, didAmt(h, b.dataset.d) === 0.5 ? null : 0.5); else setAmount(h, b.dataset.d, isHalf(h, b.dataset.d) ? 0 : 0.5);
     buzz(14);
     render();
   }, 450) };
 });
-app.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); }, { passive: true });
-for (const k of ['pointerup', 'pointercancel', 'pointerleave']) app.addEventListener(k, endHold);
-app.addEventListener('contextmenu', e => { if (e.target.closest('[data-act="tick"], [data-act="cell"]')) e.preventDefault(); });
+app.addEventListener('pointermove', e => { dragMove(e); if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); }, { passive: true });
+for (const k of ['pointerup', 'pointercancel']) app.addEventListener(k, () => { endHold(); dragEnd(); });
+app.addEventListener('contextmenu', e => { if (DRAG.el || e.target.closest('[data-act="tick"], [data-act="cell"], [data-act="rcell"], [data-act="did"]')) e.preventDefault(); });
 app.addEventListener('click', e => {
   if (held) { held = false; return; }   // the click that ends a hold
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1567,13 +1577,14 @@ app.addEventListener('click', e => {
     if (on) $(`[data-act="${act}"][data-id="${h.id}"][data-d="${b.dataset.d}"]`)?.classList.add('pop');
     return;
   }
+  if (act === 'grow') { const v = judge(V.day, true); if (v) growDay(v); return; }
   if (act === 'late') { const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return; putLate(h, b.dataset.d, b.dataset.v === '1'); save(); buzz(8); render(); return; }
   if (act === 'goto') { if (b.dataset.v === 'insights') V.ins_ = ''; if (V.tab !== b.dataset.v) return go(b.dataset.v); window.scrollTo(0, 0); render(); return; }
   if (act === 'went') { setDay(b.dataset.d, { went: b.dataset.v }); save(); buzz(8); render(); return backSheet(b.dataset.d); }
   if (act === 'not-now') { if (b.dataset.k === 'night') { try { localStorage.setItem(SKIP_NIGHT, b.dataset.d); } catch (e) { V.skipNight = b.dataset.d; } } else skipBack(b.dataset.d); render(); return; }
   if (act === 'did' || act === 'rcell') {
     const h = S.habits.find(x => x.id === b.dataset.id); if (!h) return;
-    const was = did(h, b.dataset.d), v = act === 'did' ? b.dataset.v === '1' : was == null ? false : was ? null : true;   // in the table: avoided, did it, blank
+    const half = didAmt(h, b.dataset.d) === 0.5, was = half && act === 'did' ? 0.5 : did(h, b.dataset.d), v = act === 'did' ? b.dataset.v === '1' : was == null ? false : was ? null : true;   // in the table: avoided, did it, blank
     setDid(h, b.dataset.d, act === 'did' && was === v ? null : v); buzz(8);
     render();
     return;
@@ -1844,4 +1855,5 @@ let stale = false;
 const refresh = () => { if (!stale || sheet.open) return; stale = false; S = load(); edits++; applyLook(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { stale = true; refresh(); } });
 sheet.addEventListener('close', refresh);
+sheet.addEventListener('close', () => document.documentElement.classList.remove('sheeted'));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

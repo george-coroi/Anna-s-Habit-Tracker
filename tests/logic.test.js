@@ -91,12 +91,12 @@ const path = require('path');
     edits++; const lk = goodNight().found.find(x => x.h); eq('sleep is compared on the night after the habit', [lk.h.id, lk.n, Math.abs(lk.d - 30) < 4], ['o', 60, true]);
     // chance: thirty habits ticked at random should give almost no findings
     let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const noise = [];
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 24; k++) {
       reset(Array.from({ length: 14 }, (_, i) => H('n' + i)));
       for (let i = 1; i <= 120; i++) { set(S.checks, i, S.habits.filter(() => rnd() < 0.6).map(h => h.id)); S.sleep[D(i)] = { score: Math.round(50 + rnd() * 45), asleep: Math.round(400 + rnd() * 120), tBed: '22:30', aBed: rnd() < .5 ? '22:35' : '23:20', tags: rnd() < .4 ? ['Caffeine'] : [] }; }
       edits++; noise.push(findings().length);
     }
-    eq('random ticks give almost no findings (6 lots of 14 habits)', sum(noise) <= 4, true);
+    eq('random ticks give almost no findings (24 lots of 14 habits)', sum(noise) <= 16 || sum(noise), true); sd = 11;   // the same rate as 4 in 6 lots, over enough of them that the day it is run on does not matter
     // late: marked by itself after its time, still counts as done, and goes when the tick does
     { const L = H('med', undefined, { late: true, lateAt: '00:00', lateFrom: D(150) }); reset([L, H('rev'), H('oth')]); S.late = {}; const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
       setAmount(L, t, 1); eq('ticking after its time marks it late', wasLate(L, t), nowMin > 0); putLate(L, t, true); eq('late still counts as done', [amount(L, t), streak(L)], [1, 1]);
@@ -317,6 +317,15 @@ const path = require('path');
       eq('tampered counts are dropped', (x => [x.tally, x.habits[0].freq, 'unit' in x.habits[0]])(adopt({ v: 1, yn: 1, habits: [C({ freq: { type: 'daily', count: 'x' }, unit: {} })], tally: { [t]: { w: '<b>', '<i>': 3 }, nope: { w: 2 } } })), [{}, { type: 'daily' }, false]);
       eq('counts from two devices are both kept', (() => { const w = { ...fresh(), habits: [C()] }, x = JSON.parse(JSON.stringify(w)), y = JSON.parse(JSON.stringify(w)); x.tally = { [t]: { w: 3 } }; y.tally = { [D(-1)]: { w: 8 } }; return merge(w, x, y).tally; })(), { [t]: { w: 3 }, [D(-1)]: { w: 8 } });
       eq('every theme has an ending', SCENES.map(x => x[0]).filter(k => !FINISH[k]), []); eq('and is in one group', SCENES.map(x => x[0]).filter(k => LOOKS.filter(g => g[2].includes(k)).length !== 1), []);
+      S = adopt(JSON.parse(keep)); edits++; }
+    // partly, for cutting back; and putting things in an order
+    { const keep = JSON.stringify(S), y = addDays(today(), -1), B = (id, x = {}) => ({ id, name: id, color: '#007AFF', kind: 'build', freq: { type: 'daily' }, start: addDays(y, -5), ...x }); S = adopt({ ...fresh(), habits: [B('a', { topic: 'Health' }), B('b', { topic: 'Study' }), B('c', { topic: 'Health' }), B('x', { kind: 'reduce' }), B('z', { kind: 'reduce' }), B('d')] }); edits++; V.tab = 'today'; V.day = today();
+      const [x, z] = reduces(); setDid(x, y, 0.5); setDid(z, y, 0); eq('partly counts for half, and as a day it was done', [didIn(x, y, y), did(x, y), clearRun(x), bonusRows(y).find(r => r[0] === 'Cutting back').slice(1, 3)], [{ n: 1, did: 0.5 }, true, 0, ['1½ of 2 avoided', 8]]);
+      eq('partly is kept in a backup', adopt(JSON.parse(JSON.stringify(S))).counts[y], { x: 0.5, z: 0 });
+      orderHabits(['c', 'a']); eq('habits change places among themselves only', S.habits.map(h => h.id), ['c', 'b', 'a', 'x', 'z', 'd']);
+      S.settings.group = 'on'; orderTopics(['Study', '', 'Health']); edits++; const heads = () => { const d = document.createElement('div'); d.innerHTML = renderToday(); return [[...d.querySelectorAll('.tgroup h3')].map(h => h.textContent), [...d.querySelectorAll('[data-sec]')].map(h => h.dataset.sec)]; };
+      eq('sections are kept in the order they were put in', heads(), [['Study', 'No topic', 'Health'], ['due', 'cut']]); S.settings.cutFirst = true; eq('cutting back can come first', heads()[1], ['cut', 'due']);
+      eq('the order is kept in a backup, and anything odd in it is dropped', (k => [k.topics, k.topicless, k.cutFirst, k.ownOrder])(adopt({ v: 1, yn: 1, settings: { topics: ['A', { a: 1 }, 'B'], topicless: 'x', cutFirst: 'yes', ownOrder: true } }).settings), [['A', 'B'], 60, false, true]);
       S = adopt(JSON.parse(keep)); edits++; }
     // the number pad
     { const go = (kind, s) => { let t = '', done = false; for (const n of s) { const x = padType(kind, t, n); if (!x) return 'no'; t = x.t; done = x.done; } return [padRead(kind, t), done]; };

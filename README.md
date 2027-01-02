@@ -44,13 +44,13 @@ A missed day only counts against a habit that was due that day. Weekly and month
 
 Tap the tick when a habit is done, or press and hold it if you did part of it. Partly done counts as half, and keeps a streak going without adding to it. The same works in the month table.
 
-A day does not have to be perfect. It gets points out of 100: the share of its habits that were done, plus a bonus. Each sleep goal hit the night before adds 5, the day going to its focus adds 10 (5 for partly), avoiding everything you are cutting back on adds 10 (or a share of it), and looking back on the day adds 5. The bonus only ever adds. Tap the points on Today to see where they came from.
+A day does not have to be perfect. It gets points out of 100: the share of its habits that were done, plus a bonus. Each sleep goal hit the night before adds 5, the day going to its focus adds 10 (5 for partly), avoiding everything you are cutting back on adds 10 (or a share of it), and looking back on the day adds 5. The bonus only ever adds. Tap the points on Today and the picture grows to where the day has got to. The arrow beside them shows where they came from.
 
 It counts as a good day from 80 points (50 to 100 in Settings). A new goal counts from that day on, so days that have gone keep their mark. On a busy day, with more due than usual over the last four weeks, doing enough for a usual day makes it a good one.
 
 ### Habits to cut back on
 
-These are things you want to do less, such as scrolling late at night or snacking. Each day you say if you did it or didn't. A day you leave blank is not counted either way. **How is my month?** shows whether each one is going down. Tap it to see:
+These are things you want to do less, such as scrolling late at night or snacking. Each day you say if you did it or didn't. Hold **Did it** for partly, which counts for half. A day you leave blank is not counted either way. **How is my month?** shows whether each one is going down. Tap it to see:
 
 - how many days you did it, week by week, for the last eight weeks
 - whether it is **reducing**, **increasing** or **holding steady**, comparing the last four weeks with the four before
@@ -98,7 +98,7 @@ Any habit can have a topic, such as Exercise, Mental or one you type in. A new h
 
 Off to begin with. Settings > Parts of the day gives each habit a morning, an afternoon, an evening or any time, and Today puts them under those headings, starting with the part it is now. The welcome page then keeps evening habits for the evening. It takes the place of Group by topic, as Due is split one way or the other.
 
-Settings > Order sets which habits come first: drag the handle, or use the arrows.
+Press and hold a habit on Today to move it up or down in its section, or hold a section’s heading, such as Health or Cutting back, to move the whole section. Settings > Order does the same with arrows.
 
 ### Sleep
 
@@ -212,6 +212,7 @@ Sign-in needs a Firebase project with Google sign-in switched on. Put its values
 | `patterns.js` | the sums that find patterns |
 | `late.js` | doing a habit late, and what goes with one habit |
 | `pad.js` | logging a night with the number pad |
+| `drag.js` | moving habits and sections about |
 | `steady.js` | sleep against the plan |
 | `insights.js` | the Progress tab, two-week tests and catch up |
 | `groups.js` | insights by topic, hashtag and stretch of time |

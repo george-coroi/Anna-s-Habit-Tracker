@@ -783,9 +783,9 @@ button.set-row { width: 100%; border: 0; background: transparent; text-align: le
 .sheet {
   width: min(560px, 100%); max-width: 100%; max-height: min(92vh, 92svh); margin: auto auto 0; padding: 0; border: 0; color: var(--text);
   outline: none; border-radius: 32px 32px 0 0; overflow: hidden auto; overscroll-behavior: contain;
-  background: linear-gradient(170deg, var(--tint), var(--tint-2)), var(--sheet-bg);
-  box-shadow: var(--rim), var(--float);
-  -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%);
+  /* one solid colour, carried on below the edge: an iPhone can leave a strip under the sheet where the page would show */
+  background: var(--sheet-one);
+  box-shadow: var(--rim), 0 90px 0 var(--sheet-one), var(--float);
 }
 @media (min-width: 620px) { .sheet { margin: auto; border-radius: 32px; } }
 .sheet[open] { animation: sheet-in 0.5s var(--ease) both; }
@@ -1104,7 +1104,7 @@ button.timed { width: 100%; border: 0; background: none; color: inherit; text-al
 .tab.ask::before { content: ""; position: absolute; top: 5px; left: calc(50% + 11px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .back { position: relative; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 2px -5px; padding: 0; border: 0; background: none; color: var(--accent-text); font-weight: 700; font-size: calc(13.5px * var(--type)); } .back::after { content: ""; position: absolute; inset: -12px -10px; }
 .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; text-align: left; } button.summary > div:not(.ring, .mark) { flex: 1; min-width: 0; } button.summary .chev { transition: transform 0.25s var(--ease); } button.summary[aria-expanded="true"] .chev { transform: rotate(90deg); } button.summary + .set-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--sep); }
+button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; text-align: left; } button.summary > div:not(.ring, .mark) { flex: 1; min-width: 0; } button.summary .chev { transition: transform 0.25s var(--ease); } button.summary[aria-expanded="true"] .chev { transform: rotate(90deg); } .sumrow + .set-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--sep); }
 
 /* ---- late, and asking how the day went ---- */
 .lt { display: flex; gap: 7px; padding: 1px 14px 9px 53px; } .group .lt { padding: 10px 2px 0; }
@@ -1132,3 +1132,29 @@ button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; c
 .nboxes b { display: block; font: 700 calc(22px * var(--type))/calc(28px * var(--type)) var(--font-round); font-variant-numeric: tabular-nums; white-space: nowrap; } .nboxes.three b { font-size: calc(17px * var(--type)); line-height: calc(23px * var(--type)); } .nboxes i { font-style: normal; opacity: 0.35; }
 .npad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 0 0 14px; } .nboxes.three + .npad { margin: 10px 0 2px; }
 .npad button { min-height: 50px; border: 0; border-radius: 16px; background: var(--fill-2); color: var(--text); font: 700 calc(20px * var(--type))/1 var(--font-round); transition: transform 0.15s; } .npad button:active { transform: scale(0.95); } .npad .w { font-size: calc(14px * var(--type)); }
+
+/* ---- the iPhone blurs the top of a Home Screen app unless something solid is fixed there. It also sits behind the clock ---- */
+.topband { display: none; }
+@media (display-mode: standalone) { .topband { display: block; position: fixed; z-index: 15; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top, 0px), 12px); background-color: var(--ground-top); } :root.greeting .topband { visibility: hidden; } }
+/* the strip an iPhone can leave under a sheet takes the page's colour */
+:root { --sheet-one: color-mix(in srgb, var(--sheet-solid) 25%, #FFFFFF); } :root[data-theme="dark"] { --sheet-one: color-mix(in srgb, var(--sheet-solid) 90%, #FFFFFF); }
+:root.sheeted { background: var(--sheet-one); }
+.sheet-head { background: var(--sheet-one); }
+
+/* ---- partly, for cutting back ---- */
+.yn[aria-pressed="mixed"] { color: var(--text); font-weight: 600; background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 42%, transparent) 50%, var(--fill) 50%); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.yn.holding { transform: scale(0.93); transition: transform 0.4s; }
+.cell.did.part { background: linear-gradient(0deg, var(--bad) 50%, transparent 0); box-shadow: inset 0 0 0 2px var(--bad); } .cell.did.part svg { opacity: 0; }
+
+/* ---- moving habits and sections about ---- */
+.hold, .tgroup > h3, [data-sec] .card-top { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hold { position: relative; } .hold + .hold > .hrow::before { content: ""; position: absolute; top: 0; left: 53px; right: 14px; height: 1px; background: var(--sep); } .hold + .hold > .rrow::before { left: 14px; }
+.lifted { position: relative; z-index: 6; border-radius: 18px; transition: box-shadow 0.2s; } .lifted .glass { background: var(--sheet-one); } .hold.lifted, .tgroup.lifted { background: var(--sheet-one); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26); } [data-sec].lifted { filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.24)); }
+:root.dragging, :root.dragging * { cursor: grabbing; } .lifted .hrow::before { opacity: 0; }
+
+/* ---- the points: the picture plays, the arrow says where they came from ---- */
+.sumrow { display: flex; align-items: stretch; } .sumrow .summary { flex: 1; min-width: 0; padding-right: 4px; transition: transform 0.25s var(--spring); } .sumrow .summary:active { transform: scale(0.98); }
+.why { flex: none; width: 50px; padding: 0; border: 0; background: none; color: var(--text); display: grid; place-items: center; } .why svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease); } .why[aria-expanded="true"] svg { transform: rotate(90deg); }
+.finish.sofar .t { font-family: var(--font-display); font-weight: 750; font-variant-numeric: tabular-nums; animation-delay: 0.1s; } .finish.sofar .s { animation-delay: 0.7s; }
+/* on a plain sheet, boxes and buttons are a shade darker than it rather than lighter */
+:root:not([data-theme="dark"]) .sheet { --fill: color-mix(in srgb, var(--text) 6%, transparent); --field: #FFFFFF; }

@@ -71,7 +71,7 @@ const monthFacts = a => once(`facts${a}`, () => {
   if (full) well.push(['Good days', goalSay(a, b), `${full}`]);
   const s = rangeStats(a, b), p = rangeStats(pa, pb), sl = s.asleep != null && p.asleep != null && s.nights >= 10 && p.nights >= 10 ? Math.round(s.asleep - p.asleep) : 0;
   if (sl >= 10) well.push(['Sleep', `${dur(s.asleep)} on average`, `${dur(sl, true)} more`]);
-  for (const h of reduces()) { const n = didIn(h, a, b), q = didIn(h, pa, pb); if (n.n >= 10 && q.n >= 10 && q.did - n.did >= 3) well.push([h.name, `${plural(q.did, 'day')} the month before`, `${q.did - n.did} fewer`]); }
+  for (const h of reduces()) { const n = didIn(h, a, b), q = didIn(h, pa, pb); if (n.n >= 10 && q.n >= 10 && q.did - n.did >= 3) well.push([h.name, `${days_(q.did)} the month before`, `${halves(q.did - n.did)} fewer`]); }
   const top = key => Object.entries(countWords(key, a, b)).filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1]);
   for (const [w, n] of top('well').slice(0, 2)) well.push([w, 'your own words', plural(n, 'day')]);
   for (const [w, n] of top('better').slice(0, 2)) { const x = behindWords().find(y => y.w === w); better.push([w, x ? `mostly ${x.best.say}` : 'your own words', plural(n, 'day')]); }
@@ -135,7 +135,7 @@ function ideasFor(a) {
   const low = topics().map(x => ({ t: x.t, n: days.filter(d => x.hs.some(h => amount(h, d))).length, p: topicTotal(x.hs, a, b) })).filter(x => x.p?.den >= 3 && x.p.p < 0.75 && x.n < days.length * 0.6).sort((x, y) => x.p.p - y.p.p)[0];
   if (low) focus({ t: 'topic', topic: low.t, n: scale(low.n + 2) }, `Something from ${low.t} on ${scale(low.n + 2)} days`, `${plural(low.n, 'day')} ${inM}, your least done topic`);
   const cut = reduces().filter(h => active(h, t)).map(h => ({ h, n: didIn(h, a, b).did })).filter(x => x.n >= 5).sort((x, y) => y.n - x.n)[0];
-  if (cut) { const n = Math.max(1, Math.round(cut.n * 0.75)); focus({ t: 'cut', h: cut.h.id, n }, `${cut.h.name} on ${n} days at most`, `${plural(cut.n, 'day')} ${inM}`); }
+  if (cut) { const n = Math.max(1, Math.round(cut.n * 0.75)); focus({ t: 'cut', h: cut.h.id, n }, `${cut.h.name} on ${n} days at most`, `${days_(cut.n)} ${inM}`); }
   const filled = days.filter(d => kindsOf(d).length).length, rest = days.filter(d => kindsOf(d).includes('Rest day')).length;
   if (filled >= 12 && rest < 4) focus({ t: 'kind', k: 'Rest day', n: 4 }, 'Keep 4 rest days', rest ? `${rest} ${inM}` : `none picked ${inM}`);
   return { list: [...change, ...out.slice(0, 6 - change.length)], busy, few: days.length < 10 };

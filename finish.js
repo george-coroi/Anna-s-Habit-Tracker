@@ -22,19 +22,34 @@ function checkFinish() {
   if (p !== 1) { DONE.waiting = false; return; }
   if (was && was.t === t && was.p != null && was.p < 1 && navigator.userActivation?.isActive !== false) { if (sheet.open) DONE.waiting = true; else finish(); }
 }
+function finishBits() {
+  const [way, shape, cols] = FINISH[S.settings.palette] || ['burst', '<rect x="4" y="2" width="12" height="16" rx="3" fill="currentColor"/>', ['var(--accent)', 'var(--bed)', 'var(--wake)', 'var(--hours)']], r = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
+  return `<div class="bits" aria-hidden="true">${Array.from({ length: way === 'burst' ? 34 : 28 }, (_, i) => { const a = i / 34 * Math.PI * 2, far = 150 + Math.random() * 190; return `<svg class="bit ${way}" viewBox="0 0 20 20" style="color:${cols[i % cols.length]};--x:${way === 'burst' ? `${(Math.cos(a) * far).toFixed(0)}px` : `${r(-60, 60)}px`};--y:${(Math.sin(a) * far).toFixed(0)}px;--l:${r(0, 100)}%;--s:${r(12, 26)}px;--t:${r(2.2, 3.8)}s;--d:${way === 'burst' ? r(1.2, 1.4) : r(0, 1.3)}s;--r:${way === 'rise' ? r(-20, 20) : r(-300, 300)}deg">${shape}</svg>`; }).join('')}</div>`;
+}
 function finish() {
   DONE.waiting = false; finishEnd(true);
-  const el = $('#finish'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, [way, shape, cols] = FINISH[S.settings.palette] || ['burst', '<rect x="4" y="2" width="12" height="16" rx="3" fill="currentColor"/>', ['var(--accent)', 'var(--bed)', 'var(--wake)', 'var(--hours)']], n = builds().filter(h => active(h, today()) && standing(h, today()).group === 'due').length, r = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
-  const bits = still ? '' : Array.from({ length: way === 'burst' ? 34 : 28 }, (_, i) => { const a = i / 34 * Math.PI * 2, far = 150 + Math.random() * 190; return `<svg class="bit ${way}" viewBox="0 0 20 20" style="color:${cols[i % cols.length]};--x:${way === 'burst' ? `${(Math.cos(a) * far).toFixed(0)}px` : `${r(-60, 60)}px`};--y:${(Math.sin(a) * far).toFixed(0)}px;--l:${r(0, 100)}%;--s:${r(12, 26)}px;--t:${r(2.2, 3.8)}s;--d:${way === 'burst' ? r(1.2, 1.4) : r(0, 1.3)}s;--r:${way === 'rise' ? r(-20, 20) : r(-300, 300)}deg">${shape}</svg>`; }).join('');
-  el.innerHTML = `<div class="bits" aria-hidden="true">${bits}</div><div class="full" aria-hidden="true"></div><p class="t">All done</p><p class="s">${n === 1 ? 'That was the only one' : `All ${n} habits`} for today.</p>${evening(today()) && !looked(today()) ? '<button type="button" class="btn primary" data-back>How did today go?</button>' : ''}`;
-  el.hidden = false; el.classList.remove('leaving');
-  const box = $('.full', el), draw = p => { box.innerHTML = picture() ? markSvg(p) : ringSvg(p, `${Math.round(p * 100)}%`, p === 1 ? 'good' : ''); };
-  if (still) draw(1); else {
-    let from = 0; draw(0);
-    const go = now => { from ||= now; const k = Math.min(1, (now - from) / 1250), p = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; draw(k === 1 ? 1 : Math.round(p * 100) / 100); if (k < 1) DONE.raf = requestAnimationFrame(go); else { box.classList.add('pop'); buzz(20); } };
-    DONE.raf = requestAnimationFrame(go);
-  }
+  const el = $('#finish'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, n = builds().filter(h => active(h, today()) && standing(h, today()).group === 'due').length;
+  const bits = still ? '' : finishBits(); el.dataset.good = 1; el.classList.remove('sofar');
+  el.innerHTML = `${bits}<div class="full" aria-hidden="true"></div><p class="t">All done</p><p class="s">${n === 1 ? 'That was the only one' : `All ${n} habits`} for today.</p>${evening(today()) && !looked(today()) ? '<button type="button" class="btn primary" data-back>How did today go?</button>' : ''}`;
+  growTo(el, 1, still);
   DONE.end = setTimeout(finishEnd, (still ? 2600 : 4300) + ($('[data-back]', el) ? 2500 : 0));
+}
+/* the picture grows from nothing to p, with a number beside it that counts up if there is one */
+function growTo(el, p, still, count) {
+  el.hidden = false; el.classList.remove('leaving');
+  const box = $('.full', el), num = $('[data-count]', el), draw = k => { box.innerHTML = picture() ? markSvg(k * p) : ringSvg(k * p, `${Math.round(k * p * 100)}${count == null ? '%' : ''}`, el.dataset.good ? 'good' : ''); if (num) num.textContent = Math.round(k * count); };
+  if (still) return draw(1);
+  let from = 0; draw(0); box.classList.remove('pop');
+  const time = 700 + 550 * p, go = now => { from ||= now; const k = Math.min(1, (now - from) / time), e = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; draw(k === 1 ? 1 : Math.round(e * 100) / 100); if (k < 1) DONE.raf = requestAnimationFrame(go); else { box.classList.add('pop'); buzz(20); } };
+  DONE.raf = requestAnimationFrame(go);
+}
+/* the same for a day part way through: tapping the points plays it up to where the day has got to */
+function growDay(v) {
+  DONE.waiting = false; finishEnd(true);
+  const el = $('#finish'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, got = v.points ?? Math.round(v.share * 100), good = v.good;
+  el.dataset.good = good ? 1 : ''; el.classList.add('sofar');
+  el.innerHTML = `${good && !still ? finishBits() : ''}<div class="full" aria-hidden="true"></div><p class="t"><span data-count>${got}</span>${v.points == null ? '%' : ` point${got === 1 ? '' : 's'}`}</p><p class="s">${good ? got >= 100 ? 'As high as it goes.' : 'A good day already.' : v.need ? `${v.need} more for a good day.` : 'Every one counts.'}</p>`;
+  growTo(el, v.share, still, got); DONE.end = setTimeout(finishEnd, still ? 2600 : 3800);
 }
 function finishEnd(now) {
   const el = $('#finish'); clearTimeout(DONE.end); cancelAnimationFrame(DONE.raf);

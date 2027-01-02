@@ -48,7 +48,7 @@ const grid = () => once('grid', () => {
   const list = S.habits.filter(h => running(h, t));
   const rows = list.map(h => {
     const has = days.map(d => isReduce(h) ? did(h, d) != null : amount(h, d) > 0);
-    return { h, has, v: days.map((d, i) => !active(h, d) ? null : isReduce(h) ? (has[i] ? +did(h, d) : null) : has[i] ? amount(h, d) : isOff(d) || !(isFlex(h) || scheduled(h, d)) ? null : 0) };
+    return { h, has, v: days.map((d, i) => !active(h, d) ? null : isReduce(h) ? (has[i] ? didAmt(h, d) : null) : has[i] ? amount(h, d) : isOff(d) || !(isFlex(h) || scheduled(h, d)) ? null : 0) };
   });
   const base = days.map(d => !!S.sleep[d] || !!S.none[d]), n = days.map((_, i) => rows.filter(r => r.has[i]).length);
   /* was the day filled in, going by anything other than the habits being compared? */

@@ -116,7 +116,7 @@ function roundCard() {
     ${r.now == null ? '' : (x => li('Habits done', x.say, x.val, x.up ? 'ok-t' : ''))(r.was ? fair(r.now, r.was, 'the week before') : { val: pct(r.now.num / r.now.den), say: 'no week before to compare' })}
     ${r.best ? li('Went well', esc(r.best.h.name), doneOf(r.best), 'ok-t') : ''}
     ${r.slip ? li('Slipped', esc(r.slip.h.name), doneOf(r.slip), 'late-t') : ''}
-    ${r.cut.n ? li('Cutting back', r.cut.wasN ? `did it ${plural(r.cut.was, 'time')} the week before${r.cut.newer ? `, with ${r.cut.newer} fewer to cut back on` : ''}` : 'no week before to compare', `Did it ${plural(r.cut.now, 'time')}`) : ''}
+    ${r.cut.n ? li('Cutting back', r.cut.wasN ? `did it ${times_(r.cut.was)} the week before${r.cut.newer ? `, with ${r.cut.newer} fewer to cut back on` : ''}` : 'no week before to compare', `Did it ${times_(r.cut.now)}`) : ''}
     ${s.nights ? li('Kept to the sleep plan', `bedtime ${s.onBed}, wake time ${s.onWake} and hours ${s.onHours} of ${plural(s.nights, 'night')}`, `${s.hits} of ${s.goals}`) : ''}
     ${s.asleep == null ? '' : li('Average sleep', vs(s.asleep, r.before.asleep, x => dur(x, true)), dur(s.asleep))}
     ${(h => h.n >= 3 ? foot(`${esc(h.name)} affected ${plural(h.n, 'day')} of it.`) : '')(strain(r.a, r.b))}
@@ -249,7 +249,7 @@ function catchSheet(list = blankDays(), i = 0) {
       if (b.dataset.act === 'late') { putLate(h, d, b.dataset.v === '1'); save(); buzz(8); draw(); return; }
       if (b.dataset.act === 'time') return timeSheet(id, d, () => catchSheet(list, i));
       if (countedOn(h, d)) { if (!['more', 'less'].includes(b.dataset.act)) return; const act = b.dataset.act; step(b); draw(); ($(`[data-id="${id}"][data-act="${act}"]:not(:disabled)`, root) || $(`[data-id="${id}"][data-act="more"]`, root))?.focus({ preventScroll: true }); return; }
-      if (isReduce(h)) { if (b.dataset.act !== 'did') return; const v = b.dataset.v === '1'; setDid(h, d, did(h, d) === v ? null : v); } else toggle(h, d);
+      if (isReduce(h)) { if (b.dataset.act !== 'did') return; const v = b.dataset.v === '1'; setDid(h, d, didAmt(h, d) === +v ? null : v); } else toggle(h, d);
       buzz(8); draw(); $(`[data-id="${id}"]${b.dataset.v ? `[data-v="${b.dataset.v}"]` : ''}`, root)?.focus({ preventScroll: true });
     };
   });
