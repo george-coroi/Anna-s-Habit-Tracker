@@ -1161,3 +1161,6 @@ button.summary { width: 100%; padding: 12px 14px; border: 0; background: none; c
 .slide { position: relative; z-index: 1; will-change: transform; background: var(--sheet-one); }
 .bye { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; background: var(--fill-2); color: var(--text); opacity: 0; transition: background 0.18s, color 0.18s; }
 .bye span { font-weight: 700; font-size: calc(14px * var(--type)); transition: transform 0.28s var(--spring); } .bye.past { background: var(--accent); color: var(--accent-ink); } .bye.past span { transform: scale(1.12) translateX(-6px); }
+
+/* an iPhone blurs the top of a Home Screen app, so the words start a little further down there. The picture still fills the top */
+@media (display-mode: standalone) { .app { padding-top: calc(32px + env(safe-area-inset-top, 0px)); } }

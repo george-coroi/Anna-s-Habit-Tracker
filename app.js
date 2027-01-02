@@ -611,6 +611,8 @@ function renderToday() {
   for (const h of list) groups[standing(h, s).group].push(h);
   const flagged = groups.due.filter(h => focusNote(h, s)); if (!S.settings.ownOrder) groups.due = [...flagged, ...groups.due.filter(h => !flagged.includes(h))];   // this month's focuses come first, until the habits have been put in an order by hand
   const due = groups.due.length, done = sum(groups.due.map(h => amount(h, s))), left = groups.due.filter(h => !isDone(h, s)).length;
+  /* what the list shows: the ones due, and in their usual places the ones that only count if they happen */
+  const at = new Map(S.habits.map((h, i) => [h, i])), list_ = groups.maybe.length ? [...groups.due, ...groups.maybe].sort((p, q) => (S.settings.ownOrder ? 0 : flagged.includes(q) - flagged.includes(p)) || at.get(p) - at.get(q)) : groups.due;
   const v = judge(s, true), pct = due ? v.share : 1, pts = !!v && v.points != null;
   const off = S.off[s] || safeDays()[s], extra = sum([...groups.met, ...groups.rest].map(h => amount(h, s)));
   const good = !!v?.good;
@@ -622,22 +624,21 @@ function renderToday() {
   const holdRow = (h, html) => `<div class="hold" data-id="${h.id}">${html}</div>`;
   const rows = (arr, rest, grouped) => arr.map(h => holdRow(h, habitRow(h, s, rest, grouped))).join('');
   /* with grouping on, Due is split under its topics, in the order they come up, with untagged habits last */
-  const byTopic = topicsSorted([...new Set(groups.due.map(h => h.topic || ''))]);
-  const grouped = S.settings.group === 'on' && groups.due.some(h => h.topic);
+  const byTopic = topicsSorted([...new Set(list_.map(h => h.topic || ''))]);
+  const grouped = S.settings.group === 'on' && list_.some(h => h.topic);
   /* parts of the day, if switched on: today opens at the part it is now, then what is still to come, then what has gone by */
-  const split = S.settings.parts === 'on' && !off && groups.due.some(h => h.part);
-  const dueSec = due && split ? partOrder(s).map(k => { const l = groups.due.filter(h => (h.part || '') === k), n = l.filter(h => !isDone(h, s)).length; return l.length ? card(k ? PARTS[k] : 'Any time', n ? `${n} left` : 'All done', rows(l)) : ''; }).join('') : due ? card(off ? 'Only if you want to' : 'Due', done === due ? 'All done' : off ? `${halves(done)} done` : `${left} left`, grouped
-    ? byTopic.map(x => `<div class="tgroup" data-topic="${esc(x)}"><h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(groups.due.filter(h => (h.topic || '') === x), false, true)}</div>`).join('') : rows(groups.due)) : '';
+  const split = S.settings.parts === 'on' && !off && list_.some(h => h.part);
+  const dueSec = list_.length && split ? partOrder(s).map(k => { const l = list_.filter(h => (h.part || '') === k), n = l.filter(h => !h.maybe && !isDone(h, s)).length; return l.length ? card(k ? PARTS[k] : 'Any time', n ? `${n} left` : l.every(h => h.maybe) ? '' : 'All done', rows(l)) : ''; }).join('') : list_.length ? card(off ? 'Only if you want to' : 'Due', !due ? '' : done === due ? 'All done' : off ? `${halves(done)} done` : `${left} left`, grouped
+    ? byTopic.map(x => `<div class="tgroup" data-topic="${esc(x)}"><h3 class="sub">${x ? esc(x) : 'No topic'}</h3>${rows(list_.filter(h => (h.topic || '') === x), false, true)}</div>`).join('') : rows(list_)) : '';
   const cutSec = cuts.length ? card('Cutting back', `${cuts.filter(h => did(h, s) === false).length} of ${cuts.length} avoided`, cuts.map(h => holdRow(h, reduceRow(h, s))).join('')) : '';
   const secs = [['due', dueSec], ['cut', cutSec]].filter(x => x[1]), both = `<div>${(S.settings.cutFirst ? secs.reverse() : secs).map(([k, x]) => `<div data-sec="${k}">${x}</div>`).join('')}</div>`;
-  const maybeSec = groups.maybe.length ? card('If it happens', (n => n ? `${n} done` : 'only ever adds')(groups.maybe.filter(h => amount(h, s)).length), rows(groups.maybe)) : '';
   const offRow = `<section class="glass card flush"><button type="button" class="set-row" data-act="dayoff" data-d="${s}"><span class="l">Day off<small>${off ? `${esc(off)}, tap to change` : 'ill, away or resting, with streaks kept'}</small></span><span class="chev">${ICON.right}</span></button></section>`;
   const weekly = s === today() && dow(s) === 6 ? `<section class="glass card flush"><button type="button" class="set-row" data-act="round-up"><span class="l">Weekly round-up<small>how this week went, and one thing to try next</small></span><span class="chev">${ICON.right}</span></button></section>` : '';
   /* everything that is not needed on most days, behind one row */
   const part = (title, arr, rest) => arr.length ? `<section class="glass card flush"><h3 class="sub">${title}</h3>${rows(arr, rest)}</section>` : '', now = s === today();
   const n = groups.met.length + groups.rest.length + (now ? S.habits.filter(waiting).length : 0);
   const more = `<section class="glass card flush">${foldRow('more', 'More', n ? plural(n, 'habit') : '')}</section>${V.open.more ? part('Target met', groups.met) + part('Not due today', groups.rest, true) + (now ? waitCard() : '') + (off ? '' : offRow) : ''}`;
-  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + both + maybeSec + hiddenCard(s) + nightRow(s) + more;
+  return head + dayStrip() + summary + dayCard(s) + (now ? nightCard2() + askCard() : '') + (off ? offRow : '') + (now ? reviewRow() + catchCard() : '') + weekly + both + hiddenCard(s) + nightRow(s) + more;
 }
 /* habits that are paused or have not started yet, so none of them goes missing */
 function waitCard() {
@@ -662,7 +663,7 @@ const doneDays = (h, a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d
 function habitRow(h, s, rest, grouped) {
   const done = isDone(h, s), half = isHalf(h, s), st = standing(h, s), n = streak(h), slip = !done && s === today() && slips()[h.id];
   let sub = isFlex(h) ? `${halves(st.got)} of ${st.need} this ${h.freq.type === 'weekly' ? 'week' : 'month'}` : describe(h);
-  if (h.maybe) { const l = lastDone(h, addDays(s, -1)), ago = l && dayDiff(l, s); sub = !l ? 'Not done yet' : ago === 1 ? 'Last done the day before' : `Last done ${ago} days ago`; }
+  if (h.maybe) { const l = lastDone(h, addDays(s, -1)), ago = l && dayDiff(l, s); sub = `If it happens. ${!l ? 'Not done yet' : ago === 1 ? 'Last done the day before' : `Last done ${ago} days ago`}`; }
   if (rest && !isFlex(h)) { const x = nextDue(h, s); if (x) sub = `Next ${relDay(x) === 'Tomorrow' ? 'tomorrow' : fmtDay(x)}`; }
   const focus = !rest && focusNote(h, s);
   if (timedOn(h, s)) return timeRow(h, s, focus ? `${FLAG}${esc(focus)}. ` : grouped ? '' : topicTag(h));
@@ -1160,7 +1161,7 @@ function habitSheet(id) {
   };
   const timed = f.time ? 'day' : f.total ? 'week' : ''; if (f.total) d.type = 'daily';
   V.newKind = null;
-  const types = [['daily', 'Every day'], ['days', 'Set days'], ['weekly', 'Times a week'], ['monthly', 'Times a month'], ['interval', 'Every few days'], ...(h?.maybe ? [['maybe', 'If it happens']] : [])]; if (h?.maybe) d.type = 'maybe';   // only offered to a habit that has it already, until it is settled how it should work
+  const types = [['daily', 'Every day'], ['days', 'Set days'], ['weekly', 'Times a week'], ['monthly', 'Times a month'], ['interval', 'Every few days'], ['maybe', 'If it happens']]; if (h?.maybe) d.type = 'maybe';
   openSheet(`
     <form id="hform" autocomplete="off">
       <header class="sheet-head"><button type="button" class="btn plain" data-close>Cancel</button><h3 id="sheet-title">${h ? 'Edit habit' : 'New habit'}</h3><button class="btn primary" type="submit">Save</button></header>
